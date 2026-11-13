@@ -1,0 +1,905 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<title>Yalla Khaleeji</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&family=Noto+Naskh+Arabic:wght@500;700&display=swap">
+<style>
+/* Layout: one phone-width column; a 30-tile path on the home screen, each day a four-step lesson. */
+:root{
+  --bg:#F2F4F1; --surface:#FFFFFF; --ink:#12211F; --muted:#586A66; --line:#D7DEDA;
+  --accent:#0B6B5D; --accent-ink:#FFFFFF; --accent-soft:#DCEDE8;
+  --gold:#9A6508; --gold-soft:#F6EBD2; --bad:#B3402E; --good:#1B7443;
+  --display:"Bricolage Grotesque","Figtree",system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --arabic:"Noto Naskh Arabic","Geeza Pro","Noto Sans Arabic","Segoe UI",serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0C1514; --surface:#142120; --ink:#E8EFEC; --muted:#93A5A1; --line:#263A36;
+  --accent:#46C2A6; --accent-ink:#062019; --accent-soft:#16332E;
+  --gold:#E2B255; --gold-soft:#2E2613; --bad:#F08A76; --good:#6FD39A; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0C1514; --surface:#142120; --ink:#E8EFEC; --muted:#93A5A1; --line:#263A36;
+  --accent:#46C2A6; --accent-ink:#062019; --accent-soft:#16332E;
+  --gold:#E2B255; --gold-soft:#2E2613; --bad:#F08A76; --good:#6FD39A; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 56px}
+#app{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.15}
+h1{font-size:2rem;font-weight:800;letter-spacing:-.02em}
+h2{font-size:1.35rem;font-weight:800}
+h3{font-size:1rem;font-weight:600}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:.875rem}
+.eyebrow{font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.ar{font-family:var(--arabic);direction:rtl;unicode-bidi:isolate;line-height:1.9}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 16px;font-weight:600;min-height:42px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.ghost{background:transparent}
+.btn[disabled]{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.stack{display:flex;flex-direction:column;gap:12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+
+/* home */
+.hero{display:flex;flex-direction:column;gap:6px}
+.hero .ar{font-size:2.5rem;font-weight:700;color:var(--accent);line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stats div{padding:12px 4px;min-width:0}
+.stats b{font-family:var(--display);font-size:1.6rem;display:block;font-variant-numeric:tabular-nums;line-height:1.1}
+.today{background:var(--accent);color:var(--accent-ink);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.today .eyebrow{color:inherit;opacity:.8}
+.today .btn{background:var(--accent-ink);color:var(--accent);border-color:transparent;align-self:flex-start}
+.week{display:flex;flex-direction:column;gap:8px}
+.tiles{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.tile{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-family:var(--display);font-weight:600;
+  font-variant-numeric:tabular-nums;position:relative;display:grid;place-items:center;padding:0;min-width:0}
+.tile.part{border-color:var(--gold);background:var(--gold-soft)}
+.tile.done{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.tile.now{outline:2px solid var(--accent);outline-offset:2px}
+/* eight-point star for a finished day */
+.tile.done::before,.tile.done::after{content:"";position:absolute;width:62%;height:62%;border:1.5px solid var(--accent);opacity:.35;border-radius:2px}
+.tile.done::after{transform:rotate(45deg)}
+.tile span{position:relative;z-index:1}
+.facts{display:flex;flex-direction:column;gap:10px}
+.facts p{padding-left:14px;border-left:2px solid var(--gold)}
+
+/* day */
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tab{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 4px;font-weight:600;font-size:.875rem;min-width:0;min-height:44px}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab.ok::after{content:" ✓";color:var(--good)}
+.tab[aria-selected="true"].ok::after{color:inherit}
+.tip{background:var(--gold-soft);border-radius:12px;padding:12px 14px}
+.tip b{color:var(--gold)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.card .ar{font-size:1.8rem;font-weight:500}
+.tr{font-weight:600;color:var(--accent)}
+.notr .tr{display:none}
+.note{font-size:.875rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:6px;margin-top:4px}
+.play{border:1px solid var(--line);background:var(--bg);border-radius:999px;min-height:40px;padding:6px 14px;font-weight:600;font-size:.875rem;display:inline-flex;align-items:center;gap:6px}
+.play::before{content:"";border-left:9px solid var(--accent);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.play.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.play.on::before{border:0;width:9px;height:9px;background:var(--accent-ink)}
+.play.heard{border-color:var(--accent)}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px;min-height:48px}
+.opt.right{border-color:var(--good);background:var(--accent-soft)}
+.opt.wrong{border-color:var(--bad);color:var(--bad)}
+.big{font-family:var(--display);font-size:1.5rem;font-weight:800;text-wrap:balance}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.verdict{font-weight:600}
+.verdict.good{color:var(--good)} .verdict.bad{color:var(--bad)} .verdict.mid{color:var(--gold)}
+.bubble{max-width:88%;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;gap:2px;text-align:left;font:inherit;color:inherit}
+.bubble.B{align-self:flex-end;background:var(--accent-soft);border-color:transparent}
+.bubble .ar{font-size:1.45rem}
+.bubble.live{outline:2px solid var(--gold)}
+.bubble.veil .ar,.bubble.veil .tr{filter:blur(7px)}
+.who{font-size:.75rem;font-weight:600;color:var(--muted);letter-spacing:.06em}
+.chat{display:flex;flex-direction:column;gap:10px}
+label.chk{display:inline-flex;gap:8px;align-items:center;font-size:.875rem;font-weight:600}
+input[type=search],select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;max-width:100%}
+input[type=search]{width:100%}
+.li{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left}
+.li .ar{font-size:1.3rem;flex:none;max-width:55%}
+.li>span{min-width:0}
+.banner{border:1px solid var(--gold);background:var(--gold-soft);border-radius:12px;padding:12px 14px}
+@media (prefers-reduced-motion:no-preference){.btn,.opt,.tile,.play{transition:background-color .15s,border-color .15s}}
+</style>
+
+<div id="app"></div>
+
+<script>
+/* ---------- course content: "arabic|transliteration|english|note" ---------- */
+const RAW = [
+{t:"Salaam, and what comes back",g:"Open any encounter and return every greeting you hear.",
+u:"In Arabic you never echo a greeting. You answer with a slightly bigger one. Learn them in pairs.",
+m:"Greet three people in Arabic today: security, reception, one colleague. Listen for which reply each one gives you.",
+p:`السَّلامُ عَلَيْكُم|as-salāmu ʿalaykum|Peace be upon you. The default hello, any hour, anyone|You already say this. In the Gulf it is also the professional default, even when you walk into a meeting room.
+وَعَلَيْكُمُ السَّلام|wa ʿalaykumu s-salām|And upon you peace (the reply)
+مَرْحَبا|marḥaba|Hello|Urdu marhaba. The ḥ is a breathy h from the throat.
+مَرْحَبْتين|marḥabtēn|Two hellos (reply to marḥaba)|-ēn means "two of".
+هَلا والله|hala wallah|Hey, welcome! Warm and informal
+أَهْلاً وَسَهْلاً|ahlan wa sahlan|Welcome
+أَهْلاً فيك|ahlan fīk|Welcome to you too (the reply)
+حَيّاك الله|ḥayyāk allāh|Welcome, come in. Literally "God give you life"|Very Emirati. Urdu hayaat is the same root.
+الله يْحَيّيك|allāh yḥayyīk|And may God give you life (the reply)`,
+d:`A|السَّلامُ عَلَيْكُم|as-salāmu ʿalaykum|Peace be upon you
+B|وَعَلَيْكُمُ السَّلام، هَلا والله|wa ʿalaykumu s-salām, hala wallah|And upon you peace. Welcome!
+A|مَرْحَبا|marḥaba|Hello
+B|مَرْحَبْتين. حَيّاك الله، تْفَضَّل|marḥabtēn. ḥayyāk allāh, tfaḍḍal|Hello hello. Welcome, come in
+A|الله يْحَيّيك|allāh yḥayyīk|God give you life`},
+
+{t:"Morning to night",g:"Greet by time of day and say goodbye properly.",
+u:"Ṣabāḥ is Urdu subah, khēr is khair, nūr is noor. You know every word in today's lesson. Only the pairing is new.",
+m:"Say ṣabāḥ il-khēr to the first Arabic speaker you meet tomorrow morning and wait for ṣabāḥ in-nūr.",
+p:`صَباح الخير|ṣabāḥ il-khēr|Good morning|Literally "morning of goodness".
+صَباح النّور|ṣabāḥ in-nūr|Morning of light (the reply)
+مَساء الخير|masāʾ il-khēr|Good afternoon or evening
+مَساء النّور|masāʾ in-nūr|Evening of light (the reply)
+مَعَ السَّلامة|maʿa s-salāma|Goodbye. "Go with safety"|Urdu salaamat.
+الله يْسَلِّمْك|allāh ysallimk|God keep you safe (the reply to goodbye, and to many kind words)
+في أَمان الله|fī amān illāh|Goodbye. "In God's protection"|Same phrase as in Urdu.
+أَشوفَك باكِر|ashūfak bāchir|See you tomorrow|Emiratis say the k as ch: bāchir. Elsewhere you hear bukra.
+تِصْبَح على خير|tiṣbaḥ ʿala khēr|Good night`,
+d:`A|صَباح الخير|ṣabāḥ il-khēr|Good morning
+B|صَباح النّور، هَلا|ṣabāḥ in-nūr, hala|Morning of light, hello
+A|مَعَ السَّلامة، أَشوفَك باكِر|maʿa s-salāma, ashūfak bāchir|Goodbye, see you tomorrow
+B|الله يْسَلِّمْك، في أَمان الله|allāh ysallimk, fī amān illāh|God keep you safe, goodbye`},
+
+{t:"How are you, and the answers",g:"Ask after someone four ways and understand whatever comes back.",
+u:"Shḥālak is sh (what) + ḥāl (Urdu haal) + ak (your). Once you hear the pieces, half of Gulf Arabic opens up.",
+m:"Ask shḥālak? of one Emirati colleague. Your only job is to catch the answer. It will almost certainly contain il-ḥamdu lillāh.",
+p:`شْحالَك؟|shḥālak?|How are you? (to a man)|To a woman: shḥālich.
+كيف حالَك؟|kēf ḥālak?|How are you? Understood in every Arab country
+بْخير، الحَمْدُ لله|b-khēr, il-ḥamdu lillāh|Fine, praise God|The answer you will hear nine times in ten.
+طَيِّب، الله يْسَلِّمْك|ṭayyib, allāh ysallimk|Well, God keep you
+تَمام|tamām|All good|Urdu tamaam means complete. In Arabic it means perfect, fine.
+وإنْتَ؟|w-inta?|And you?|To a woman: w-inti?
+شو أَخْبارَك؟|shū akhbārak?|What's your news?|Urdu akhbaar. Shū means what.
+كِلّ شَي تَمام|kill shay tamām|Everything is fine
+عْلومَك؟|ʿlūmak?|What's new with you?|Very Emirati. Urdu uloom. Literally "your knowledge?"
+عْلوم الخير|ʿlūm il-khēr|Only good news (the reply)`,
+d:`A|السَّلامُ عَلَيْكُم، شْحالَك؟|as-salāmu ʿalaykum, shḥālak?|Peace be upon you, how are you?
+B|بْخير، الحَمْدُ لله. وإنْتَ شْحالَك؟|b-khēr, il-ḥamdu lillāh. w-inta shḥālak?|Fine, praise God. And how are you?
+A|طَيِّب، الله يْسَلِّمْك. شو أَخْبارَك؟|ṭayyib, allāh ysallimk. shū akhbārak?|Well, God keep you. What's your news?
+B|كِلّ شَي تَمام، عْلوم الخير|kill shay tamām, ʿlūm il-khēr|Everything's fine, only good news`},
+
+{t:"The sounds Urdu flattens",g:"Retrain eight letters so that you sound like you are speaking Arabic, not reading Urdu.",
+u:"Urdu writes ع ح ص ض ط ظ ث ذ but pronounces them a, h, s, z, t, z, s, z. Arabic keeps every one distinct. Use the Slow button today and copy the voice out loud.",
+m:"Record yourself saying ʿarabi, ḥabībi, ṣaḥḥ and maḍbūṭ on your phone. Play the app, then your recording. Repeat until they match.",
+p:`عَرَبي|ʿarabi|Arabic|ع: squeeze the throat as if starting to gargle. It is a consonant, not a plain "a".
+حَبيبي|ḥabībi|My friend, my dear|ح: breathe out as if fogging a mirror. Compare with the soft ه in hala.
+صَحّ|ṣaḥḥ|Correct|ص: an s with the tongue low and the mouth hollow. It darkens the vowel next to it.
+طَيِّب|ṭayyib|OK, good|ط: a heavy t. Same hollow mouth.
+مَضْبوط|maḍbūṭ|Exactly right|ض is a heavy d, never z. Urdu mazboot is this word.
+ثَلاثة|thalātha|Three|ث is th as in "think". Urdu says salaasa.
+هذا|hādha|This|ذ is th as in "this", not z.
+قَهْوة|gahwa|Coffee|In the Gulf ق is usually g: gahwa, not qahwa.
+وايِد|wāyid|Very, a lot|و is always w, never v. Wāyid is the Gulf word for "very".`,
+d:`A|هذا صَحّ؟|hādha ṣaḥḥ?|Is this right?
+B|صَحّ، مَضْبوط|ṣaḥḥ, maḍbūṭ|Right, exactly
+A|طَيِّب، شُكْراً حَبيبي|ṭayyib, shukran ḥabībi|OK, thanks my friend
+B|عَفْواً. قَهْوة؟|ʿafwan. gahwa?|You're welcome. Coffee?
+A|إي، وايِد زين|ē, wāyid zēn|Yes, very good`},
+
+{t:"Thanks, please, sorry",g:"Be gracious in every small exchange of the day.",
+u:"Mashkūr, wājib, ʿāfiya: Urdu mashkoor, waajib, aafiyat. The Gulf thanks people with phrases Urdu keeps for formal letters.",
+m:"Say yaʿṭīk il-ʿāfya to someone who is working: the tea boy, a driver, a colleague staying late. Notice the smile.",
+p:`شُكْراً|shukran|Thank you|Urdu shukriya.
+عَفْواً|ʿafwan|You're welcome. Also "pardon?"
+مَشْكور|mashkūr|Much obliged|To a woman: mashkūra.
+ما قَصَّرْت|mā gaṣṣart|You've been very kind. "You did not fall short"|The Emirati way to thank someone for real effort. Urdu qusoor is the same root.
+واجِبْنا|wājibna|It's our duty (the reply)
+لَوْ سَمَحْت|law samaḥt|Excuse me, please
+تْفَضَّل|tfaḍḍal|Go ahead, here you are, come in, after you|You will hear this ten times a day. To a woman: tfaḍḍali.
+آسِف|āsif|Sorry|Urdu afsos.
+ما عَلَيْه|mā ʿalēh|Never mind, no harm done
+يَعْطيك العافْية|yaʿṭīk il-ʿāfya|God give you strength. Said to anyone at work|The reply is allāh yʿāfīk.`,
+d:`A|لَوْ سَمَحْت، قَهْوة|law samaḥt, gahwa|Excuse me, a coffee please
+B|تْفَضَّل|tfaḍḍal|Here you are
+A|مَشْكور، يَعْطيك العافْية|mashkūr, yaʿṭīk il-ʿāfya|Thank you, God give you strength
+B|الله يْعافيك|allāh yʿāfīk|God give you health
+A|آسِف، تَأَخَّرْت|āsif, taʾakhkhart|Sorry, I'm late
+B|ما عَلَيْه، تْفَضَّل|mā ʿalēh, tfaḍḍal|Never mind, come in`},
+
+{t:"Introducing yourself",g:"Say who you are, where you are from and what you do.",
+u:"Ism, sākin, shughl, taʿlīm: you have used these roots your whole life. Note there is no p in Arabic, so it is Bākistān.",
+m:"Tell one person, in Arabic, that you have lived in Abu Dhabi for fifteen years. That sentence always starts a conversation.",
+p:`شو اسْمَك؟|shū ismak?|What's your name?
+اِسْمي|ismi …|My name is … (add your name)
+تْشَرَّفْنا|tsharrafna|Honoured to meet you|Urdu sharf.
+الشَّرَف لِنا|ish-sharaf lina|The honour is ours (the reply)
+إنْتَ مِن وين؟|inta min wēn?|Where are you from?
+أَنا مِن باكِسْتان|ana min bākistān|I'm from Pakistan
+ساكِن في أَبوظَبي مِن خَمْسْتَعْشَر سَنة|sākin fī abū ḍabi min khamstaʿshar sana|I've lived in Abu Dhabi for fifteen years|Urdu saakin.
+أَشْتَغِل في الاِسْتِثْمار|ashtaghil fil-istithmār|I work in investments|Urdu shughal.
+أَتْعَلَّم عَرَبي|atʿallam ʿarabi|I'm learning Arabic|Urdu taleem. This line is your licence to make mistakes.`,
+d:`A|هَلا، إنْتَ مِن وين؟|hala, inta min wēn?|Hello, where are you from?
+B|أَنا مِن باكِسْتان، ساكِن في أَبوظَبي مِن خَمْسْتَعْشَر سَنة|ana min bākistān, sākin fī abū ḍabi min khamstaʿshar sana|I'm from Pakistan, I've lived in Abu Dhabi for fifteen years
+A|ما شاء الله! وتِتْكَلَّم عَرَبي؟|mā shāʾ allāh! w-titkallam ʿarabi?|Wonderful! And you speak Arabic?
+B|أَتْعَلَّم عَرَبي، شْوَيّ شْوَيّ|atʿallam ʿarabi, shwayy shwayy|I'm learning, little by little
+A|تْشَرَّفْنا|tsharrafna|Honoured to meet you
+B|الشَّرَف لِنا|ish-sharaf lina|The honour is ours`},
+
+{t:"Small words, heavy lifting",g:"Yes, no, maybe, done: the ten words that carry a whole conversation.",
+u:"Mumkin, khalāṣ, mushkil, akīd (taakeed). Today is mostly Urdu with a Gulf accent.",
+m:"Answer one yes/no question in a meeting with akīd or in shāʾ allāh instead of English.",
+p:`إي، نَعَم|ē, naʿam|Yes|Ē in conversation, naʿam when formal.
+لا|lā|No
+أَكيد|akīd|Sure, definitely
+طَبْعاً|ṭabʿan|Of course
+مُمْكِن|mumkin|Possible. Also "may I?"
+إنْ شاء الله|in shāʾ allāh|God willing|In a meeting it can mean yes, probably, or a polite no. Listen to the tone.
+يَلّا|yalla|Let's go, come on
+خَلاص|khalāṣ|Done, enough, settled
+زين|zēn|Good, OK|The Gulf word. You will hear inzēn for "all right then".
+مُب مُشْكِلة|mub mushkila|Not a problem|Mub is the Emirati "not".`,
+d:`A|مُمْكِن نَبْدا؟|mumkin nabda?|Can we start?
+B|إي، أَكيد. يَلّا|ē, akīd. yalla|Yes, sure. Let's go
+A|خَلاص؟|khalāṣ?|Done?
+B|خَلاص، زين|khalāṣ, zēn|Done, good
+A|باكِر نْكَمِّل؟|bāchir nkammil?|Shall we continue tomorrow?
+B|إنْ شاء الله، مُب مُشْكِلة|in shāʾ allāh, mub mushkila|God willing, no problem`},
+
+{t:"I, you, we, and I want",g:"Point at people and say what you have and want.",
+u:"Careful: Urdu hum means we. Arabic hum means they. And ʿindi, I have, literally means \"with me\".",
+m:"Use ʿindi once today: ʿindi ijtimāʿ (I have a meeting) or ʿindi suʾāl (I have a question).",
+p:`أَنا|ana|I
+إنْتَ، إنْتي|inta, inti|You (to a man), you (to a woman)
+هُوَ، هِيَ|huwa, hiya|He, she
+نِحْن|niḥin|We
+إنْتو|intu|You all
+هُم|hum|They|The classic trap for Urdu speakers.
+عِنْدي|ʿindi|I have|ʿindak: you have. ʿindana: we have.
+أَبا|aba|I want|Emirati. Elsewhere in the Gulf: abgha or abi.
+ما أَبا|mā aba|I don't want|Mā before a verb makes it negative.
+عِنْدَك وَقْت؟|ʿindak wagt?|Do you have time?|Urdu waqt, with the Gulf g.`,
+d:`A|عِنْدَك وَقْت؟|ʿindak wagt?|Do you have time?
+B|إي، عِنْدي. تْفَضَّل|ē, ʿindi. tfaḍḍal|Yes, I do. Go ahead
+A|أَبا أَسْأَلَك سُؤال|aba asʾalak suʾāl|I want to ask you a question
+B|أَكيد، تْفَضَّل|akīd, tfaḍḍal|Sure, go ahead`},
+
+{t:"Numbers to ten",g:"Count, and catch numbers when they fly past in a meeting.",
+u:"The words are new, but the digits ٠١٢٣ are the ones you grew up with. Only ٤ ٥ ٦ are drawn differently from Urdu ۴ ۵ ۶. Thalātha and ʿashra are Urdu salaasa and ashra.",
+m:"Read every number plate and lift floor you see today aloud in Arabic.",
+p:`صِفْر|ṣifr|Zero|Urdu sifar. English "cipher" and "zero" both come from this word.
+واحِد|wāḥid|One|Urdu waahid.
+اِثْنين|ithnēn|Two
+ثَلاثة|thalātha|Three
+أَرْبَعة|arbaʿa|Four
+خَمْسة|khamsa|Five
+سِتّة|sitta|Six
+سَبْعة|sabʿa|Seven
+ثَمانْية|thamānya|Eight
+تِسْعة|tisʿa|Nine
+عَشْرة|ʿashra|Ten
+كَم؟|kam?|How many? How much?`,
+d:`A|كَم واحِد في الاِجْتِماع؟|kam wāḥid fil-ijtimāʿ?|How many people in the meeting?
+B|خَمْسة أَو سِتّة|khamsa aw sitta|Five or six
+A|والسّاعة كَم؟|w-is-sāʿa kam?|And at what time?
+B|السّاعة عَشْر|is-sāʿa ʿashr|At ten o'clock`},
+
+{t:"Time and days",g:"Fix a time and understand when something is happening.",
+u:"Sunday to Thursday are simply numbered: the first, the second, the third. Yōm is Urdu yaum, sāʿa is saa'at, ẓuhr is zuhr.",
+m:"Tell someone when your next meeting is, in Arabic: il-ijtimāʿ is-sāʿa …",
+p:`اليوم|il-yōm|Today
+باكِر|bāchir|Tomorrow
+أَمْس|ams|Yesterday
+الحين|alḥīn|Now|The Gulf word. Standard Arabic: al-ān.
+بَعْدين|baʿdēn|Later, afterwards|Urdu baad.
+السّاعة كَم؟|is-sāʿa kam?|What time is it?
+السّاعة ثَلاث|is-sāʿa thalāth|Three o'clock
+الصُّبْح|iṣ-ṣubḥ|The morning
+بَعْد الظُّهْر|baʿd iẓ-ẓuhr|The afternoon
+الأُسْبوع الجاي|il-usbūʿ il-jāy|Next week|Emiratis often turn j into y: il-yāy.
+الأَحَد، الاِثْنين، الثَّلاثاء، الأَرْبِعاء، الخَميس|il-aḥad, il-ithnēn, ith-thalāthāʾ, il-arbiʿāʾ, il-khamīs|Sunday, Monday, Tuesday, Wednesday, Thursday|One, two, three, four, five. Friday is il-jumʿa, Saturday is-sabt.`,
+d:`A|مِتى الاِجْتِماع؟|mita l-ijtimāʿ?|When is the meeting?
+B|باكِر الصُّبْح، السّاعة تِسْع|bāchir iṣ-ṣubḥ, is-sāʿa tisʿ|Tomorrow morning at nine
+A|مُب اليوم؟|mub il-yōm?|Not today?
+B|لا، اليوم بَعْد الظُّهْر عِنْدي اِجْتِماع ثاني|lā, il-yōm baʿd iẓ-ẓuhr ʿindi ijtimāʿ thāni|No, this afternoon I have another meeting
+A|زين، أَشوفَك باكِر|zēn, ashūfak bāchir|Good, see you tomorrow`},
+
+{t:"Question words",g:"Ask what, where, when, why, who and how.",
+u:"False friend: Urdu maktab is a school. Arabic maktab is an office. Same root as kitaab.",
+m:"Ask one real question in Arabic today. Wēn il-ijtimāʿ? is enough.",
+p:`شو؟|shū?|What?
+وين؟|wēn?|Where?
+مِتى؟|mita?|When?
+ليش؟|lēsh?|Why?
+كيف؟|kēf?|How?|Gulf speakers also say shlōn.
+مِنو؟|minu?|Who?
+بْكَم؟|b-kam?|How much does it cost?
+شو هذا؟|shū hādha?|What is this?
+وين المَكْتَب؟|wēn il-maktab?|Where is the office?
+ليش لا؟|lēsh lā?|Why not?`,
+d:`A|وين الاِجْتِماع؟|wēn il-ijtimāʿ?|Where is the meeting?
+B|في المَكْتَب، الطّابِق الثّالِث|fil-maktab, iṭ-ṭābig ith-thālith|In the office, third floor
+A|ومِنو بْيِحْضَر؟|w-minu b-yiḥḍar?|And who will attend?
+B|المُدير وفَريق الاِسْتِثْمار|il-mudīr w-farīg il-istithmār|The director and the investment team
+A|ومِتى؟|w-mita?|And when?
+B|الحين! يَلّا|alḥīn! yalla|Now! Let's go`},
+
+{t:"Asking after the family",g:"Make the small talk that matters most here.",
+u:"Etiquette first: ask after \"the family\" or \"the children\", not about a man's wife. Ahl is Urdu ahl (ahl-e-khana), wālid is waalid, yiḥfaẓ is hifaazat.",
+m:"After shḥālak today, add w-kēf il-ahl? This is the question that separates a visitor from a neighbour.",
+p:`كيف الأَهْل؟|kēf il-ahl?|How is the family?
+شْحال العْيال؟|shḥāl il-ʿyāl?|How are the kids?
+كِلّهُم بْخير|killhum b-khēr|They are all well
+سَلِّم عَلَيْهُم|sallim ʿalēhum|Give them my regards
+يوصَل، إنْ شاء الله|yōṣal, in shāʾ allāh|I'll pass it on, God willing
+شْحال الوالِد والوالِدة؟|shḥāl il-wālid w-il-wālida?|How are your father and mother?
+الله يْحْفَظْهُم|allāh yiḥfaẓhum|God protect them
+عِنْدَك عْيال؟|ʿindak ʿyāl?|Do you have children?
+عِنْدي وَلَد وبِنْت|ʿindi walad w-bint|I have a son and a daughter`,
+d:`A|شْحالَك؟ وكيف الأَهْل؟|shḥālak? w-kēf il-ahl?|How are you? And how's the family?
+B|بْخير، الحَمْدُ لله، كِلّهُم بْخير|b-khēr, il-ḥamdu lillāh, killhum b-khēr|Fine, praise God, they're all well
+A|وشْحال الوالِد؟|w-shḥāl il-wālid?|And how is your father?
+B|طَيِّب، الله يْسَلِّمْك|ṭayyib, allāh ysallimk|He's well, God keep you
+A|الله يْحْفَظْهُم. سَلِّم عَلَيْهُم|allāh yiḥfaẓhum. sallim ʿalēhum|God protect them. Give them my regards
+B|يوصَل، إنْ شاء الله|yōṣal, in shāʾ allāh|I will, God willing`},
+
+{t:"Coffee and the majlis",g:"Accept hospitality, and offer it, without switching to English.",
+u:"Take the gahwa cup with your right hand. When you have had enough, tilt the cup gently side to side as you hand it back. In Arabic sharāb just means a drink.",
+m:"Next time you are offered coffee or tea, accept and decline the refill entirely in Arabic.",
+p:`تْفَضَّل قَهْوة|tfaḍḍal gahwa|Please, have some coffee
+تِشْرَب شَي؟|tishrab shay?|Will you drink something?|Urdu sharbat, mashroob.
+شاي، لَوْ سَمَحْت|shāy, law samaḥt|Tea, please
+بِدون سُكَّر|bidūn sukkar|Without sugar|Urdu shakkar.
+بَس، شُكْراً|bas, shukran|That's enough, thank you|Urdu bas.
+بِالعافْية|bil-ʿāfya|To your health. Said when someone eats or drinks
+زاد فَضْلَك|zād faḍlak|May your generosity grow. Thanks to a host|Urdu fazl.
+اِسْتَريح|istarīḥ|Have a seat, make yourself comfortable|Urdu raahat.
+البيت بيتَك|il-bēt bētak|The house is your house|Urdu bait, as in Bait-ullah.`,
+d:`A|حَيّاك الله، اِسْتَريح|ḥayyāk allāh, istarīḥ|Welcome, have a seat
+B|الله يْحَيّيك|allāh yḥayyīk|God give you life
+A|تِشْرَب شَي؟ قَهْوة؟ شاي؟|tishrab shay? gahwa? shāy?|Will you drink something? Coffee? Tea?
+B|قَهْوة لَوْ سَمَحْت، بِدون سُكَّر|gahwa law samaḥt, bidūn sukkar|Coffee please, without sugar
+A|تْفَضَّل، بِالعافْية|tfaḍḍal, bil-ʿāfya|Here you are, to your health
+B|زاد فَضْلَك|zād faḍlak|May your generosity grow`},
+
+{t:"Fillers that make you sound local",g:"React like a Gulf speaker: surprise, agreement, relief.",
+u:"Yaʿni is Urdu yaani and is used just as constantly. Ṣidg is sidq. Half of sounding fluent is these six words in the right place.",
+m:"Drop one wallah and one mā shāʾ allāh into English conversations with Arabic speakers today. Start mixing before you are ready.",
+p:`والله|wallah|Really, honestly, I swear
+يَعْني|yaʿni|I mean, so, sort of
+ما شاء الله|mā shāʾ allāh|Wonderful. Said on any good news or praise
+الحَمْدُ لله|il-ḥamdu lillāh|Thank God. Also "I'm fine", "I'm full", "it went well"
+صِدْق؟|ṣidg?|Really? Is that so?
+زين، زين|zēn, zēn|OK, OK
+شْوَيّ شْوَيّ|shwayy shwayy|Slowly, little by little
+بِالضَّبْط|biḍ-ḍabṭ|Exactly|Urdu zabt.
+إنْ شاء الله خير|in shāʾ allāh khēr|Hopefully all will be well`,
+d:`A|والله، اليوم وايِد شُغْل|wallah, il-yōm wāyid shughl|Honestly, so much work today
+B|صِدْق؟ إنْ شاء الله خير|ṣidg? in shāʾ allāh khēr|Really? Hopefully all is well
+A|يَعْني، شْوَيّ شْوَيّ، الحَمْدُ لله|yaʿni, shwayy shwayy, il-ḥamdu lillāh|I mean, bit by bit, thank God
+B|ما شاء الله عَلَيْك|mā shāʾ allāh ʿalēk|Good for you`},
+
+{t:"Opening a meeting",g:"Run the first sixty seconds of a meeting in Arabic, then hand over gracefully.",
+u:"Ijtimāʿ, awwal, nuqṭa, mukammal: all Urdu. The last line today is the important one. It lets you open in Arabic and continue in English without awkwardness.",
+m:"Open your next meeting with Arabic speakers using three lines from today, then say nkammil bil-inglīzi?",
+p:`حَيّاكُم الله|ḥayyākum allāh|Welcome, everyone|-kum is "you all", as in as-salāmu ʿalay-kum.
+شُكْراً على وَقْتكُم|shukran ʿala wagtkum|Thank you for your time
+نَبْدا؟|nabda?|Shall we start?|Urdu ibtida.
+تْفَضَّل، إنْتَ أَوَّل|tfaḍḍal, inta awwal|Go ahead, you first
+كيف الشُّغْل؟|kēf ish-shughl?|How's work?
+الحَمْدُ لله، ماشي|il-ḥamdu lillāh, māshi|Thank God, moving along
+الاِجْتِماع|il-ijtimāʿ|The meeting
+عِنْدَنا ثَلاث نِقاط|ʿindana thalāth nigāṭ|We have three points|Urdu nuqta, nukaat.
+نْكَمِّل بِالإنْجليزي؟|nkammil bil-inglīzi?|Shall we continue in English?`,
+d:`A|السَّلامُ عَلَيْكُم، حَيّاكُم الله|as-salāmu ʿalaykum, ḥayyākum allāh|Peace be upon you, welcome everyone
+B|وَعَلَيْكُمُ السَّلام، شْحالَك؟ كيف الشُّغْل؟|wa ʿalaykumu s-salām, shḥālak? kēf ish-shughl?|And upon you peace. How are you? How's work?
+A|الحَمْدُ لله، ماشي. شُكْراً على وَقْتكُم. نَبْدا؟|il-ḥamdu lillāh, māshi. shukran ʿala wagtkum. nabda?|Thank God, moving along. Thank you for your time. Shall we start?
+B|تْفَضَّل، إنْتَ أَوَّل|tfaḍḍal, inta awwal|Go ahead, you first
+A|عِنْدَنا ثَلاث نِقاط. نْكَمِّل بِالإنْجليزي؟|ʿindana thalāth nigāṭ. nkammil bil-inglīzi?|We have three points. Shall we continue in English?
+B|أَكيد، تْفَضَّل|akīd, tfaḍḍal|Of course, go ahead`},
+
+{t:"Agreeing and pushing back",g:"Signal agreement, and disagree without friction.",
+u:"Muwāfiq, fikr, mumtāz, kalām, lāzim, muhimm, mulāḥaẓa: seven Urdu words in one lesson. Bas means both \"but\" and \"enough\".",
+m:"React to one point in a meeting with fikra zēna or ṣaḥḥ kalāmak.",
+p:`مْوافِق|mwāfig|I agree
+فِكْرة زينة|fikra zēna|Good idea
+مُمْتاز|mumtāz|Excellent
+صَحّ كَلامَك|ṣaḥḥ kalāmak|You're right
+لازِم|lāzim|Must, necessary
+مُهِمّ|muhimm|Important
+مُمْكِن، بَس|mumkin, bas …|Possibly, but …
+ما أَعْتَقِد|mā aʿtaqid|I don't think so|Urdu aitiqaad.
+عِنْدي مُلاحَظة|ʿindi mulāḥaẓa|I have a comment
+خَلّْنا نْشوف|khallna nshūf|Let's see`,
+d:`A|شو رايَك؟|shū rāyak?|What do you think?
+B|فِكْرة زينة، بَس عِنْدي مُلاحَظة|fikra zēna, bas ʿindi mulāḥaẓa|Good idea, but I have a comment
+A|تْفَضَّل|tfaḍḍal|Go ahead
+B|لازِم نْشوف الأَرْقام أَوَّل|lāzim nshūf il-argām awwal|We must see the numbers first
+A|صَحّ كَلامَك، مْوافِق|ṣaḥḥ kalāmak, mwāfig|You're right, I agree`},
+
+{t:"When you don't understand",g:"Stay in the conversation when it gets too fast.",
+u:"Fahm, iʿāda, ḍaʿīf (zaeef), akthar (aksar). The repair phrases are the ones that keep people speaking Arabic to you instead of switching.",
+m:"The next time you lose the thread, say mumkin tʿīd? instead of switching to English.",
+p:`ما فْهَمْت|mā fhamt|I didn't understand
+فاهِم|fāhim|I understand
+مُمْكِن تْعيد؟|mumkin tʿīd?|Could you repeat that?
+شْوَيّ شْوَيّ، لَوْ سَمَحْت|shwayy shwayy, law samaḥt|Slowly, please
+شو يَعْني؟|shū yaʿni …?|What does … mean?
+كيف تْقول بِالعَرَبي؟|kēf tgūl … bil-ʿarabi?|How do you say … in Arabic?|Urdu qaul.
+عَرَبِيّي ضَعيف|ʿarabiyyi ḍaʿīf|My Arabic is weak
+أَفْهَم أَكْثَر مِمّا أَتْكَلَّم|afham akthar mimma atkallam|I understand more than I speak
+تِتْكَلَّم إنْجليزي؟|titkallam inglīzi?|Do you speak English?`,
+d:`A|الاِجْتِماع تْأَجَّل لِباكِر|il-ijtimāʿ tʾajjal li-bāchir|The meeting has been postponed to tomorrow
+B|آسِف، ما فْهَمْت. مُمْكِن تْعيد؟|āsif, mā fhamt. mumkin tʿīd?|Sorry, I didn't understand. Could you repeat?
+A|أَكيد. الاِجْتِماع باكِر، مُب اليوم|akīd. il-ijtimāʿ bāchir, mub il-yōm|Sure. The meeting is tomorrow, not today
+B|فاهِم، شُكْراً|fāhim, shukran|Understood, thanks
+A|عَرَبِيَّك زين، ما شاء الله|ʿarabiyyak zēn, mā shāʾ allāh|Your Arabic is good, wonderful
+B|شْوَيّ شْوَيّ، أَتْعَلَّم|shwayy shwayy, atʿallam|Little by little, I'm learning`},
+
+{t:"Deal vocabulary you half know",g:"Recognise the words of your own trade when they are spoken around you.",
+u:"Sharika is shirkat, ʿaqd is the aqd of aqd-e-nikah, gīma is qeemat, majlis and idāra you know. Istithmār comes from thamar, fruit: making money bear fruit.",
+m:"In your next Arabic-heavy meeting, tick off each of today's words as you hear it. You will be surprised how many go by.",
+p:`الشَّرِكة|ish-sharika|The company
+الصَّفْقة|iṣ-ṣafga|The deal, the transaction
+العَقْد|il-ʿaqd|The contract
+السِّعْر|is-siʿr|The price
+القيمة|il-gīma|The value
+الاِسْتِثْمار|il-istithmār|Investment
+المَشْروع|il-mashrūʿ|The project
+الطّاقة المُتَجَدِّدة|iṭ-ṭāqa l-mutajaddida|Renewable energy|Urdu taaqat and jadeed.
+مَجْلِس الإدارة|majlis il-idāra|The board of directors
+المُوافَقة|il-muwāfaqa|The approval
+التَّوْقيع|it-tawgīʿ|The signing
+الشُّرَكاء|ish-shurakāʾ|The partners|Urdu shuraka, shareek.`,
+d:`A|شو أَخْبار الصَّفْقة؟|shū akhbār iṣ-ṣafga?|What's the news on the deal?
+B|ماشْية، الحَمْدُ لله. العَقْد جاهِز|māshya, il-ḥamdu lillāh. il-ʿaqd jāhiz|It's moving, thank God. The contract is ready
+A|والسِّعْر؟|w-is-siʿr?|And the price?
+B|السِّعْر زين، بَس نِحْتاج مُوافَقة مَجْلِس الإدارة|is-siʿr zēn, bas niḥtāj muwāfagat majlis il-idāra|The price is good, but we need board approval
+A|ومِتى التَّوْقيع؟|w-mita t-tawgīʿ?|And when is the signing?
+B|إنْ شاء الله الأُسْبوع الجاي|in shāʾ allāh il-usbūʿ il-jāy|God willing, next week`},
+
+{t:"Congratulations and occasions",g:"Say the right thing at a closing, an Eid, and on National Day.",
+u:"Mabrūk is Urdu mubarak. Each blessing has a fixed reply, so learn them as pairs. 2 December is Eid Al Etihad, the UAE's Union Day.",
+m:"Find one reason to say mabrūk to someone today: a promotion, a new car, a closed deal, a newborn.",
+p:`مَبْروك|mabrūk|Congratulations
+الله يْبارِك فيك|allāh ybārik fīk|God bless you (the reply to mabrūk)
+مَبْروك الصَّفْقة|mabrūk iṣ-ṣafga|Congratulations on the deal
+عيد مُبارَك|ʿīd mubārak|Eid Mubarak
+كِلّ عام وإنْتو بْخير|kill ʿām w-intu b-khēr|May you be well every year. For any Eid, National Day or new year
+وإنْتَ بْخير|w-inta b-khēr|And you be well (the reply)
+عيد اِتِّحاد سَعيد|ʿīd ittiḥād saʿīd|Happy Union Day|Urdu ittehaad and saeed.
+رَمَضان كَريم|ramaḍān karīm|Ramadan Kareem|The reply is allāh akram.
+بِالتَّوْفيق|bit-tawfīg|Good luck, every success|Urdu taufeeq.
+الله يْوَفِّقْك|allāh ywaffigk|God grant you success`,
+d:`A|مَبْروك الصَّفْقة!|mabrūk iṣ-ṣafga!|Congratulations on the deal!
+B|الله يْبارِك فيك، ما قَصَّرْت|allāh ybārik fīk, mā gaṣṣart|God bless you, you were a great help
+A|وكِلّ عام وإنْتو بْخير|w-kill ʿām w-intu b-khēr|And may you be well every year
+B|وإنْتَ بْخير. عيد اِتِّحاد سَعيد|w-inta b-khēr. ʿīd ittiḥād saʿīd|And you. Happy Union Day
+A|بِالتَّوْفيق إنْ شاء الله|bit-tawfīg in shāʾ allāh|Every success, God willing
+B|الله يْوَفِّقْك|allāh ywaffigk|God grant you success`},
+
+{t:"Scheduling",g:"Agree a day and time, and apologise for being late.",
+u:"Mashghūl, daqīqa, taʾkhīr, munāsib, qabl, baʿd, taʾkīd. Scheduling in Arabic is nearly all Urdu vocabulary.",
+m:"Propose a meeting time to an Arabic-speaking colleague using ayy yōm ynāsbak?",
+p:`مَشْغول|mashghūl|Busy
+فاضي|fāḍi|Free, available
+عِنْدي اِجْتِماع|ʿindi ijtimāʿ|I have a meeting
+دَقيقة، لَوْ سَمَحْت|dagīga, law samaḥt|One minute, please
+تَأَخَّرْت، آسِف|taʾakhkhart, āsif|I'm late, sorry
+في الطَّريق|fiṭ-ṭarīg|On my way
+أَيّ يوم يْناسْبَك؟|ayy yōm ynāsbak?|Which day suits you?
+يوم الخَميس زين|yōm il-khamīs zēn|Thursday is good
+قَبْل وَلّا بَعْد؟|gabl walla baʿd?|Before or after?
+أَكِّد لي|akkid lī|Confirm for me`,
+d:`A|إنْتَ فاضي باكِر؟|inta fāḍi bāchir?|Are you free tomorrow?
+B|باكِر مَشْغول، عِنْدي اِجْتِماع. يوم الخَميس؟|bāchir mashghūl, ʿindi ijtimāʿ. yōm il-khamīs?|Tomorrow I'm busy, I have a meeting. Thursday?
+A|الخَميس زين. قَبْل الظُّهْر وَلّا بَعْد؟|il-khamīs zēn. gabl iẓ-ẓuhr walla baʿd?|Thursday is good. Before noon or after?
+B|بَعْد الظُّهْر، السّاعة ثَلاث|baʿd iẓ-ẓuhr, is-sāʿa thalāth|Afternoon, three o'clock
+A|تَمام، أَكِّد لي|tamām, akkid lī|Great, confirm for me
+B|إنْ شاء الله|in shāʾ allāh|God willing`},
+
+{t:"On the phone",g:"Pick up, identify yourself and close a call.",
+u:"Ṭarrish, to send, is pure Emirati and marks you as someone who learned here. Laḥẓa is Urdu lamha, waṣal is wasool.",
+m:"Answer one call from an Arabic-speaking colleague with alō, as-salāmu ʿalaykum, shḥālak? before anything else.",
+p:`أَلو|alō|Hello (on the phone)
+مِنو مَعاي؟|minu maʿāy?|Who's speaking?
+مَعاك|maʿāk …|This is … "With you is …"
+لَحْظة|laḥẓa|One moment
+أَسْمَعَك|asmaʿak|I can hear you|Urdu sama'at.
+ما أَسْمَعَك زين|mā asmaʿak zēn|I can't hear you well
+بَتَّصِل فيك بَعْدين|battaṣil fīk baʿdēn|I'll call you later
+طَرِّش لي الإيميل|ṭarrish lī l-īmēl|Send me the email
+وَصَل؟|waṣal?|Did it arrive?
+وَصَل، شُكْراً|waṣal, shukran|It arrived, thanks`,
+d:`A|أَلو، السَّلامُ عَلَيْكُم|alō, as-salāmu ʿalaykum|Hello, peace be upon you
+B|وَعَلَيْكُمُ السَّلام، مِنو مَعاي؟|wa ʿalaykumu s-salām, minu maʿāy?|And upon you peace. Who's speaking?
+A|مَعاك خالِد مِن الشَّرِكة|maʿāk khālid min ish-sharika|This is Khalid from the company
+B|هَلا خالِد، شْحالَك؟|hala khālid, shḥālak?|Hello Khalid, how are you?
+A|بْخير. طَرَّشْت لَك الإيميل، وَصَل؟|b-khēr. ṭarrasht lak il-īmēl, waṣal?|Fine. I sent you the email, did it arrive?
+B|لَحْظة. إي وَصَل، شُكْراً. بَتَّصِل فيك بَعْدين|laḥẓa. ē waṣal, shukran. battaṣil fīk baʿdēn|One moment. Yes it arrived, thanks. I'll call you later`},
+
+{t:"Sympathy and care",g:"Say the right words when someone is unwell or bereaved.",
+u:"Salāmāt, shifā, raḥma, ajr, ʿaẓīm are all words you know. The condolence line is worth memorising exactly. You say it, shake hands and sit for a few minutes.",
+m:"Ask after a colleague who has been off sick or travelling: salāmāt, mā tshūf sharr.",
+p:`سَلامات|salāmāt|Get well soon. I hope you're all right
+ما تْشوف شَرّ|mā tshūf sharr|May you see no harm. Said to someone unwell
+الشَّرّ ما يْجيك|ish-sharr mā yijīk|May harm not come to you (the reply)
+تَعْبان|taʿbān|Tired, unwell
+الله يْشْفيه|allāh yishfīh|God heal him
+عَظَّم الله أَجْرَكُم|ʿaẓẓam allāh ajrakum|May God magnify your reward. The condolence phrase
+الله يِرْحَمه|allāh yirḥamah|God have mercy on him
+لا تْحاتي|lā tḥāti|Don't worry|Emirati.
+إنْ شاء الله ما في شَي|in shāʾ allāh mā fī shay|Hopefully it's nothing`,
+d:`A|ما شِفْتَك أَمْس، عَسى ما شَرّ؟|mā shiftak ams, ʿasa mā sharr?|I didn't see you yesterday, nothing wrong I hope?
+B|كِنْت تَعْبان شْوَيّ|kint taʿbān shwayy|I was a little unwell
+A|سَلامات، ما تْشوف شَرّ|salāmāt, mā tshūf sharr|Get well, may you see no harm
+B|الشَّرّ ما يْجيك. الحين زين، الحَمْدُ لله|ish-sharr mā yijīk. alḥīn zēn, il-ḥamdu lillāh|Nor you. I'm fine now, thank God`},
+
+{t:"Lunch",g:"Suggest lunch, enjoy it, and win the fight over the bill.",
+u:"Ghada is Urdu ghiza, ladhīdh is lazeez, ḥisāb is hisaab. Expect at least two rounds of \"no, it's on me\". Insisting is the polite part.",
+m:"Invite a colleague to lunch in Arabic: yalla nitghadda? Then ask for il-ḥisāb yourself.",
+p:`جوعان|jūʿān|Hungry|Emiratis often say yūʿān.
+الغَدا|il-ghada|Lunch
+يَلّا نِتْغَدّى|yalla nitghadda|Let's have lunch
+بِسْم الله|bismillāh|In God's name. Said before eating, and before starting anything
+لَذيذ|ladhīdh|Delicious
+شَبْعان، الحَمْدُ لله|shabʿān, il-ḥamdu lillāh|I'm full, thank God
+الحِساب، لَوْ سَمَحْت|il-ḥisāb, law samaḥt|The bill, please
+عَلَيّ|ʿalayy|It's on me
+لا والله، عَلَيّ أَنا|lā wallah, ʿalayy ana|No really, it's on me
+المَرّة الجاية عَلَيْك|il-marra l-jāya ʿalēk|Next time it's on you`,
+d:`A|يَلّا نِتْغَدّى؟|yalla nitghadda?|Shall we have lunch?
+B|يَلّا، وايِد جوعان|yalla, wāyid jūʿān|Let's go, I'm very hungry
+A|الأَكِل لَذيذ|il-akil ladhīdh|The food is delicious
+B|إي والله. الحِساب، لَوْ سَمَحْت|ē wallah. il-ḥisāb, law samaḥt|It really is. The bill, please
+A|لا لا، عَلَيّ|lā lā, ʿalayy|No no, it's on me
+B|لا والله، عَلَيّ أَنا. المَرّة الجاية عَلَيْك|lā wallah, ʿalayy ana. il-marra l-jāya ʿalēk|No really, it's on me. Next time it's on you`},
+
+{t:"Getting around",g:"Give and follow simple directions.",
+u:"Sīda, straight ahead, is Urdu seedha. Gulf Arabic borrowed it from the subcontinent, so this one is yours. Garīb in Arabic means near; it does not mean poor.",
+m:"Direct a taxi or a visitor with yamīn, yasār, sīda and waggif hni.",
+p:`يَمين|yamīn|Right
+يَسار|yasār|Left
+سيدا|sīda|Straight ahead
+هْني|hni|Here
+هْناك|hnāk|There
+قَريب|garīb|Near
+بَعيد|baʿīd|Far
+وين المَوْقِف؟|wēn il-mawgif?|Where is the parking?
+وَقِّف هْني، لَوْ سَمَحْت|waggif hni, law samaḥt|Stop here, please
+أَبا أَروح المَطار|aba arūḥ il-maṭār|I want to go to the airport`,
+d:`A|لَوْ سَمَحْت، وين مَكْتَب المُدير؟|law samaḥt, wēn maktab il-mudīr?|Excuse me, where is the director's office?
+B|سيدا، وبَعْدين يَمين|sīda, w-baʿdēn yamīn|Straight, then right
+A|بَعيد؟|baʿīd?|Is it far?
+B|لا، قَريب. دَقيقْتين|lā, garīb. dagīgtēn|No, near. Two minutes
+A|مَشْكور|mashkūr|Thank you
+B|حَيّاك|ḥayyāk|You're welcome`},
+
+{t:"Weather and the weekend",g:"Make Monday-morning small talk. (Here, that is Monday too.)",
+u:"False friend: Urdu ijaazat is permission, Arabic ijāza is leave or holiday. Musāfir and ruṭūba (ratoobat) you know.",
+m:"Ask one person shū sawwēt fil-ijāza? and try to catch one fact from the answer.",
+p:`الجَوّ حِلو اليوم|il-jaww ḥilu l-yōm|The weather is lovely today
+حَرّ وايِد|ḥarr wāyid|Very hot|Urdu haraarat.
+بَرْد|bard|Cold
+رْطوبة|rṭūba|Humidity
+شو سَوّيت في الإجازة؟|shū sawwēt fil-ijāza?|What did you do on your days off?
+رِحْت دُبَيّ مَعَ الأَهْل|riḥt dubayy maʿa l-ahl|I went to Dubai with the family
+قَعَدْت في البيت|gaʿadt fil-bēt|I stayed at home
+مِسافِر|misāfir|Travelling
+تْروح وتِرْجَع بِالسَّلامة|trūḥ w-tirjaʿ bis-salāma|Go and come back safely|Urdu rujoo.`,
+d:`A|الجَوّ حِلو اليوم، صَحّ؟|il-jaww ḥilu l-yōm, ṣaḥḥ?|Lovely weather today, right?
+B|إي والله، مُب حَرّ|ē wallah, mub ḥarr|It really is, not hot
+A|شو سَوّيت في الإجازة؟|shū sawwēt fil-ijāza?|What did you do on your days off?
+B|رِحْت دُبَيّ مَعَ الأَهْل. وإنْتَ؟|riḥt dubayy maʿa l-ahl. w-inta?|I went to Dubai with the family. And you?
+A|قَعَدْت في البيت. والأُسْبوع الجاي مِسافِر|gaʿadt fil-bēt. w-il-usbūʿ il-jāy misāfir|I stayed home. And next week I'm travelling
+B|تْروح وتِرْجَع بِالسَّلامة|trūḥ w-tirjaʿ bis-salāma|Go and come back safely`},
+
+{t:"Yesterday and tomorrow",g:"Talk about what you did and what you will do.",
+u:"Two rules cover most of it. Past: add -t for \"I\" (riḥt, shift, gilt). Future: put b- in front (barūḥ, bashūf). In Arabic taqrīr is a report, not a speech.",
+m:"Tell someone one thing you did yesterday and one thing you will do tomorrow, in Arabic.",
+p:`رِحْت|riḥt|I went
+شِفْت|shift|I saw
+قِلْت|gilt|I said
+سَوّيت|sawwēt|I did, I made
+كِنْت|kint|I was
+بَروح|barūḥ|I will go
+بَشوف|bashūf|I'll see, I'll look into it
+خَلَّصْت|khallaṣt|I finished|From khalāṣ.
+بَعَد لا|baʿad lā|Not yet
+شِفْت الإيميل؟|shift il-īmēl?|Did you see the email?`,
+d:`A|شِفْت الإيميل؟|shift il-īmēl?|Did you see the email?
+B|بَعَد لا، كِنْت في اِجْتِماع. بَشوفه الحين|baʿad lā, kint fī ijtimāʿ. bashūfah alḥīn|Not yet, I was in a meeting. I'll look at it now
+A|زين. وخَلَّصْت التَّقْرير؟|zēn. w-khallaṣt it-tagrīr?|Good. And did you finish the report?
+B|إي، خَلَّصْته أَمْس، وبَطَرِّشه لَك اليوم|ē, khallaṣtah ams, w-baṭarrshah lak il-yōm|Yes, I finished it yesterday and I'll send it to you today`},
+
+{t:"Respect, titles and praise",g:"Address seniors properly and give and take compliments.",
+u:"Senior Emiratis are addressed by title or by kunya: Bū Khālid, \"father of Khalid\". Ṭāl ʿumrak (Urdu taweel, umr) is the respectful \"sir\" you will hear in every majlis.",
+m:"Use tislam or kafu once today when someone does something well for you.",
+p:`طال عُمْرَك|ṭāl ʿumrak|May your life be long. The respectful "sir"
+سَعادَتَك|saʿādatak|Your Excellency|Saʿādat before a name is the title for senior officials. Maʿālī is for ministers.
+بو خالِد|bū khālid|Bu Khalid, "father of Khalid"
+تِسْلَم|tislam|Bless you, thank you. "May you be safe"
+كَفو|kafu|Well done, you're the one for the job|Emirati praise.
+على راسي|ʿala rāsi|With pleasure. "On my head"
+مِن ذوقَك|min dhōgak|That's your good taste. The reply to a compliment|Urdu zauq.
+فالَك طَيِّب|fālak ṭayyib|Consider it done|Emirati. Urdu faal.
+ما شاء الله عَلَيْك|mā shāʾ allāh ʿalēk|Good for you, impressive`,
+d:`A|طال عُمْرَك، التَّقْرير جاهِز|ṭāl ʿumrak, it-tagrīr jāhiz|Sir, the report is ready
+B|كَفو، ما قَصَّرْت|kafu, mā gaṣṣart|Well done, you've been a great help
+A|واجِبْنا، طال عُمْرَك|wājibna, ṭāl ʿumrak|It's our duty, sir
+B|مُمْكِن نُسْخة لِبو خالِد؟|mumkin nuskha li-bū khālid?|Could Bu Khalid have a copy?
+A|فالَك طَيِّب|fālak ṭayyib|Consider it done
+B|تِسْلَم|tislam|Bless you`},
+
+{t:"Deal talk",g:"Follow, and nudge, the Arabic side-conversation in a negotiation.",
+u:"Ittifāq, bāqī, nuqṭa, sharākat, barakat. ʿAla barakat illāh is what is said when a decision is sealed. Hearing it means you are done.",
+m:"When something is agreed today, however small, say mittafgīn, ʿala barakat illāh.",
+p:`شو رايَك؟|shū rāyak?|What's your view?|Urdu raaye.
+الأَرْقام زينة|il-argām zēna|The numbers look good|Urdu raqam.
+السِّعْر غالي|is-siʿr ghāli|The price is high
+نِحْتاج وَقْت أَكْثَر|niḥtāj wagt akthar|We need more time|Urdu mohtaaj, aksar.
+مِتَّفْقين|mittafgīn|We are agreed
+ما في مُشْكِلة|mā fī mushkila|No problem
+باقي نُقْطة وَحْدة|bāgi nugṭa waḥda|One point remains
+إنْ شاء الله نْوَقِّع قَريب|in shāʾ allāh nwaggiʿ garīb|God willing we sign soon
+شَراكة طَويلة إنْ شاء الله|sharāka ṭawīla in shāʾ allāh|A long partnership, God willing
+على بَرَكة الله|ʿala barakat illāh|With God's blessing. Said to seal a decision`,
+d:`A|شو رايَك في السِّعْر؟|shū rāyak fis-siʿr?|What's your view on the price?
+B|والله، السِّعْر غالي شْوَيّ|wallah, is-siʿr ghāli shwayy|Honestly, the price is a little high
+A|بَس الأَرْقام زينة والمَشْروع مُمْتاز|bas il-argām zēna w-il-mashrūʿ mumtāz|But the numbers are good and the project is excellent
+B|صَحّ. باقي نُقْطة وَحْدة|ṣaḥḥ. bāgi nugṭa waḥda|True. One point remains
+A|ما في مُشْكِلة. نِحْتاج وَقْت أَكْثَر؟|mā fī mushkila. niḥtāj wagt akthar?|No problem. Do we need more time?
+B|لا، مِتَّفْقين. على بَرَكة الله|lā, mittafgīn. ʿala barakat illāh|No, we're agreed. With God's blessing
+A|مَبْروك! شَراكة طَويلة إنْ شاء الله|mabrūk! sharāka ṭawīla in shāʾ allāh|Congratulations! A long partnership, God willing`},
+
+{t:"Joining it all up",g:"Link phrases into sentences and carry a full arrival-to-business exchange.",
+u:"Six connectors turn phrases into speech: w (and), bas (but), liʾann (because), idha (if), ʿashān (for, so that), baʿdēn (then). In Arabic furṣa means opportunity.",
+m:"Play today's conversation, then run it for real: your next visit to an Emirati office, start to coffee, in Arabic.",
+p:`أَنا هْني عَشان الاِجْتِماع|ana hni ʿashān il-ijtimāʿ|I'm here for the meeting
+إذا عِنْدَك وَقْت|idha ʿindak wagt|If you have time
+أَوَّل قَهْوة، بَعْدين شُغْل|awwal gahwa, baʿdēn shughl|First coffee, then work
+لِأَنّي مَشْغول اليوم|liʾanni mashghūl il-yōm|Because I'm busy today
+عَساك بْخير؟|ʿasāk b-khēr?|I hope you're well?
+أَشوفَك على خير|ashūfak ʿala khēr|See you, all being well
+فُرْصة سَعيدة|furṣa saʿīda|It was a pleasure to meet you`,
+d:`A|السَّلامُ عَلَيْكُم|as-salāmu ʿalaykum|Peace be upon you
+B|وَعَلَيْكُمُ السَّلام، حَيّاك الله، تْفَضَّل اِسْتَريح|wa ʿalaykumu s-salām, ḥayyāk allāh, tfaḍḍal istarīḥ|And upon you peace. Welcome, please have a seat
+A|الله يْحَيّيك. شْحالَك؟ عَساك بْخير؟|allāh yḥayyīk. shḥālak? ʿasāk b-khēr?|God give you life. How are you? Well, I hope?
+B|بْخير، الحَمْدُ لله. وإنْتَ شو أَخْبارَك؟ وكيف الأَهْل؟|b-khēr, il-ḥamdu lillāh. w-inta shū akhbārak? w-kēf il-ahl?|Fine, praise God. And what's your news? How's the family?
+A|كِلّهُم بْخير، الله يْسَلِّمْك|killhum b-khēr, allāh ysallimk|All well, God keep you
+B|تِشْرَب قَهْوة؟|tishrab gahwa?|Will you have coffee?
+A|إي، لَوْ سَمَحْت. أَوَّل قَهْوة، بَعْدين شُغْل|ē, law samaḥt. awwal gahwa, baʿdēn shughl|Yes please. First coffee, then work
+B|صَحّ كَلامَك. نَبْدا؟|ṣaḥḥ kalāmak. nabda?|You're right. Shall we start?
+A|يَلّا، على بَرَكة الله|yalla, ʿala barakat illāh|Let's go, with God's blessing`},
+
+{t:"Your thirty seconds",g:"Deliver a short self-introduction from memory.",
+u:"Last false friend: Urdu shehr is a city, Arabic shahar is a month. Today's lines chain into one speech. Learn it by heart and it will carry you into any room.",
+m:"Say the whole introduction, start to finish, to an Emirati colleague. Then keep going. From here the classroom is the office.",
+p:`السَّلامُ عَلَيْكُم، ومَساء الخير|as-salāmu ʿalaykum, w-masāʾ il-khēr|Peace be upon you, and good evening
+أَنا مِن باكِسْتان، وساكِن في أَبوظَبي مِن خَمْسْتَعْشَر سَنة|ana min bākistān, w-sākin fī abū ḍabi min khamstaʿshar sana|I'm from Pakistan and I've lived in Abu Dhabi for fifteen years
+أَشْتَغِل في الاِسْتِثْمار والطّاقة المُتَجَدِّدة|ashtaghil fil-istithmār w-iṭ-ṭāqa l-mutajaddida|I work in investments and renewable energy
+أَتْعَلَّم عَرَبي مِن شَهَر|atʿallam ʿarabi min shahar|I've been learning Arabic for a month
+عَرَبِيّي مُب وايِد زين، بَس أَحاوِل|ʿarabiyyi mub wāyid zēn, bas aḥāwil|My Arabic isn't very good, but I try
+الإمارات بَلَدي الثّاني|il-imārāt baladi th-thāni|The Emirates is my second home
+شُكْراً لَكُم، وما قَصَّرْتو|shukran lakum, w-mā gaṣṣartu|Thank you all, you have been very kind`,
+d:`A|ما شاء الله، تِتْكَلَّم عَرَبي!|mā shāʾ allāh, titkallam ʿarabi!|Wonderful, you speak Arabic!
+B|شْوَيّ شْوَيّ. أَتْعَلَّم مِن شَهَر|shwayy shwayy. atʿallam min shahar|A little. I've been learning for a month
+A|مِن شَهَر بَس؟ كَفو!|min shahar bas? kafu!|Only a month? Well done!
+B|تِسْلَم. الإمارات بَلَدي الثّاني|tislam. il-imārāt baladi th-thāni|Bless you. The Emirates is my second home
+A|حَيّاك الله دايْماً|ḥayyāk allāh dāyman|You are always welcome
+B|الله يْحَيّيك، وما قَصَّرْتو|allāh yḥayyīk, w-mā gaṣṣartu|God give you life, you've all been very kind`}
+];
+const WEEKS=[["Week 1","Greetings and the answers you will hear",1,7],["Week 2","Small talk and hospitality",8,14],["Week 3","The office and the meeting room",15,21],["Week 4","Out and about, and the deal",22,28],["Finish","Putting it together",29,30]];
+
+const DAYS=RAW.map((r,i)=>({n:i+1,t:r.t,g:r.g,u:r.u,m:r.m,
+  p:r.p.split("\n").map((l,j)=>{const a=l.split("|");return{id:(i+1)+"-"+j,ar:a[0],tr:a[1],en:a[2],note:a[3]||"",d:i+1}}),
+  c:r.d.split("\n").map(l=>{const a=l.split("|");return{w:a[0],ar:a[1],tr:a[2],en:a[3]}})}));
+const ALL=DAYS.flatMap(d=>d.p), BYID=Object.fromEntries(ALL.map(p=>[p.id,p]));
+
+/* ---------- state ---------- */
+const KEY="yalla-khaleeji-v1";
+let S={done:{},box:{},log:[],m:{},engine:"auto",tr:true,at:0};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)S=Object.assign(S,s)}catch(e){}
+let V={view:"home"}, cloud=null, saveT=0;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dayNo=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
+const STEPS=["learn","listen","speak","talk"];
+const stepsDone=n=>STEPS.filter(k=>S.done[n]&&S.done[n][k]).length;
+const isDone=n=>stepsDone(n)===4;
+const currentDay=()=>{const d=DAYS.find(d=>!isDone(d.n));return d?d.n:30};
+function streak(){const set=new Set(S.log);let t=dayNo(),n=0;if(!set.has(t))t--;while(set.has(t)){n++;t--}return n}
+function save(){S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  clearTimeout(saveT);saveT=setTimeout(()=>{if(cloud)cloud.set({json:JSON.stringify(S),at:S.at}).catch(()=>{})},1500)}
+function mark(n,k){S.done[n]=S.done[n]||{};if(S.done[n][k])return;S.done[n][k]=1;const t=dayNo();if(!S.log.includes(t))S.log.push(t);save()}
+function grade(id,ok){const b=S.box[id]||{b:0,t:0};b.b=ok?Math.min(b.b+1,5):0;b.t=dayNo()+(ok?[1,2,4,7,14][b.b-1]:0);S.box[id]=b;
+  const t=dayNo();if(!S.log.includes(t))S.log.push(t);save()}
+function merge(o){if(!o)return;for(const n in o.done||{}){S.done[n]=Object.assign({},o.done[n],S.done[n])}
+  for(const id in o.box||{}){const a=S.box[id],b=o.box[id];if(!a||b.t>a.t)S.box[id]=b}
+  S.log=[...new Set([...(S.log||[]),...(o.log||[])])];S.m=Object.assign({},o.m,S.m)}
+const dueList=()=>ALL.filter(p=>S.done[p.d]&&S.done[p.d].learn&&(!S.box[p.id]||S.box[p.id].t<=dayNo()));
+
+/* ---------- voice ---------- */
+const cap=n=>{try{return window.claude&&window.claude.use?window.claude.use(n).catch(()=>null):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
+let tts=null,ttsOff=false,ttsAr=true,dict=null,micOK=false,speaking=false,activeEl=null,seq=0;
+const SR=!window.claude&&(window.SpeechRecognition||window.webkitSpeechRecognition);
+const SS=window.speechSynthesis||null;
+if(SS){try{SS.getVoices();SS.onvoiceschanged=()=>{}}catch(e){}}
+function engine(){if(ttsOff)return"none";if(tts&&ttsAr&&S.engine!=="device")return"claude";if(SS)return"device";return tts?"claude":"none"}
+function voiceLabel(){const e=engine();
+  if(e==="claude")return"Voice: Claude voice, Arabic.";
+  if(e==="device")return"Voice: this device's Arabic voice."+(SS&&SS.getVoices().length&&!SS.getVoices().some(v=>/^ar/i.test(v.lang))?" No Arabic voice is installed here, so it may sound wrong. Add Arabic under your device's text-to-speech settings, or open this page in Chrome on a computer.":"");
+  return ttsOff?"Reading aloud is switched off for this page. Turn it back on in the page's Permissions menu.":"This browser has no voice. Open the page in Chrome on a computer to hear the phrases."}
+function paintVoice(){document.querySelectorAll(".on").forEach(e=>e.classList.remove("on"));if(speaking&&activeEl&&activeEl.isConnected)activeEl.classList.add("on")}
+function setSpeaking(v){speaking=v;paintVoice()}
+function stopAll(){seq++;if(tts)tts.stop().catch(()=>{});if(SS)try{SS.cancel()}catch(e){};setSpeaking(false)}
+function deviceSay(text,slow,done){if(!SS){done&&done();return}
+  const u=new SpeechSynthesisUtterance(text),vs=SS.getVoices().filter(v=>/^ar/i.test(v.lang));u.lang="ar-SA";
+  const v=vs.find(x=>/AE/i.test(x.lang))||vs.find(x=>/SA/i.test(x.lang))||vs[0];if(v){u.voice=v;u.lang=v.lang}
+  u.rate=slow?0.55:0.85;u.onend=u.onerror=()=>{done?done():setSpeaking(false)};setSpeaking(true);SS.speak(u)}
+function say(text,slow,el){
+  if(speaking&&activeEl===el){stopAll();return}
+  stopAll();activeEl=el||null;const e=engine();
+  if(e==="claude"){setSpeaking(true);tts.speak(text,{language:"ar",rate:slow?0.72:0.95}).catch(err=>{const c=err&&err.code;
+      if(c==="not_granted"){ttsOff=true;setSpeaking(false);render()}
+      else if(["rate_limited","unavailable","upstream_error"].includes(c)&&SS)deviceSay(text,slow);else if(c!=="stopped")setSpeaking(false)})}
+  else if(e==="device")deviceSay(text,slow);
+}
+function sayAll(lines,el,onLine){
+  if(speaking&&activeEl===el){stopAll();return}
+  stopAll();activeEl=el;const my=seq;
+  if(engine()==="claude"){setSpeaking(true);lineCb=onLine;
+    tts.speak(lines.map((l,i)=>({text:l.ar,language:"ar",voice:l.w==="A"?"buttery":"airy",id:String(i)})),{rate:0.9}).catch(err=>{if(err&&err.code==="not_granted"){ttsOff=true;render()}}).then(()=>{lineCb=null;onLine(-1)})}
+  else if(engine()==="device"){let i=0;const next=()=>{if(my!==seq)return;if(i>=lines.length){setSpeaking(false);onLine(-1);return}onLine(i);deviceSay(lines[i++].ar,false,()=>setTimeout(next,350))};next()}
+}
+let lineCb=null;
+cap("tts").then(async t=>{if(!t)return;tts=t;
+  try{const l=await (t.languages?t.languages().catch(()=>undefined):undefined);if(l&&!l.includes("ar"))ttsAr=false}catch(e){}
+  t.onState(e=>{if(e.state==="idle"){if(e.reason==="not_granted")ttsOff=true;setSpeaking(false)}else setSpeaking(true)});
+  t.onLine(e=>{if(lineCb)lineCb(Number(e.id!=null?e.id:e.line))});
+  const n=document.getElementById("voice");if(n)n.textContent=voiceLabel()});
+
+/* ---------- microphone check ---------- */
+let heard="",listening=false,micT=0,micCb=null;
+cap("dictation").then(d=>{if(!d)return;dict=d;micOK=true;
+  d.onFinal(e=>{heard+=e.text;clearTimeout(micT);micT=setTimeout(()=>d.stop().catch(()=>{}),1100)});
+  d.onState(e=>{const was=listening;listening=e.state!=="idle";
+    if(e.state==="idle"){if(e.reason==="unavailable"||e.reason==="not_granted")micOK=false;if(was||heard){const cb=micCb;micCb=null;cb&&cb(heard.trim())}}
+    paintMic()});
+  if(V.view!=="home")render()});
+if(SR)micOK=true;
+function paintMic(){const b=document.getElementById("mic");if(b){b.textContent=listening?"Listening… tap to stop":"Check with microphone";b.classList.toggle("primary",listening)}}
+function micToggle(cb){
+  if(listening){if(dict)dict.stop().catch(()=>{});else if(window._rec)window._rec.stop();return}
+  heard="";micCb=cb;stopAll();
+  if(dict){listening=true;paintMic();dict.start({language:"ar"}).catch(e=>{listening=false;if(e&&(e.code==="unavailable"||e.code==="not_granted")){micOK=false;render()}else paintMic()})}
+  else if(SR){const r=new SR();window._rec=r;r.lang="ar-AE";r.onresult=e=>{heard=e.results[0][0].transcript};
+    r.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){micOK=false}};
+    r.onend=()=>{listening=false;const c=micCb;micCb=null;if(!micOK)render();else c&&c(heard.trim())};listening=true;paintMic();try{r.start()}catch(e){listening=false;paintMic()}}
+}
+const norm=s=>s.replace(/[ً-ْٰـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/[^ء-ي ]/g," ").replace(/\s+/g," ").trim();
+function sim(a,b){a=norm(a);b=norm(b);if(!a||!b)return 0;const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}
+  return 1-p[n]/Math.max(m,n)}
+function verdict(h,target){if(!h)return'<p class="verdict bad">Nothing was heard. Try again, a little closer to the microphone.</p>';
+  const s=sim(h,target),c=s>=.72?["good","Clear match."]:s>=.45?["mid","Close. Listen once more and repeat."]:["bad","Not recognised as this phrase. Play it slowly and try again."];
+  return'<p class="verdict '+c[0]+'">'+c[1]+'</p><p class="small muted">Heard: <span class="ar">'+esc(h)+'</span></p><p class="small muted">A rough check only. The recogniser expects formal Arabic, so Gulf forms can be misheard even when you say them well.</p>'}
+
+/* ---------- views ---------- */
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const playBtns=(id,extra)=>'<div class="row"><button class="play'+(extra||"")+'" data-a="say" data-id="'+id+'">Play</button><button class="play'+(extra||"")+'" data-a="slow" data-id="'+id+'">Slow</button></div>';
+function phraseCard(p,heardSet){const h=heardSet&&heardSet.has(p.id)?" heard":"";
+  return'<div class="card"><div class="ar" lang="ar">'+esc(p.ar)+'</div><div class="tr">'+esc(p.tr)+'</div><div>'+esc(p.en)+'</div>'+playBtns(p.id,h)+(p.note?'<div class="note">'+esc(p.note)+'</div>':"")+'</div>'}
+
+function home(){const cur=currentDay(),d=DAYS[cur-1],done=DAYS.filter(x=>isDone(x.n)).length,learned=Object.keys(S.box).length,due=dueList().length;
+  return'<header class="hero"><div class="eyebrow">Thirty days of Gulf Arabic</div><h1>Yalla Khaleeji</h1>'+
+  '<div class="ar" lang="ar">يَلّا نِتْكَلَّم عَرَبي</div><p class="muted">yalla nitkallam ʿarabi. Let\'s speak Arabic.</p>'+
+  '<div class="row"><button class="play" data-a="hero">Hear it</button></div></header>'+
+  '<div class="stats"><div><b>'+done+'<span class="muted small"> / 30</span></b><span class="small muted">days done</span></div><div><b>'+streak()+'</b><span class="small muted">day streak</span></div><div><b>'+learned+'</b><span class="small muted">phrases practised</span></div></div>'+
+  '<section class="today"><div class="eyebrow">'+(done===30?"Course complete":"Day "+cur+" · about 15 minutes")+'</div><h2>'+esc(d.t)+'</h2><p>'+esc(d.g)+'</p><button class="btn" data-a="day" data-n="'+cur+'">'+(stepsDone(cur)?"Continue":"Start")+' day '+cur+'</button></section>'+
+  '<div class="row"><button class="btn" data-a="review"'+(due?"":" disabled")+'>Review '+(due?due+" due":"· nothing due")+'</button><button class="btn" data-a="book">Phrasebook</button></div>'+
+  WEEKS.map(w=>'<section class="week"><div class="spread"><h3>'+w[0]+'</h3><span class="small muted">'+w[1]+'</span></div><div class="tiles">'+
+    DAYS.slice(w[2]-1,w[3]).map(x=>'<button class="tile'+(isDone(x.n)?" done":stepsDone(x.n)?" part":"")+(x.n===cur?" now":"")+'" data-a="day" data-n="'+x.n+'" aria-label="Day '+x.n+": "+esc(x.t)+(isDone(x.n)?", done":"")+'"><span>'+x.n+'</span></button>').join("")+'</div></section>').join("")+
+  '<section class="stack"><h2>Why you are halfway there</h2><div class="facts">'+
+  '<p><b>You can already read every word.</b> What Urdu readers lack is the short vowels, so every phrase here is written with its harakat.</p>'+
+  '<p><b>You already own much of the vocabulary.</b> Formal Urdu is full of Arabic. Each card points to the Urdu word hiding inside the phrase, and to the false friends.</p>'+
+  '<p><b>Eight letters need retraining.</b> Urdu flattens ع ح ص ض ط ظ ث ذ. Day 4 fixes them, and the Slow button keeps you honest after that.</p>'+
+  '<p><b>This is Emirati-flavoured Gulf Arabic.</b> It is the Arabic of the majlis and the office corridor here, not the formal Arabic of the news.</p></div></section>'+
+  '<section class="panel stack"><h3>Settings</h3><p class="small muted" id="voice">'+esc(voiceLabel())+'</p>'+
+  '<div class="row"><label class="chk" for="eng">Voice <select id="eng" data-c="engine"><option value="auto"'+(S.engine!=="device"?" selected":"")+'>Best available</option><option value="device"'+(S.engine==="device"?" selected":"")+'>This device\'s voice</option></select></label>'+
+  '<label class="chk" for="trs"><input type="checkbox" id="trs" data-c="tr"'+(S.tr?" checked":"")+'> Show Latin transliteration</label></div>'+
+  '<div class="row"><button class="btn ghost small" data-a="reset">'+(V.reset?"Tap again to erase all progress":"Reset progress")+'</button></div></section>'}
+
+function dayView(){const d=DAYS[V.n-1],tab=V.tab,names={learn:"Learn",listen:"Listen",speak:"Speak",talk:"Converse"};
+  let h='<div class="row"><button class="btn ghost" data-a="home">← All days</button></div><header class="stack"><div class="eyebrow">Day '+d.n+' of 30</div><h1>'+esc(d.t)+'</h1><p class="muted">'+esc(d.g)+'</p></header>'+
+  '<div class="tabs" role="tablist">'+STEPS.map(k=>'<button class="tab'+(S.done[d.n]&&S.done[d.n][k]?" ok":"")+'" role="tab" aria-selected="'+(k===tab)+'" data-a="tab" data-k="'+k+'">'+names[k]+'</button>').join("")+'</div>';
+  if(isDone(d.n))h+='<div class="banner"><b>Day '+d.n+' complete.</b> Today\'s mission, out in the real world: '+esc(d.m)+(d.n<30?' <div class="row" style="margin-top:8px"><button class="btn" data-a="day" data-n="'+(d.n+1)+'">Go to day '+(d.n+1)+'</button></div>':"")+'</div>';
+  if(tab==="learn"){h+='<div class="tip"><b>Your Urdu head start.</b> '+esc(d.u)+'</div><p class="small muted">Play each phrase, then say it aloud twice. This step is ticked once you have played them all.</p>'+d.p.map(p=>phraseCard(p,V.heard)).join("")+
+    '<div class="row"><button class="btn primary" data-a="tab" data-k="listen">Next: listening</button></div>'}
+  else if(tab==="listen")h+=listenView(d);
+  else if(tab==="speak")h+=speakView(d.p,"day");
+  else h+=talkView(d);
+  return h}
+
+function newQuiz(d){const pool=ALL.filter(p=>p.d<=d.n),items=shuffle(d.p).slice(0,Math.min(7,d.p.length));
+  V.q={items,i:0,score:0,pick:null,opts:null,pool}}
+function listenView(d){if(!V.q)newQuiz(d);const q=V.q;
+  if(q.i>=q.items.length)return'<div class="panel stack"><div class="big">'+q.score+' of '+q.items.length+' understood</div><p class="muted">'+(q.score>=q.items.length-1?"Your ear is tuned in. On to speaking.":"Run it again. Listening is what unlocks understanding the answers.")+'</p><div class="row"><button class="btn" data-a="requiz">Again</button><button class="btn primary" data-a="tab" data-k="speak">Next: speaking</button></div></div>';
+  const p=q.items[q.i];
+  if(!q.opts){const others=shuffle(q.pool.filter(x=>x.en!==p.en)).slice(0,3);q.opts=shuffle([p,...others])}
+  return'<div class="bar"><i style="width:'+(q.i/q.items.length*100)+'%"></i></div><div class="panel stack"><div class="eyebrow">Question '+(q.i+1)+' of '+q.items.length+'</div><div class="big">What did you hear?</div>'+playBtns(p.id)+
+  (q.pick?'<div class="ar" lang="ar" style="font-size:1.7rem">'+esc(p.ar)+'</div><div class="tr">'+esc(p.tr)+'</div>':"")+
+  '<div class="opts">'+q.opts.map(o=>'<button class="opt'+(q.pick?(o.id===p.id?" right":o.id===q.pick?" wrong":""):"")+'" data-a="pick" data-id="'+o.id+'"'+(q.pick?" disabled":"")+'>'+esc(o.en)+'</button>').join("")+'</div>'+
+  (q.pick?'<div class="row"><button class="btn primary" data-a="nextq">Next</button></div>':"")+'</div>'}
+
+function speakView(list,mode){if(!V.sp||V.sp.mode!==mode)V.sp={mode,list:mode==="day"?list.slice():list,i:0,shown:false,res:"",got:0};const s=V.sp;
+  if(s.i>=s.list.length)return'<div class="panel stack"><div class="big">'+(mode==="day"?"Spoken: "+s.got+" of "+s.list.length+" first time":"Review done")+'</div><p class="muted">Anything you marked "Again" comes back in Review.</p><div class="row">'+(mode==="day"?'<button class="btn" data-a="respeak">Again</button><button class="btn primary" data-a="tab" data-k="talk">Next: conversation</button>':'<button class="btn primary" data-a="home">Back to all days</button>')+'</div></div>';
+  const p=s.list[s.i];
+  return'<div class="bar"><i style="width:'+(s.i/s.list.length*100)+'%"></i></div><div class="panel stack"><div class="eyebrow">Say it in Arabic · '+(s.i+1)+' of '+s.list.length+'</div><div class="big">'+esc(p.en)+'</div>'+
+  (s.shown?'<div class="ar" lang="ar" style="font-size:1.9rem">'+esc(p.ar)+'</div><div class="tr">'+esc(p.tr)+'</div>'+playBtns(p.id)+(p.note?'<div class="note">'+esc(p.note)+'</div>':""):'<p class="muted small">Say it out loud first. Then check yourself.</p>')+
+  '<div id="res">'+s.res+'</div><div class="row">'+(micOK?'<button class="btn" id="mic" data-a="mic">Check with microphone</button>':"")+
+  (s.shown?'<button class="btn" data-a="again">Again later</button><button class="btn primary" data-a="got">I said it right</button>':'<button class="btn primary" data-a="show">Show answer</button>')+'</div>'+
+  (micOK?"":'<p class="small muted">Microphone checking works in Chrome on a computer. Here, compare yourself with the voice by ear.</p>')+'</div>'}
+
+function talkView(d){const role=V.role;
+  return'<p class="small muted">Listen to the whole exchange first. Then switch on role-play and speak B\'s lines before you reveal them.</p>'+
+  '<div class="row"><button class="play" data-a="playall">Play conversation</button><label class="chk" for="hen"><input type="checkbox" id="hen" data-c="hideEn"'+(V.hideEn?" checked":"")+'> Hide English</label><label class="chk" for="rol"><input type="checkbox" id="rol" data-c="role"'+(role?" checked":"")+'> Role-play as B</label></div>'+
+  '<div class="chat">'+d.c.map((l,i)=>{const veil=role&&l.w==="B"&&!(V.open&&V.open.has(i));
+    return'<button class="bubble '+l.w+(veil?" veil":"")+'" data-a="line" data-i="'+i+'"><span class="who">'+(l.w==="A"?"THEM":"YOU")+'</span><span class="ar" lang="ar">'+esc(l.ar)+'</span><span class="tr">'+esc(l.tr)+'</span>'+(V.hideEn&&!veil?"":'<span class="small muted">'+esc(l.en)+'</span>')+'</button>'}).join("")+'</div>'+
+  '<div class="panel stack"><h3>Mission for today</h3><p>'+esc(d.m)+'</p></div>'+
+  '<div class="row"><button class="btn primary" data-a="talkdone">'+(S.done[d.n]&&S.done[d.n].talk?"Conversation done ✓":"I followed it. Mark day step done")+'</button></div>'}
+
+function reviewView(){if(!V.sp||V.sp.mode!=="review"){const l=shuffle(dueList()).slice(0,15);V.sp={mode:"review",list:l,i:0,shown:false,res:"",got:0}}
+  return'<div class="row"><button class="btn ghost" data-a="home">← All days</button></div><header class="stack"><div class="eyebrow">Spaced review</div><h1>Keep it in your mouth</h1><p class="muted">Phrases return after 1, 2, 4, 7 and 14 days. Miss one and it starts over.</p></header>'+speakView(V.sp.list,"review")}
+
+function bookList(q){q=(q||"").toLowerCase();const n=norm(q);
+  const r=ALL.filter(p=>!q||p.en.toLowerCase().includes(q)||p.tr.toLowerCase().includes(q)||(n&&norm(p.ar).includes(n)));
+  return r.length?r.map(p=>'<button class="li" data-a="say" data-id="'+p.id+'"><span><span class="tr">'+esc(p.tr)+'</span><br><span class="small muted">'+esc(p.en)+' · day '+p.d+'</span></span><span class="ar" lang="ar">'+esc(p.ar)+'</span></button>').join(""):'<p class="muted">No phrase matches. Try an English word such as "thank" or "meeting".</p>'}
+function bookView(){return'<div class="row"><button class="btn ghost" data-a="home">← All days</button></div><header class="stack"><div class="eyebrow">'+ALL.length+' phrases</div><h1>Phrasebook</h1></header><input type="search" id="q" placeholder="Search English, Arabic or transliteration" aria-label="Search phrases"><div id="list">'+bookList("")+'</div>'}
+
+function render(){document.body.classList.toggle("notr",!S.tr);
+  const a=document.getElementById("app");a.innerHTML=V.view==="home"?home():V.view==="day"?dayView():V.view==="review"?reviewView():bookView();paintVoice()}
+function go(v,o){stopAll();V=Object.assign({view:v},o||{});render();window.scrollTo(0,0)}
+
+/* ---------- events ---------- */
+document.addEventListener("click",e=>{const el=e.target.closest("[data-a]");if(!el)return;const a=el.dataset.a,d=V.n?DAYS[V.n-1]:null;
+  if(a!=="reset"&&V.reset){V.reset=false}
+  if(a==="home")go("home");
+  else if(a==="day")go("day",{n:+el.dataset.n,tab:STEPS.find(k=>!(S.done[el.dataset.n]&&S.done[el.dataset.n][k]))||"learn",heard:new Set()});
+  else if(a==="review")go("review");
+  else if(a==="book")go("book");
+  else if(a==="hero")say("يَلّا نِتْكَلَّم عَرَبي",false,el);
+  else if(a==="tab"){stopAll();V.tab=el.dataset.k;V.q=null;V.sp=null;V.open=new Set();render();window.scrollTo(0,0)}
+  else if(a==="say"||a==="slow"){const p=BYID[el.dataset.id];say(p.ar,a==="slow",el);
+    if(V.view==="day"&&V.tab==="learn"){V.heard.add(p.id);el.parentNode.querySelectorAll(".play").forEach(b=>b.classList.add("heard"));
+      if(d.p.every(x=>V.heard.has(x.id))&&!(S.done[d.n]&&S.done[d.n].learn)){mark(d.n,"learn");const t=document.querySelector('.tab[data-k="learn"]');if(t)t.classList.add("ok")}}}
+  else if(a==="pick"){const q=V.q,p=q.items[q.i];q.pick=el.dataset.id;const ok=q.pick===p.id;if(ok)q.score++;grade(p.id,ok);render()}
+  else if(a==="nextq"){const q=V.q;q.i++;q.pick=null;q.opts=null;if(q.i>=q.items.length)mark(d.n,"listen");render();
+    if(q.i<q.items.length)say(q.items[q.i].ar,false,document.querySelector('.play[data-a="say"]'))}
+  else if(a==="requiz"){V.q=null;render()}
+  else if(a==="show"){V.sp.shown=true;render();say(V.sp.list[V.sp.i].ar,false,document.querySelector('.play[data-a="say"]'))}
+  else if(a==="got"||a==="again"){const s=V.sp,p=s.list[s.i];grade(p.id,a==="got");if(a==="got")s.got++;else if(s.mode==="review"&&s.list.length<25)s.list.push(p);
+    s.i++;s.shown=false;s.res="";if(s.i>=s.list.length&&s.mode==="day")mark(d.n,"speak");render()}
+  else if(a==="respeak"){V.sp=null;render()}
+  else if(a==="mic"){const s=V.sp,p=s.list[s.i];micToggle(h=>{if(V.sp!==s||s.list[s.i]!==p)return;s.res=verdict(h,p.ar);s.shown=true;render()})}
+  else if(a==="playall"){sayAll(d.c,el,i=>{document.querySelectorAll(".bubble").forEach((b,j)=>b.classList.toggle("live",j===i))})}
+  else if(a==="line"){const i=+el.dataset.i;if(V.role&&d.c[i].w==="B"&&!V.open.has(i)){V.open.add(i);render();say(d.c[i].ar,false,document.querySelector('.bubble[data-i="'+i+'"]'))}else say(d.c[i].ar,false,el)}
+  else if(a==="talkdone"){mark(d.n,"talk");render();window.scrollTo(0,0)}
+  else if(a==="reset"){if(V.reset){S.done={};S.box={};S.log=[];S.m={};save();V.reset=false}else V.reset=true;render()}
+});
+document.addEventListener("change",e=>{const c=e.target.dataset.c;if(!c)return;
+  if(c==="engine"){S.engine=e.target.value;save();render()}
+  else if(c==="tr"){S.tr=e.target.checked;save();render()}
+  else if(c==="hideEn"){V.hideEn=e.target.checked;render()}
+  else if(c==="role"){V.role=e.target.checked;V.open=new Set();render()}});
+document.addEventListener("input",e=>{if(e.target.id==="q")document.getElementById("list").innerHTML=bookList(e.target.value.trim())});
+
+render();
+
+/* ---------- sync progress to the account, so phone and laptop agree ---------- */
+(async()=>{const [db,user]=await Promise.all([cap("db"),cap("user")]);if(!db||!user)return;
+  try{const id=await user.id();if(!id)return;const ref=db.collection("data/users/"+id).doc("progress");
+    const snap=await ref.get();if(snap.exists){try{merge(JSON.parse(snap.data().json))}catch(e){}}
+    cloud=ref;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+    if(V.view==="home")render()}catch(e){}})();
+</script>
+</body></html>
