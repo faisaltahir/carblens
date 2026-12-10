@@ -928,6 +928,14 @@ details.notes ul{margin:0 0 14px 18px;font-size:14px;color:var(--muted)}details.
 .prev .lbl{display:block}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .enter{animation:enter .32s var(--ease) both}
+/* toast: ink pill, kind shown by a small dot (not a coloured border) */
+.toast{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top));z-index:300;display:flex;align-items:flex-start;gap:10px;width:max-content;max-width:min(440px,calc(100% - 32px));padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--ink-on);font-family:var(--sans);font-size:15px;font-weight:500;line-height:1.35;box-shadow:0 8px 28px rgba(0,0,0,.22);transform:translateX(-50%);animation:toastIn .22s var(--ease) both}
+.toast i{flex:none;width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--split)}
+html:not([data-theme="light"]) .toast.info i{background:#2a57c2}
+.toast.ok i{background:var(--carb)}
+.toast.err i{background:var(--danger)}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(-8px) scale(.97)}}
+@media (prefers-reduced-motion:reduce){.toast{animation:fade .2s ease both}}
 @keyframes enter{from{opacity:0;transform:translateY(8px)}}
 .label.enter{animation-duration:.42s}
 @media (prefers-reduced-motion:reduce){.enter{animation:fade .2s ease both}@keyframes fade{from{opacity:0}}}
@@ -1226,9 +1234,11 @@ function notify(msg, kind) {
   try {
     let t = document.getElementById('cl-toast')
     if (!t) { t = document.createElement('div'); t.id = 'cl-toast'; document.body.appendChild(t) }
-    const color = kind === 'err' ? '#f47878' : kind === 'ok' ? '#3ddc6e' : '#6ab4f7'
-    t.style.cssText = `position:fixed;bottom:90px;left:50%;transform:translateX(-50%);max-width:440px;width:calc(100% - 36px);z-index:300;background:var(--surface,#101a14);border:1.5px solid ${color};color:${color};border-radius:12px;padding:12px 16px;font-family:'DM Mono',monospace;font-size:12px;line-height:1.5;box-shadow:0 8px 32px rgba(0,0,0,.6);animation:slideup .3s ease`
-    t.textContent = msg
+    t.className = 'toast ' + (kind === 'err' ? 'err' : kind === 'ok' ? 'ok' : 'info')
+    t.setAttribute('role', kind === 'err' ? 'alert' : 'status')
+    t.innerHTML = '<i></i><span></span>'
+    t.lastChild.textContent = msg
+    t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''
     clearTimeout(window._toastTimer)
     window._toastTimer = setTimeout(() => { if (t) t.remove() }, kind === 'err' ? 6000 : 3500)
   } catch (e) { console.warn('notify failed', e) }
