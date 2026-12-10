@@ -1,6 +1,6 @@
 // CarbLens service worker — app-shell caching + one-tap update support.
 // BUMP CACHE_VERSION whenever index.html changes so clients detect the update.
-const CACHE_VERSION = 'carblens-v2026-12-10-dose-maths'
+const CACHE_VERSION = 'carblens-v2026-12-10-typed-tiles'
 const APP_SHELL = ['./', './index.html']
 
 self.addEventListener('install', e => {
