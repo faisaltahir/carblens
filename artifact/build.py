@@ -31,7 +31,7 @@ s = src
 s = replace(s, '<title>CarbLens</title>',
             '<title>CarbLens</title>\n<meta name="claude:search" content="A phone-first carb counting and insulin bolus helper. '
             'Describe or photograph a meal, get a carb estimate and suggested dose, log glucose before and after, and review '
-            'history and trends. Dark green, app-like layout with a bottom tab bar.">')
+            'history and trends. Paper-and-ink food-label look with a bottom tab bar.">')
 # 16px inputs so iPhone does not zoom on focus
 s = replace(s, 'font-family:var(--sans);font-size:15px;padding:13px 15px', 'font-family:var(--sans);font-size:16px;padding:13px 15px')
 # No service worker inside an artifact frame
@@ -40,6 +40,8 @@ s = replace(s, "if ('serviceWorker' in navigator) {", "if (false) { // no servic
 s, at = drop_settings_section(s, 'Gemini API Key')
 s = s[:at] + '\n    ${cloudSettingsHTML()}' + s[at:]
 s, _ = drop_settings_section(s, 'Backup &amp; Export')
+# Clearing all history here would fight the cloud copy; single-meal delete stays
+s, _ = drop_settings_section(s, 'Data')
 # Adapter runs last so it can override functions
 i = s.rfind('</body>')
 s = s[:i] + '<script>\n' + adapter + '</script>\n' + s[i:]

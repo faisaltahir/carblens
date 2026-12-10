@@ -480,25 +480,19 @@ window.toggleSpeech = function () {
 window.cloudSettingsHTML = function () {
   return `
     <div class="set-sec">
-      <div class="set-ttl">Meal analysis</div>
-      <div class="integ-card"><div class="integ-note small">Photos and descriptions are analysed by Claude Sonnet using your Claude plan. No API key is needed. The first analysis asks your permission.</div></div>
+      <div class="set-ttl">Google Drive backup</div>
+      <div class="group pad">
+        <p class="set-note" style="margin:0">Every meal saves itself to <b>CarbLens › CarbLens Live</b> in your Drive, with its photo, a daily snapshot and a meal log sheet. A copy also stays in your CarbLens storage in Claude.</p>
+        <p class="set-note" style="margin:0" id="cloudStatus">${escapeHTML(statusLine())}</p>
+        <button class="btn-sec" onclick="syncToDrive()">Save to Drive now</button>
+        <button class="btn-sec" id="importDriveBtn" onclick="importFromDrive()">Import history from Drive</button>
+        <div class="photo-btn-wrap btn-sec" style="display:flex;align-items:center;justify-content:center">Import from a backup file<input type="file" accept=".json,application/json" onchange="restoreBackup(this)" class="ph-file-inp"></div>
+        <div class="row2"><button class="btn-sec" onclick="exportCSV()">CSV</button><button class="btn-sec" onclick="exportPDF()">Report</button></div>
+      </div>
     </div>
     <div class="set-sec">
-      <div class="set-ttl">Google Drive backup</div>
-      <div class="integ-card">
-        <div class="integ-note small">Every meal is saved automatically to <b>CarbLens › CarbLens Live</b> in your Google Drive: one file per meal, each photo, a daily full snapshot and a "CarbLens meal log" sheet. It is also kept in your CarbLens storage in Claude, so a new phone picks up where you left off.</div>
-        <div class="integ-note small" id="cloudStatus">${escapeHTML(statusLine())}</div>
-        <button class="btn-ghost" onclick="syncToDrive()" style="width:100%">☁ Save to Drive now</button>
-        <button class="btn-ghost" id="importDriveBtn" onclick="importFromDrive()" style="width:100%">Import history from Drive</button>
-        <div class="photo-btn-wrap" style="border-style:dashed;border-color:var(--border-b)">
-          <div class="ph-btn-inner" style="padding:10px 16px;font-size:13px;gap:6px"><span>Import from a backup file</span></div>
-          <input type="file" accept=".json,application/json" onchange="restoreBackup(this)" class="ph-file-inp">
-        </div>
-        <div class="row" style="gap:8px;flex-wrap:wrap">
-          <button class="btn-ghost" onclick="exportCSV()" style="flex:1">↓ CSV</button>
-          <button class="btn-ghost" onclick="exportPDF()" style="flex:1">↓ Report</button>
-        </div>
-      </div>
+      <div class="set-ttl">Meal analysis</div>
+      <div class="group pad"><p class="set-note" style="margin:0">Claude Sonnet reads your photos and descriptions using your Claude plan. No API key needed.</p></div>
     </div>`
 }
 

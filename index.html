@@ -928,6 +928,53 @@ details.notes ul{margin:0 0 14px 18px;font-size:14px;color:var(--muted)}details.
 .prev .lbl{display:block}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .enter{animation:enter .32s var(--ease) both}
+/* settings + insights (v3) */
+.set .set-sec{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;border:0;background:none}
+.set-note{font-size:14px;color:var(--muted);line-height:1.45}
+.group{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.group.pad{padding:14px;display:flex;flex-direction:column;gap:10px}
+.grow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:10px 14px;border-top:1px solid var(--line)}
+.group>.grow:first-child{border-top:0}
+.grow>span:first-child{display:flex;flex-direction:column;min-width:0}
+.grow b{font-size:16px;font-weight:600}.grow small{font-size:13px;color:var(--muted);font-weight:400}
+.grow .ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gin{display:flex;align-items:baseline;gap:6px;flex:none}
+.gin input+em{min-width:1.6em}
+.gin em{font-style:normal;font-size:15px;color:var(--muted);font-weight:600}
+.gin input{width:4.2em;min-height:44px;text-align:right;font:800 22px/1 var(--sans);font-stretch:112%;background:var(--surface2);border:1px solid transparent;border-radius:10px;padding:0 10px;color:var(--text);-moz-appearance:textfield}
+.gin input:focus{outline:none;border-color:var(--split);background:var(--surface)}
+.gin input::-webkit-outer-spin-button,.gin input::-webkit-inner-spin-button{-webkit-appearance:none}
+.ref-row{min-height:52px}.ref-row .v{font-weight:800;font-size:17px;font-stretch:112%;white-space:nowrap}
+.seg2{grid-template-columns:1fr 1fr;min-width:160px}
+.btn-link{min-height:44px;padding:0 4px;font:600 15px var(--sans);color:var(--split);background:none;border:0}
+.danger-t{color:var(--danger)!important}.danger-b{background:var(--danger)!important;color:#fff!important}
+.set-about{font-size:13px;color:var(--muted);line-height:1.5;padding:4px 2px 8px}
+.set-about b{color:var(--text)}
+.ins-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.ins-head .btn-sec{padding:0 16px;flex:none}
+.ins-row-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.ins-row-h b{font-size:16px}
+.ins-narr{font-size:15px;line-height:1.55;white-space:pre-wrap}
+.ins-foot{font-size:13px;color:var(--muted);margin-top:8px}
+.ins-bars{width:100%;height:120px;display:block}
+.ins-bars .b{fill:var(--carb)}.ins-bars .e{fill:var(--border)}
+.ins-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px}
+.macros.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ins-stack{display:flex;gap:3px;height:14px;border-radius:999px;overflow:hidden}
+.ins-stack i,.ins-legend i{display:block;background:var(--accent)}
+.ins-stack .w,.ins-legend .w{background:var(--warn)}.ins-stack .l,.ins-legend .l{background:var(--danger)}
+.ins-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:var(--muted)}
+.ins-legend span{display:flex;align-items:center;gap:6px}.ins-legend i{width:10px;height:10px;border-radius:3px}.ins-legend b{color:var(--text)}
+.ins-prepost{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.ins-prepost div{display:flex;flex-direction:column}.ins-prepost b{font-size:22px;font-weight:800;font-stretch:112%}
+.ins-li{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.ins-li:nth-child(2){border-top:0}
+.ins-li>span:first-child{font-weight:600}.ins-li>b{grid-row:1/3;grid-column:2;align-self:center;font-size:18px;font-weight:800;font-stretch:112%;color:var(--split)}
+.ins-li .lbl{grid-column:1;font-weight:400}
+.ins-li b.dim{color:var(--dim)}.ins-li b.warn-t{color:var(--warn)}
+.ins-gi{display:grid;grid-template-columns:70px 1fr 32px;gap:10px;align-items:center;padding:5px 0;font-size:14px}
+.ins-gi>div{height:10px;border-radius:999px;background:var(--surface2);overflow:hidden}.ins-gi i{display:block;height:100%;background:var(--carb);border-radius:999px}
+.ins-gi b{text-align:right}
 /* toast: ink pill, kind shown by a small dot (not a coloured border) */
 .toast{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top));z-index:300;display:flex;align-items:flex-start;gap:10px;width:max-content;max-width:min(440px,calc(100% - 32px));padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--ink-on);font-family:var(--sans);font-size:15px;font-weight:500;line-height:1.35;box-shadow:0 8px 28px rgba(0,0,0,.22);transform:translateX(-50%);animation:toastIn .22s var(--ease) both}
 .toast i{flex:none;width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--split)}
@@ -2147,25 +2194,26 @@ function profileHTML() {
   const { p, days, bolusPerDay, tdd, weightTdd } = profileRefs()
   const r1 = x => Math.round(x * 10) / 10
   const bmi = p.weight && p.height ? r1(p.weight / ((p.height / 100) ** 2)) : null
+  const refs = [
+    bmi ? ['BMI', bmi, ''] : null,
+    bolusPerDay != null ? [`Meal insulin a day <small>last ${days} days</small>`, r1(bolusPerDay) + ' u', ''] : null,
+    tdd ? ['Total daily dose', r1(tdd) + ' u', ''] : null,
+    tdd ? ['Carb ratio, 500 rule', '1 : ' + r1(500 / tdd), 'you use 1 : ' + state.settings.icr] : null,
+    tdd ? ['Correction, 1800 rule', Math.round(1800 / tdd), 'you use ' + state.settings.isf] : null,
+    weightTdd ? ['Daily dose by weight <small>0.55 u/kg</small>', r1(weightTdd) + ' u', ''] : null,
+  ].filter(Boolean)
   return `
     <div class="set-sec">
       <div class="set-ttl">You</div>
-      <div class="profile-grid">
-        <label><span class="lbl">Weight, kg</span><input class="field" id="pfWeight" type="number" inputmode="decimal" min="20" max="300" value="${p.weight || ''}"></label>
-        <label><span class="lbl">Height, cm</span><input class="field" id="pfHeight" type="number" inputmode="numeric" min="100" max="230" value="${p.height || ''}"></label>
-        <label><span class="lbl">Basal, u/day</span><input class="field" id="pfBasal" type="number" inputmode="decimal" min="0" max="200" value="${p.basal || ''}"></label>
+      <div class="group">
+        <label class="grow"><span><b>Weight</b></span><span class="gin"><input id="pfWeight" type="number" inputmode="decimal" min="20" max="300" value="${p.weight || ''}" placeholder="—"><em>kg</em></span></label>
+        <label class="grow"><span><b>Height</b></span><span class="gin"><input id="pfHeight" type="number" inputmode="numeric" min="100" max="230" value="${p.height || ''}" placeholder="—"><em>cm</em></span></label>
+        <label class="grow"><span><b>Long-acting insulin</b><small>Units a day</small></span><span class="gin"><input id="pfBasal" type="number" inputmode="decimal" min="0" max="200" value="${p.basal || ''}" placeholder="—"><em>u</em></span></label>
       </div>
-      <button class="btn-sm" style="align-self:flex-start" onclick="saveProfile()">Save</button>
-      <div class="card ref">
-        ${bmi ? `<span>BMI</span><b>${bmi}</b><span></span>` : ''}
-        ${bolusPerDay != null ? `<span>Meal insulin, ${days}-day average</span><b>${r1(bolusPerDay)} u</b><span></span>` : ''}
-        ${tdd ? `<span>Total daily dose</span><b>${r1(tdd)} u</b><span></span>
-        <span>ICR by the 500 rule</span><b>1:${r1(500 / tdd)}</b><span>yours 1:${state.settings.icr}</span>
-        <span>ISF by the 1800 rule</span><b>${Math.round(1800 / tdd)}</b><span>yours ${state.settings.isf}</span>` : ''}
-        ${weightTdd ? `<span>Weight-based daily dose</span><b>${r1(weightTdd)} u</b><span>0.55 u/kg</span>` : ''}
-        ${!tdd && !weightTdd ? `<span style="grid-column:1/-1">Add weight and basal to see the textbook starting ratios next to yours.</span>` : ''}
-      </div>
-      <p class="pg-sub" style="font-size:13px">These are reference points only and never change a dose. Your own ratios, learned from your meals on Insights, are the better guide. Talk any change through with your diabetes team.</p>
+      <button class="btn-sec" onclick="saveProfile()">Save</button>
+      ${refs.length ? `<div class="group">${refs.map(([k, v, n]) => `<div class="grow ref-row"><span><b>${k}</b>${n ? `<small>${n}</small>` : ''}</span><span class="v">${v}</span></div>`).join('')}</div>`
+      : `<p class="set-note">Add your weight and long-acting dose to see the textbook starting ratios next to yours.</p>`}
+      <p class="set-note">For reference only. These never change a dose. The ratio your own meals suggest, on Insights, is the better guide.</p>
     </div>`
 }
 function saveProfile() {
@@ -2434,555 +2482,251 @@ function renderHistoryCard(m) {
 // ── STATS ─────────────────────────────────────────────────────
 function renderStats() {
   const meals = state.meals
-  if (!meals.length) return `<div class="pg"><div class="empty"><span class="empty-ico">◈</span><h2>No data yet</h2><p>Log some meals to see your stats</p></div></div>`
+  if (!meals.length) return `<div class="pg"><div class="pg-title">Insights</div><div class="card"><b>Nothing to show yet</b><p class="pg-sub" style="margin-top:4px">Log a few meals and your patterns will appear here.</p></div></div>`
 
-  // ── Core helpers ──
-  const avg = arr => arr.length ? Math.round(arr.reduce((a,b)=>a+b,0)/arr.length * 10) / 10 : 0
+  const avg = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0
   const r1 = n => Math.round(n * 10) / 10
+  const DAY = 86400000
+  const now = Date.now()
+  const recent7 = meals.filter(m => now - new Date(m.timestamp) < 7 * DAY)
 
-  // ── Date ranges ──
-  const now = new Date()
-  const d7 = new Date(now); d7.setDate(d7.getDate()-7)
-  const d30 = new Date(now); d30.setDate(d30.getDate()-30)
-  const recent7 = meals.filter(m => new Date(m.timestamp) > d7)
-  const recent30 = meals.filter(m => new Date(m.timestamp) > d30)
-
-  // ── Nutrition averages ──
-  const avgCarbs = avg(meals.map(m => m.nutrition.carbs))
-  const avgCal   = avg(meals.map(m => m.nutrition.calories))
-  const avgDose  = avg(meals.map(m => DoseMath.insulinGiven(m.dose)))
-  const avgProt  = avg(meals.map(m => m.nutrition.protein))
-  const avgFat   = avg(meals.map(m => m.nutrition.fat))
-  const avgFiber = avg(meals.map(m => m.nutrition.fiber))
-  const splits   = meals.filter(m => m.dose.split).length
-  const splitPct = Math.round(splits / meals.length * 100)
-
-  // ── Glucose data ──
+  // ── Glucose response ──
   const withBoth = meals.filter(m => m.preGlucose && m.postGlucose)
-  const avgPre   = avg(withBoth.map(m => m.preGlucose.value))
-  const avgPost  = avg(withBoth.map(m => m.postGlucose.value))
-  const avgRise  = avg(withBoth.map(m => m.postGlucose.value - m.preGlucose.value))
-  // Well controlled = stayed in a good band: no big rise, no big drop, no hypo
-  const wellCtrl = withBoth.filter(m => {
-    const delta = m.postGlucose.value - m.preGlucose.value
-    return delta <= 30 && delta >= -30 && m.postGlucose.value >= 70
-  }).length
-  const wellPct  = withBoth.length ? Math.round(wellCtrl / withBoth.length * 100) : 0
-  const lowCount = withBoth.filter(m => m.postGlucose.value < 70).length
+  const rise = m => m.postGlucose.value - m.preGlucose.value
+  const nLow = withBoth.filter(m => m.postGlucose.value < 70).length
+  const nSpike = withBoth.filter(m => m.postGlucose.value >= 70 && rise(m) > 60).length
+  const nSteady = withBoth.length - nLow - nSpike
+  const avgPre = Math.round(avg(withBoth.map(m => m.preGlucose.value)))
+  const avgPost = Math.round(avg(withBoth.map(m => m.postGlucose.value)))
 
-  // ── TIME-OF-DAY ICR ──
-  const todBuckets = { Breakfast: [5,11], Lunch: [11,16], Dinner: [16,22], Night: [22,5] }
-  const todRows = Object.entries(todBuckets).map(([name, [a,b]]) => {
-    const inBucket = meals.filter(m => {
-      const h = new Date(m.timestamp).getHours()
-      return a < b ? (h >= a && h < b) : (h >= a || h < b)
-    }).filter(m => DoseMath.foodInsulin(m.dose) > 0 && m.nutrition.carbs > 0)
-    if (inBucket.length < 3) return { name, icr: null, n: inBucket.length }
-    // Effective ICR per meal: carbs/dose, glucose-adjusted where both readings exist
-    const effs = inBucket.map(m => {
-      // Without glucose readings, use the food part only so corrections don't skew it
-      let carbsPerUnit = m.nutrition.carbs / DoseMath.foodInsulin(m.dose)
-      if (m.preGlucose && m.postGlucose) {
-        const delta = m.postGlucose.value - m.preGlucose.value
-        const isf = clampNum(state.settings.isf, 5, 300, 40)
-        const missedUnits = delta / isf  // + = under-dosed, − = over-dosed
-        const impliedDose = DoseMath.insulinGiven(m.dose) + missedUnits
-        if (impliedDose > 0.5) carbsPerUnit = m.nutrition.carbs / impliedDose
-      }
-      return carbsPerUnit
-    })
-    const avg = effs.reduce((x,y)=>x+y,0) / effs.length
-    return { name, icr: Math.round(avg * 10) / 10, n: inBucket.length }
+  // ── Carb ratio learned from meals ──
+  const isf = clampNum(state.settings.isf, 5, 300, 40)
+  const setICR = clampNum(state.settings.icr, 1, 30, 6)
+  const effICR = m => {
+    const food = DoseMath.foodInsulin(m.dose)
+    if (!(food > 0) || !(m.nutrition.carbs > 0)) return null
+    let v = m.nutrition.carbs / food
+    if (m.preGlucose && m.postGlucose) {
+      const implied = DoseMath.insulinGiven(m.dose) + rise(m) / isf
+      if (implied > 0.5) v = m.nutrition.carbs / implied
+    }
+    return v
+  }
+  const stored = meals.filter(m => m.effectiveICR > 0).map(m => m.effectiveICR)
+  const derived = meals.map(effICR).filter(v => v != null)
+  const ratios = stored.length >= 2 ? stored : derived
+  const dataICR = ratios.length >= 2 ? r1(avg(ratios)) : null
+  const nICR = ratios.length
+  const conf = nICR >= 10 ? 'Good' : nICR >= 5 ? 'Fair' : 'Early'
+  const diff = dataICR != null ? r1(dataICR - setICR) : null
+  const verdict = dataICR == null ? 'Log a few more meals, ideally with a 2-hour reading, to see this.'
+    : Math.abs(diff) <= 0.5 ? 'Your meals match your set ratio.'
+    : diff > 0 ? `Your meals suggest about 1:${dataICR}, which means slightly less insulin per gram than you use now.`
+    : `Your meals suggest about 1:${dataICR}, which means slightly more insulin per gram than you use now.`
+
+  // ── Time of day ──
+  const tod = [['Breakfast', 5, 11], ['Lunch', 11, 16], ['Dinner', 16, 22], ['Late', 22, 5]].map(([name, a, b]) => {
+    const vals = meals.filter(m => { const h = new Date(m.timestamp).getHours(); return a < b ? h >= a && h < b : h >= a || h < b }).map(effICR).filter(v => v != null)
+    return { name, n: vals.length, icr: vals.length >= 3 ? r1(avg(vals)) : null }
   })
-  const todSetICR = clampNum(state.settings.icr, 1, 30, 6)
 
-  // ── PROBLEM FOODS ──
-  const foodGroups = {}
+  // ── Foods to watch ──
+  const groups = {}
   withBoth.forEach(m => {
-    const words = (m.description || m.nutrition.mealDescription || '').toLowerCase()
-      .replace(/[^a-z ]/g,' ').split(/\s+/).filter(w => w.length > 3)
-    const key = words.slice(0, 2).join(' ')
+    const key = (m.description || m.nutrition.mealDescription || '').toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(w => w.length > 3).slice(0, 2).join(' ')
     if (!key) return
-    if (!foodGroups[key]) foodGroups[key] = { name: key, total: 0, spikes: 0, lows: 0 }
-    const g = foodGroups[key]
+    const g = groups[key] || (groups[key] = { name: key, total: 0, spikes: 0, lows: 0 })
     g.total++
-    const delta = m.postGlucose.value - m.preGlucose.value
-    if (delta > 60) g.spikes++
+    if (rise(m) > 60) g.spikes++
     if (m.postGlucose.value < 70) g.lows++
   })
-  const problemFoods = Object.values(foodGroups)
-    .filter(g => g.total >= 2 && (g.spikes + g.lows) / g.total >= 0.5 && (g.spikes + g.lows) >= 2)
-    .sort((a,b) => (b.spikes + b.lows) - (a.spikes + a.lows))
-    .slice(0, 5)
+  const watch = Object.values(groups).filter(g => g.total >= 2 && g.spikes + g.lows >= 2 && (g.spikes + g.lows) / g.total >= .5)
+    .sort((a, b) => (b.spikes + b.lows) - (a.spikes + a.lows)).slice(0, 5)
 
-  // ── DATA-DRIVEN ICR CALCULATION ──
-  // Method 1: from effectiveICR fields (pre+post glucose recorded)
-  const effICRs = meals.filter(m => m.effectiveICR && m.effectiveICR > 0).map(m => m.effectiveICR)
-  const avgEffICR = effICRs.length ? r1(avg(effICRs)) : null
-
-  // Method 2: direct carbs/dose ratio (doesn't require glucose, just meal data)
-  // This is the raw ICR implied by how much insulin was taken per gram of carbs
-  // Food insulin only (given minus correction), so correction units don't skew it
-  const carbDoseRatios = meals.filter(m => DoseMath.foodInsulin(m.dose) > 0 && m.nutrition.carbs > 0)
-                              .map(m => m.nutrition.carbs / DoseMath.foodInsulin(m.dose))
-  const impliedICR = carbDoseRatios.length ? r1(avg(carbDoseRatios)) : null
-
-  // Use effectiveICR if available (more accurate), else fall back to implied
-  const dataICR = avgEffICR || impliedICR
-  const dataICRMethod = avgEffICR ? 'glucose-adjusted' : (impliedICR ? 'dose-implied' : null)
-  const dataICRN = avgEffICR ? effICRs.length : carbDoseRatios.length
-  const confidence = dataICRN >= 10 ? 'high' : dataICRN >= 5 ? 'medium' : dataICRN >= 2 ? 'low' : null
-  const confPct = dataICRN >= 10 ? 95 : dataICRN >= 5 ? 65 : dataICRN >= 2 ? 35 : 10
-
-  const setICR = state.settings.icr
-  const icrDiff = dataICR ? r1(dataICR - setICR) : null
-  const icrVerdict = !dataICR ? 'nodata'
-    : Math.abs(icrDiff) <= 0.5 ? 'match'
-    : icrDiff > 0 ? 'low'   // data ICR higher → your current dose may be too high (too much insulin per carb)
-    : 'high'                 // data ICR lower  → current dose may be too little
-
-  const verdictIcon = { match:'✓', low:'↑', high:'↓', nodata:'?' }[icrVerdict]
-  const verdictTitle = {
-    match: 'Your ICR looks well calibrated',
-    low:   'Data suggests your ICR may be too aggressive',
-    high:  'Data suggests your ICR may be too conservative',
-    nodata:'Not enough data yet'
-  }[icrVerdict]
-  const verdictSub = {
-    match: `1:${dataICR} measured vs 1:${setICR} set — within tolerance`,
-    low:   `Measured 1:${dataICR} vs set 1:${setICR} — you may need fewer units per meal`,
-    high:  `Measured 1:${dataICR} vs set 1:${setICR} — you may need more units per meal`,
-    nodata: 'Log more meals with glucose readings to get a personalised ICR recommendation'
-  }[icrVerdict]
-  const verdictDetail = {
-    match: `Based on ${dataICRN} meal${dataICRN!==1?'s':''} (${dataICRMethod}), your insulin dosing aligns with your set ratio. Continue monitoring.`,
-    low:   `Your data-derived ratio is ${Math.abs(icrDiff).toFixed(1)} higher than your setting. If this persists across ${dataICRN} meals, consider adjusting upward. Always confirm with your diabetes care team before changing your ratio.`,
-    high:  `Your data-derived ratio is ${Math.abs(icrDiff).toFixed(1)} lower than your setting. Post-meal glucose may be running higher than expected. Discuss with your care team.`,
-    nodata: 'Add pre- and post-meal glucose readings to your history cards to unlock personalised ICR analysis.'
-  }[icrVerdict]
-
-  // ── Mini sparkline data (last 14 meals, carbs) ──
-  const spark = meals.slice(0, 14).reverse()
-  const sparkMax = Math.max(...spark.map(m => m.nutrition.carbs), 1)
-  const sparkW = 100 / Math.max(spark.length, 1)
-  const sparkPoints = spark.map((m, i) => {
-    const x = i * sparkW + sparkW/2
-    const y = 44 - (m.nutrition.carbs / sparkMax) * 38
-    return `${x},${y}`
-  }).join(' ')
-
-
-  // ── GI distribution ──
-  const giD = {
-    low:    meals.filter(m => m.nutrition.glycemicIndex === 'low').length,
-    medium: meals.filter(m => m.nutrition.glycemicIndex === 'medium').length,
-    high:   meals.filter(m => m.nutrition.glycemicIndex === 'high').length,
+  // ── Last 14 days ──
+  const days = []
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i)
+    const ms = meals.filter(m => new Date(m.timestamp).toDateString() === d.toDateString())
+    days.push({ d, carbs: ms.reduce((a, m) => a + (m.nutrition.carbs || 0), 0), units: ms.reduce((a, m) => a + DoseMath.insulinGiven(m.dose), 0), n: ms.length })
   }
-  const maxGI = Math.max(giD.low, giD.medium, giD.high, 1)
+  const logged = days.filter(d => d.n)
+  const maxC = Math.max(...days.map(d => d.carbs), 1)
+  const bw = 100 / 14
 
-  // ── Highest carb meal ──
-  const highCarbMeal = meals.reduce((a,b) => b.nutrition.carbs > a.nutrition.carbs ? b : a, meals[0])
+  // ── What you eat ──
+  const gi = ['low', 'medium', 'high'].map(l => ({ l, n: meals.filter(m => m.nutrition.glycemicIndex === l).length }))
+  const giMax = Math.max(...gi.map(g => g.n), 1)
+  const splitPct = Math.round(meals.filter(m => m.dose.split).length / meals.length * 100)
+  const pct = n => withBoth.length ? (n / withBoth.length * 100) : 0
 
-  return `<div class="stats-pg">
-
-    <!-- HEADER -->
-    <div class="stats-hero">
-      <div style="display:flex;align-items:center;justify-content:space-between">
-        <div>
-          <div class="stats-hero-title">Stats</div>
-          <div class="stats-hero-sub">${meals.length} meals logged · ${recent7.length} this week · ${recent30.length} this month</div>
-        </div>
-        <button class="narrative-btn" onclick="generateNarrative()" ${state.narrative.loading ? 'disabled' : ''}>
-          ${state.narrative.loading ? '<span class="spin">⟳</span>' : '✦ Insights'}
-        </button>
-      </div>
+  return `<div class="pg insp">
+    <div class="ins-head">
+      <div><div class="pg-title">Insights</div><div class="pg-sub">${meals.length} meals logged, ${recent7.length} this week</div></div>
+      <button class="btn-sec" onclick="generateNarrative()" ${state.narrative.loading ? 'disabled' : ''}>${state.narrative.loading ? 'Thinking…' : 'Ask Claude'}</button>
     </div>
 
-    <!-- AI NARRATIVE -->
     ${state.narrative.text ? `
-    <div class="narrative-card">
-      <div class="narrative-hdr">
-        <span>✦</span>
-        <span>AI Pattern Analysis</span>
-        <button class="narrative-close" onclick="state.narrative.text=null;save();render()">✕</button>
-      </div>
-      <div class="narrative-body">${escapeHTML(state.narrative.text)}</div>
-      <div class="narrative-ts">Generated ${new Date(state.narrative.generatedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>
+    <div class="card enter">
+      <div class="ins-row-h"><b>What Claude noticed</b><button class="btn-link" onclick="state.narrative.text=null;save();render()">Hide</button></div>
+      <div class="ins-narr">${escapeHTML(state.narrative.text)}</div>
+      <div class="ins-foot">${new Date(state.narrative.generatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
     </div>` : ''}
 
-    <!-- ICR VERDICT — top of page, most important -->
-    <div class="icr-verdict ${icrVerdict}">
-      <div class="iv-header">
-        <span class="iv-icon">${verdictIcon}</span>
-        <div>
-          <div class="iv-title">${verdictTitle}</div>
-          <div class="iv-sub">${verdictSub}</div>
-        </div>
-      </div>
-      <div class="iv-numbers">
-        <div class="iv-num">
-          <span class="iv-val" style="color:var(--accent)">1:${setICR}</span>
-          <span class="iv-lbl">Set ICR</span>
-        </div>
-        <div class="iv-num">
-          <span class="iv-val" style="color:${icrVerdict==='match'?'var(--accent)':icrVerdict==='nodata'?'var(--dim)':'var(--warn)'}">${dataICR ? '1:'+dataICR : '—'}</span>
-          <span class="iv-lbl">Data ICR</span>
-        </div>
-        <div class="iv-num">
-          <span class="iv-val" style="color:${icrDiff===null?'var(--dim)':Math.abs(icrDiff)<=0.5?'var(--accent)':'var(--warn)'}">${icrDiff !== null ? (icrDiff > 0 ? '+' : '') + icrDiff : '—'}</span>
-          <span class="iv-lbl">Difference</span>
-        </div>
-      </div>
-      ${confidence ? `
-      <div class="iv-confidence">
-        <span class="iv-conf-lbl">Confidence</span>
-        <div class="iv-conf-bar"><div class="iv-conf-fill" style="width:${confPct}%"></div></div>
-        <span class="iv-conf-lbl">${confidence} (${dataICRN} meals)</span>
-      </div>` : ''}
-      <div class="iv-verdict-text">${verdictDetail}</div>
+    <section class="label">
+      <h3>Carb ratio</h3>
+      <div class="sub">Grams of carbs covered by one unit</div>
+      <div class="rule-x"></div>
+      <div class="row"><span class="k">You use</span><span class="v">1 : ${setICR}</span></div>
+      <div class="row"><span class="k">Your meals suggest<small>${nICR} meals · ${conf.toLowerCase()} confidence</small></span><span class="v ins">${dataICR != null ? '1 : ' + dataICR : '—'}</span></div>
+      <div class="rule-m"></div>
+      <div class="foot">${verdict}${dataICR != null && Math.abs(diff) > 0.5 ? ' Talk it through with your diabetes team before changing it.' : ''}</div>
+    </section>
+
+    <div class="card">
+      <div class="ins-row-h"><b>Last 14 days</b><span class="lbl">${logged.length ? Math.round(avg(logged.map(d => d.carbs))) + ' g and ' + r1(avg(logged.map(d => d.units))) + ' u a day' : 'No meals'}</span></div>
+      <svg class="ins-bars" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Carbs per day for the last 14 days">
+        ${days.map((d, i) => `<rect x="${i * bw + bw * .18}" y="${40 - Math.max(d.carbs / maxC * 38, d.n ? 1.2 : .6)}" width="${bw * .64}" height="${Math.max(d.carbs / maxC * 38, d.n ? 1.2 : .6)}" rx=".8" class="${d.n ? 'b' : 'e'}"><title>${d.d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}: ${Math.round(d.carbs)} g, ${r1(d.units)} u</title></rect>`).join('')}
+      </svg>
+      <div class="ins-axis"><span>${days[0].d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span><span>Today</span></div>
     </div>
 
-    <!-- TIME-OF-DAY ICR -->
-    ${todRows.some(r => r.icr) ? `
-    <div class="tod-card">
-      <div class="tod-hdr">◔ ICR by time of day</div>
-      ${todRows.map(r => {
-        const dev = r.icr ? Math.round((r.icr - todSetICR) * 10) / 10 : null
-        const flag = dev !== null && Math.abs(dev) / todSetICR > 0.15
-        return `
-        <div class="tod-row">
-          <span class="tod-name">${r.name}</span>
-          <span class="tod-icr" style="color:${!r.icr ? 'var(--dim)' : flag ? 'var(--warn)' : 'var(--accent)'}">${r.icr ? '1:' + r.icr : '—'}</span>
-          <span class="tod-note">${!r.icr ? (r.n ? r.n + ' meals (need 3+)' : 'no data') : flag ? (dev < 0 ? 'runs stronger than set' : 'runs weaker than set') : 'matches set ICR'}</span>
-        </div>`
+    <div class="macros three">
+      <div><b class="carb">${Math.round(avg(meals.map(m => m.nutrition.carbs)))}g</b><span>carbs a meal</span></div>
+      <div><b class="ins">${r1(avg(meals.map(m => DoseMath.insulinGiven(m.dose))))}u</b><span>insulin a meal</span></div>
+      <div><b>${splitPct}%</b><span>split doses</span></div>
+    </div>
+
+    <div class="card">
+      <div class="ins-row-h"><b>Two hours after eating</b><span class="lbl">${withBoth.length} meals with readings</span></div>
+      ${withBoth.length ? `
+      <div class="ins-stack" role="img" aria-label="${nSteady} steady, ${nSpike} spiked, ${nLow} went low">
+        ${nSteady ? `<i class="s" style="flex:${nSteady}"></i>` : ''}${nSpike ? `<i class="w" style="flex:${nSpike}"></i>` : ''}${nLow ? `<i class="l" style="flex:${nLow}"></i>` : ''}
+      </div>
+      <div class="ins-legend">
+        <span><i class="s"></i>Steady <b>${Math.round(pct(nSteady))}%</b></span>
+        <span><i class="w"></i>Rose 60+ <b>${nSpike}</b></span>
+        <span><i class="l"></i>Went low <b>${nLow}</b></span>
+      </div>
+      <div class="ins-prepost"><div><span class="lbl">Before, average</span><b>${avgPre}</b></div><div><span class="lbl">After, average</span><b>${avgPost}</b></div><div><span class="lbl">Change</span><b>${avgPost - avgPre > 0 ? '+' : ''}${avgPost - avgPre}</b></div></div>`
+      : `<p class="pg-sub" style="margin-top:6px">Add your 2-hour reading when CarbLens reminds you, or from any meal in History. That is what makes the ratio above reliable.</p>`}
+    </div>
+
+    ${tod.some(t => t.icr) ? `
+    <div class="card">
+      <div class="ins-row-h"><b>Ratio by time of day</b><span class="lbl">you use 1 : ${setICR}</span></div>
+      ${tod.map(t => {
+        const off = t.icr != null && Math.abs(t.icr - setICR) / setICR > .15
+        return `<div class="ins-li"><span>${t.name}</span><b class="${t.icr == null ? 'dim' : off ? 'warn-t' : ''}">${t.icr != null ? '1 : ' + t.icr : '—'}</b><span class="lbl">${t.icr == null ? (t.n ? t.n + ' of 3 meals' : 'no meals') : off ? (t.icr < setICR ? 'needs more insulin' : 'needs less insulin') : 'on track'}</span></div>`
       }).join('')}
-      <div class="tod-foot">Set ICR 1:${todSetICR} · glucose-adjusted where readings exist. Discuss shifts with your care team.</div>
     </div>` : ''}
 
-    <!-- PROBLEM FOODS -->
-    ${problemFoods.length ? `
-    <div class="pf-card">
-      <div class="tod-hdr">⚠ Foods to watch</div>
-      ${problemFoods.map(g => `
-      <div class="pf-row">
-        <span class="pf-name">${escapeHTML(g.name)}</span>
-        <span class="pf-stat">${g.spikes ? g.spikes + '× spiked' : ''}${g.spikes && g.lows ? ' · ' : ''}${g.lows ? g.lows + '× went low' : ''} <span class="pf-of">of ${g.total}</span></span>
-      </div>`).join('')}
+    ${watch.length ? `
+    <div class="card">
+      <div class="ins-row-h"><b>Foods to watch</b></div>
+      ${watch.map(g => `<div class="ins-li"><span style="text-transform:capitalize">${escapeHTML(g.name)}</span><b></b><span class="lbl">${[g.spikes ? g.spikes + ' rose' : '', g.lows ? g.lows + ' went low' : ''].filter(Boolean).join(', ')} of ${g.total}</span></div>`).join('')}
     </div>` : ''}
 
-    <!-- SUMMARY ROW -->
-    <div class="stats-section" style="margin-top:18px">
-      <div class="sec-ttl">Overview</div>
-      <div class="summary-row">
-        <div class="sum-cell"><span class="sum-v" style="color:var(--accent)">${meals.length}</span><span class="sum-l">Total meals</span></div>
-        <div class="sum-cell"><span class="sum-v" style="color:var(--split)">${splits}</span><span class="sum-l">Split doses</span></div>
-        <div class="sum-cell"><span class="sum-v" style="color:${wellPct>=70?'var(--accent)':wellPct>=50?'var(--warn)':'var(--danger)'}">${withBoth.length ? wellPct+'%' : '—'}</span><span class="sum-l">Well controlled</span></div>
-      </div>
+    <div class="card">
+      <div class="ins-row-h"><b>How fast your carbs act</b><span class="lbl">glycaemic index</span></div>
+      ${gi.map(g => `<div class="ins-gi"><span>${g.l === 'low' ? 'Slow' : g.l === 'medium' ? 'Medium' : 'Fast'}</span><div><i style="width:${g.n / giMax * 100}%"></i></div><b>${g.n}</b></div>`).join('')}
     </div>
-
-    <!-- NUTRITION AVERAGES -->
-    <div class="stats-section" style="margin-top:18px">
-      <div class="sec-ttl">Nutrition averages</div>
-      <div class="stat-grid">
-        <div class="stat-card nm-carb">
-          <span class="stat-v">${avgCarbs}g</span>
-          <span class="stat-l">Avg carbs / meal</span>
-          <span class="stat-sub">Implies ~${r1(avgCarbs/setICR)}u insulin</span>
-        </div>
-        <div class="stat-card hi">
-          <span class="stat-v">${avgDose}u</span>
-          <span class="stat-l">Avg insulin dose</span>
-          <span class="stat-sub">Actual bolus given</span>
-        </div>
-        <div class="stat-card nm-cal">
-          <span class="stat-v">${avgCal}</span>
-          <span class="stat-l">Avg calories</span>
-        </div>
-        <div class="stat-card nm-pro">
-          <span class="stat-v">${avgProt}g</span>
-          <span class="stat-l">Avg protein</span>
-        </div>
-        <div class="stat-card nm-fat">
-          <span class="stat-v">${avgFat}g</span>
-          <span class="stat-l">Avg fat</span>
-        </div>
-        <div class="stat-card nm-fib">
-          <span class="stat-v">${avgFiber}g</span>
-          <span class="stat-l">Avg fiber</span>
-        </div>
-        <div class="stat-card wide">
-          <span class="stat-l" style="margin-bottom:4px">Carb trend — last ${spark.length} meals</span>
-          <div class="trend-chart">
-            <svg class="trend-svg" viewBox="0 0 100 48" preserveAspectRatio="none">
-              <polyline points="${sparkPoints}" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-              ${spark.map((m,i) => `<circle cx="${i * sparkW + sparkW/2}" cy="${44-(m.nutrition.carbs/sparkMax)*38}" r="2" fill="var(--accent)" vector-effect="non-scaling-stroke"/>`).join('')}
-            </svg>
-          </div>
-          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-top:2px">
-            <span>oldest</span><span>most recent</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- GLUCOSE SECTION -->
-    ${withBoth.length > 0 ? `
-    <div class="stats-section" style="margin-top:18px">
-      <div class="sec-ttl">Glucose response (${withBoth.length} meals)</div>
-      <div class="glu-band" style="margin-bottom:10px">
-        <div class="glu-band-row">
-          <span class="glu-band-lbl">Pre-meal</span>
-          <div class="glu-band-track">
-            <div class="glu-band-fill" style="width:${Math.min(avgPre/300*100,100)}%;background:${avgPre<100?'var(--accent)':avgPre<140?'var(--warn)':'var(--danger)'}"></div>
-          </div>
-          <span class="glu-band-val" style="color:${avgPre<100?'var(--accent)':avgPre<140?'var(--warn)':'var(--danger)'}">${avgPre}</span>
-        </div>
-        <div class="glu-band-row">
-          <span class="glu-band-lbl">Post-meal</span>
-          <div class="glu-band-track">
-            <div class="glu-band-fill" style="width:${Math.min(avgPost/300*100,100)}%;background:${avgPost<140?'var(--accent)':avgPost<180?'var(--warn)':'var(--danger)'}"></div>
-          </div>
-          <span class="glu-band-val" style="color:${avgPost<140?'var(--accent)':avgPost<180?'var(--warn)':'var(--danger)'}">${avgPost}</span>
-        </div>
-        <div class="glu-band-row">
-          <span class="glu-band-lbl">Rise</span>
-          <div class="glu-band-track">
-            <div class="glu-band-fill" style="width:${Math.min(Math.max(avgRise,0)/100*100,100)}%;background:${avgRise<=30?'var(--accent)':avgRise<=60?'var(--warn)':'var(--danger)'}"></div>
-          </div>
-          <span class="glu-band-val" style="color:${avgRise<=30?'var(--accent)':avgRise<=60?'var(--warn)':'var(--danger)'}">+${Math.max(0,avgRise)}</span>
-        </div>
-      </div>
-      <div class="stat-grid">
-        <div class="stat-card ${wellPct>=70?'gd':wellPct>=50?'':'wa'}">
-          <span class="stat-v">${wellPct}%</span>
-          <span class="stat-l">Well controlled</span>
-          <span class="stat-sub">Rise ≤30 mg/dL</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-v">${withBoth.filter(m=>(m.postGlucose.value-m.preGlucose.value)>60).length}</span>
-          <span class="stat-l">High spikes</span>
-          <span class="stat-sub">Rise >60 mg/dL</span>
-        </div>
-        ${lowCount > 0 ? `
-        <div class="stat-card wa">
-          <span class="stat-v">${lowCount}</span>
-          <span class="stat-l">Post-meal lows</span>
-          <span class="stat-sub">Below 70 mg/dL</span>
-        </div>` : ''}
-      </div>
-    </div>` : `
-    <div class="stats-section" style="margin-top:18px">
-      <div class="sec-ttl">Glucose response</div>
-      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center">
-        <div style="font-size:24px;margin-bottom:6px">🩸</div>
-        <div style="font-size:13px;font-weight:600;margin-bottom:4px">No glucose data yet</div>
-        <div style="font-size:11px;color:var(--muted);line-height:1.5">Add pre and post-meal glucose readings in your history cards to unlock glucose response tracking and improve your ICR accuracy.</div>
-      </div>
-    </div>`}
-
-    <!-- SPLIT DOSE & GI -->
-    <div class="stats-section" style="margin-top:18px">
-      <div class="sec-ttl">Meal characteristics</div>
-      <div class="stat-grid" style="margin-bottom:12px">
-        <div class="stat-card ${splitPct>40?'wa':''}">
-          <span class="stat-v">${splitPct}%</span>
-          <span class="stat-l">Split dose meals</span>
-          <span class="stat-sub">${splits} of ${meals.length} meals</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-v">${highCarbMeal.nutrition.carbs}g</span>
-          <span class="stat-l">Highest carb meal</span>
-          <span class="stat-sub">${escapeHTML((highCarbMeal.description||highCarbMeal.nutrition.mealDescription||'').substring(0,22))}…</span>
-        </div>
-      </div>
-      <div class="gap-3">
-        <div class="sec-ttl" style="margin-bottom:8px">Glycaemic index spread</div>
-        ${['low','medium','high'].map(level => `
-        <div class="gi-row">
-          <span class="gi-nm ${level}">${level.charAt(0).toUpperCase()+level.slice(1)}</span>
-          <div class="gi-track"><div class="gi-fill ${level}" style="width:${(giD[level]/maxGI)*100}%"></div></div>
-          <span class="gi-ct">${giD[level]}</span>
-        </div>`).join('')}
-      </div>
-    </div>
-
-    <div style="height:24px"></div>
   </div>`
 }
 
 // ── SETTINGS ──────────────────────────────────────────────────
 function renderSettings() {
-  return `<div class="pg">
+  const s = state.settings
+  const theme = localStorage.getItem('cl_theme') || 'auto'
+  return `<div class="pg set">
     <div class="pg-title">Settings</div>
 
     <div class="set-sec">
-      <div class="set-ttl">Insulin:Carb Ratio (ICR)</div>
-      <p style="font-size:12px;color:var(--muted)">1 unit of insulin per X grams of carbohydrate.</p>
-      <div class="icr-inp">
-        <span class="icr-pre">1 :</span>
-        <input type="number" inputmode="decimal" id="icrInput" value="${state.settings.icr}" min="1" max="50" step="0.5">
-        <span class="icr-suf">g carbs</span>
+      <div class="set-ttl">Dose settings</div>
+      <div class="group">
+        <label class="grow"><span><b>Carb ratio</b><small>Grams covered by 1 unit</small></span><span class="gin"><em>1 :</em><input id="icrInput" type="number" inputmode="decimal" min="1" max="50" step="0.5" value="${s.icr}"><em>g</em></span></label>
+        <label class="grow"><span><b>Correction factor</b><small>mg/dL that 1 unit lowers you</small></span><span class="gin"><input id="isfInput" type="number" inputmode="decimal" min="5" max="300" step="5" value="${s.isf || 40}"><em></em></span></label>
+        <label class="grow"><span><b>Target glucose</b><small>mg/dL before meals</small></span><span class="gin"><input id="targetGluInput" type="number" inputmode="decimal" min="70" max="180" step="5" value="${s.targetGlucose || 100}"><em></em></span></label>
+        <label class="grow"><span><b>Largest single dose</b><small>Anything above is capped and flagged</small></span><span class="gin"><input id="maxBolusInput" type="number" inputmode="decimal" min="1" max="100" step="1" value="${s.maxBolus || 25}"><em>u</em></span></label>
+        <div class="grow"><span><b>Pen steps</b></span>
+          <div class="seg seg2">${DoseMath.INCREMENTS.map(inc => `<button class="${(s.doseIncrement || 1) === inc ? 'on' : ''}" onclick="setDoseIncrement(${inc})">${inc === 1 ? 'Whole' : 'Half'}</button>`).join('')}</div>
+        </div>
       </div>
-      <button class="btn-sm" id="saveIcrBtn" style="align-self:flex-start" onclick="saveICR()">Save ICR</button>
+      <button class="btn-main" id="saveDoseBtn" onclick="saveDoseSettings()">Save dose settings</button>
+      <p class="set-note">Change these only with your diabetes team. Every dose CarbLens suggests comes from these numbers.</p>
     </div>
 
     ${profileHTML()}
 
     <div class="set-sec">
-      <div class="set-ttl">Correction Dose Settings</div>
-      <p style="font-size:12px;color:var(--muted)">Used to calculate correction dose when your glucose is above target.</p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div>
-          <div style="font-size:11px;color:var(--dim);margin-bottom:6px;">ISF (mg/dL per unit)</div>
-          <input class="field" id="isfInput" type="number" inputmode="decimal" min="5" max="300" step="5" value="${state.settings.isf||40}" placeholder="40">
-        </div>
-        <div>
-          <div style="font-size:11px;color:var(--dim);margin-bottom:6px;">Target glucose</div>
-          <input class="field" id="targetGluInput" type="number" inputmode="decimal" min="70" max="180" step="5" value="${state.settings.targetGlucose||100}" placeholder="100">
-        </div>
-      </div>
-      <button class="btn-sm" id="saveCorrBtn" style="align-self:flex-start" onclick="saveCorrectionSettings()">Save</button>
-      <div style="font-size:11px;color:var(--dim);line-height:1.5">ISF = how many mg/dL 1 unit of insulin drops your glucose. Typical range: 30–60. Confirm with your care team.</div>
-    </div>
-
-    <div class="set-sec">
-      <div class="set-ttl">Safety Limit</div>
-      <p style="font-size:12px;color:var(--muted)">Maximum single bolus. Any calculated dose above this is capped and flagged so a bad estimate can't trigger a dangerously large dose.</p>
-      <div style="display:grid;grid-template-columns:1fr;gap:10px">
-        <div>
-          <div style="font-size:11px;color:var(--dim);margin-bottom:6px;">Max bolus (units)</div>
-          <input class="field" id="maxBolusInput" type="number" inputmode="decimal" min="1" max="100" step="1" value="${state.settings.maxBolus||25}" placeholder="25">
-        </div>
-        <div>
-          <div style="font-size:11px;color:var(--dim);margin-bottom:6px;">Pen dose step</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-            ${DoseMath.INCREMENTS.map(inc => `<button class="theme-btn ${(state.settings.doseIncrement||1)===inc?'on':''}" onclick="setDoseIncrement(${inc})">${inc === 1 ? 'Whole units' : 'Half units'}</button>`).join('')}
-          </div>
-        </div>
-      </div>
-      <button class="btn-sm" id="saveMaxBolusBtn" style="align-self:flex-start" onclick="saveMaxBolus()">Save</button>
-      <div style="font-size:11px;color:var(--dim);line-height:1.5">Set this to a value you'd never reasonably exceed for one meal. Confirm with your care team.</div>
-    </div>
-
-    ${state.favourites.length > 0 ? `
-    <div class="set-sec">
-      <div class="set-ttl">Favourites (${state.favourites.length})</div>
-      ${state.favourites.map(f => `
-      <div style="display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 13px">
-        <div style="flex:1;min-width:0">
-          <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHTML(f.name)}</div>
-          <div style="font-size:11px;color:var(--muted)">${f.nutrition.carbs}g carbs · ${f.nutrition.calories} kcal</div>
-        </div>
-        <button class="fav-del-btn" onclick="deleteFavourite('${f.id}')" aria-label="Delete favourite">🗑</button>
-      </div>`).join('')}
-    </div>` : ''}
-
-    <div class="set-sec">
       <div class="set-ttl">Gemini API Key</div>
-      <p style="font-size:12px;color:var(--muted)">Free key from <a class="lnk" href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> — required for AI analysis.</p>
-      <input class="field" id="geminiKeyInput" type="password" placeholder="AIza..." value="${escapeHTML(localStorage.getItem('cl_gemini_key')||'')}">
-      <button class="btn-sm" id="saveGeminiBtn" style="align-self:flex-start" onclick="saveGeminiKey()">Save Key</button>
-      ${localStorage.getItem('cl_gemini_key')
-        ? `<div style="font-size:11px;color:var(--accent)">✓ API key configured</div>`
-        : `<div style="font-size:11px;color:var(--warn)">⚠ No key set — AI analysis won't work</div>`
-      }
-      <div style="font-size:11px;color:var(--dim);margin-top:8px;margin-bottom:4px;">Model</div>
-      <input class="field" id="geminiModelInput" placeholder="${DEFAULT_GEMINI_MODEL}" value="${escapeHTML(localStorage.getItem('cl_gemini_model')||'')}">
-      <button class="btn-sm" id="saveModelBtn" style="align-self:flex-start" onclick="saveGeminiModel()">Save Model</button>
-      <div style="font-size:11px;color:var(--dim);line-height:1.5">Leave blank to use the default (<b>${DEFAULT_GEMINI_MODEL}</b>). Change this if Google renames or retires the model.</div>
-    </div>
-
-    <div class="set-sec">
-      <div class="set-ttl">Glucose readings</div>
-      <div class="integ-card">
-        <div class="integ-note">
-          CarbLens uses glucose readings you enter manually. Continuous glucose monitors (e.g. Abbott Libre) don't offer a public API for third-party web apps, so there's no automatic import:
-          <ul>
-            <li>Check your current reading in your CGM app or meter</li>
-            <li>Type it into the "Current glucose" field when logging a meal</li>
-            <li>Add post-meal readings later from any meal's history card</li>
-          </ul>
-        </div>
+      <div class="group pad">
+        <p class="set-note">Free key from <a class="lnk" href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>. Needed for meal analysis.</p>
+        <input class="field" id="geminiKeyInput" type="password" placeholder="AIza..." value="${escapeHTML(localStorage.getItem('cl_gemini_key') || '')}">
+        <button class="btn-sm" id="saveGeminiBtn" onclick="saveGeminiKey()">Save key</button>
+        <input class="field" id="geminiModelInput" placeholder="${DEFAULT_GEMINI_MODEL}" value="${escapeHTML(localStorage.getItem('cl_gemini_model') || '')}">
+        <button class="btn-sm" id="saveModelBtn" onclick="saveGeminiModel()">Save model</button>
       </div>
     </div>
 
     <div class="set-sec">
       <div class="set-ttl">Backup &amp; Export</div>
-      <div class="integ-card">
-        <div class="integ-note small">The JSON backup includes your full history plus configuration — Gemini API key, Google Client ID, model choice, and theme — so restoring on a new device is one step. Keep the file private (it contains your keys). The standard download skips photos to stay small; <b>Full backup</b> and <b>Upload to Google Drive</b> include every photo (larger file), and restore puts them back automatically. The PDF report is a formatted summary for your consultant.</div>
-        <div class="row" style="gap:8px;flex-wrap:wrap">
-          <button class="btn-ghost" onclick="syncToDrive()" style="flex:1">↓ JSON backup</button>
-          <button class="btn-ghost" onclick="exportPDF()" style="flex:1">↓ PDF report</button>
-          <button class="btn-ghost" onclick="exportCSV()" style="flex:1">↓ CSV</button>
-          <button class="btn-ghost" onclick="downloadFullBackup()" style="flex:1;white-space:nowrap">↓ Full backup 📷</button>
-        </div>
-        <button class="btn-ghost" id="driveBtn" onclick="uploadToDrive()" style="width:100%">☁ Upload backup to Google Drive</button>
-        <div style="margin-top:4px">
-          <div style="font-size:11px;color:var(--dim);margin-bottom:6px;">Google OAuth Client ID</div>
-          <input class="field" id="googleClientIdInput" placeholder="xxxxx.apps.googleusercontent.com" value="${escapeHTML(localStorage.getItem('cl_google_client_id')||'')}">
-          <button class="btn-sm" id="saveGoogleIdBtn" style="align-self:flex-start;margin-top:8px" onclick="saveGoogleClientId()">Save</button>
-          <div style="font-size:11px;color:var(--dim);line-height:1.5;margin-top:6px">Create one in Google Cloud Console (OAuth client, type "Web"), enable the Drive API, and add this app's URL to the client's <b>Authorised JavaScript origins</b>. Drive access is limited to files this app creates.</div>
-        </div>
-        <div style="margin-top:8px">
-          <div style="font-size:11px;color:var(--dim);margin-bottom:6px">Restore from backup</div>
-          <div class="photo-btn-wrap" style="border-style:dashed;border-color:var(--border-b)">
-            <div class="ph-btn-inner" style="padding:10px 16px;font-size:12px;gap:6px"><span>📂</span><span>Choose JSON backup file</span></div>
-            <input type="file" accept=".json,application/json" onchange="restoreBackup(this)" class="ph-file-inp">
-          </div>
-        </div>
+      <div class="group pad">
+        <p class="set-note">The backup file includes your keys, so keep it private.</p>
+        <div class="row2"><button class="btn-sec" onclick="syncToDrive()">Backup file</button><button class="btn-sec" onclick="downloadFullBackup()">With photos</button></div>
+        <div class="row2"><button class="btn-sec" onclick="exportPDF()">Report</button><button class="btn-sec" onclick="exportCSV()">CSV</button></div>
+        <button class="btn-sec" id="driveBtn" onclick="uploadToDrive()">Upload backup to Google Drive</button>
+        <input class="field" id="googleClientIdInput" placeholder="Google OAuth client ID" value="${escapeHTML(localStorage.getItem('cl_google_client_id') || '')}">
+        <button class="btn-sm" id="saveGoogleIdBtn" onclick="saveGoogleClientId()">Save client ID</button>
+        <div class="photo-btn-wrap btn-sec" style="display:flex;align-items:center;justify-content:center">Restore from a backup file<input type="file" accept=".json,application/json" onchange="restoreBackup(this)" class="ph-file-inp"></div>
       </div>
     </div>
 
+    ${state.favourites.length ? `
     <div class="set-sec">
-      <div class="set-ttl">Data</div>
-      <div class="integ-card">
-        <div class="integ-hdr">
-          <span class="integ-ico">🗑</span>
-          <div>
-            <strong>Clear History</strong>
-            <p>${state.meals.length} meal${state.meals.length !== 1 ? 's' : ''} stored on this device</p>
-          </div>
-        </div>
-        ${state._confirmClear ? `
-        <div class="clear-confirm">
-          <div class="clear-warn">This will permanently delete all ${state.meals.length} meals and cannot be undone.</div>
-          <div class="row" style="gap:8px">
-            <button class="btn-sec" style="flex:1" onclick="cancelClear()">Cancel</button>
-            <button class="btn-danger" style="flex:1" onclick="confirmClear()">Yes, delete all</button>
-          </div>
-        </div>` : `
-        <button class="btn-ghost-danger" onclick="promptClear()" ${state.meals.length === 0 ? 'disabled' : ''}>
-          Clear all meal history
-        </button>`}
+      <div class="set-ttl">Favourites</div>
+      <div class="group">
+        ${state.favourites.map(f => `<div class="grow"><span><b class="ell">${escapeHTML(f.name)}</b><small><span class="carb">${f.nutrition.carbs} g</span> · ${f.nutrition.calories} kcal</small></span><button class="btn-link danger-t" onclick="deleteFavourite('${f.id}')">Remove</button></div>`).join('')}
       </div>
+    </div>` : ''}
+
+    <div class="set-sec">
+      <div class="set-ttl">Glucose readings</div>
+      <div class="group pad"><p class="set-note" style="margin:0">Type your reading from your sensor app when you log a meal. Add the 2-hour reading when CarbLens reminds you, or from the meal in History.</p></div>
     </div>
 
     <div class="set-sec">
       <div class="set-ttl">Appearance</div>
-      <div class="theme-row">
-        ${['dark','light','auto'].map(t => `
-        <button class="theme-btn ${(localStorage.getItem('cl_theme')||'auto')===t?'on':''}" onclick="setTheme('${t}')">
-          ${t==='dark'?'🌙 Dark':t==='light'?'☀️ Light':'⚙ Auto'}
-        </button>`).join('')}
-      </div>
-      <div style="font-size:11px;color:var(--dim)">Auto follows your phone's system setting.</div>
+      <div class="seg">${['auto', 'light', 'dark'].map(t => `<button class="${theme === t ? 'on' : ''}" onclick="setTheme('${t}')">${t === 'auto' ? 'Match phone' : t === 'light' ? 'Light' : 'Dark'}</button>`).join('')}</div>
     </div>
 
     <div class="set-sec">
-      <div class="set-ttl">About</div>
-      <div class="about-card">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start">
-          <span><b>CarbLens</b> — Insulin Intelligence</span>
-          <span style="font-size:10px;background:var(--accent-d);color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:2px 8px;white-space:nowrap;margin-left:8px">v2026-12-10 dose-maths</span>
-        </div>
-        <span>AI-powered meal analysis with ICR-based insulin dosing. Designed for Type 1 diabetes management.</span>
-        <div style="display:flex;align-items:center;gap:6px;padding-top:4px;border-top:1px solid var(--border);margin-top:4px">
-          <span style="font-size:11px;color:var(--muted)">Created by <b style="color:var(--text)">Faisal Bhatti</b> with <b style="color:var(--accent)">Claude</b></span>
-        </div>
-        <span class="disclaim">⚠️ Always verify doses with your healthcare provider. This app does not replace medical advice. Insulin dosing errors can be dangerous.</span>
+      <div class="set-ttl">Data</div>
+      <div class="group pad">
+        ${state._confirmClear ? `
+        <p class="set-note" style="margin:0;color:var(--danger)">This deletes all ${state.meals.length} meals on this device and can't be undone.</p>
+        <div class="row2"><button class="btn-sec" onclick="cancelClear()">Cancel</button><button class="btn-main danger-b" onclick="confirmClear()">Delete all</button></div>`
+        : `<button class="btn-sec danger-t" onclick="promptClear()" ${state.meals.length ? '' : 'disabled'}>Delete all ${state.meals.length} meals</button>`}
       </div>
     </div>
+
+    <div class="set-about">
+      <b>CarbLens</b> · version 3, December 2026<br>
+      Made by Faisal with Claude. CarbLens suggests doses from your own settings. Always check a dose before you take it.
+    </div>
   </div>`
+}
+
+function saveDoseSettings() {
+  const read = id => document.getElementById(id)?.value
+  const checks = [['icr', 'icrInput'], ['isf', 'isfInput'], ['targetGlucose', 'targetGluInput'], ['maxBolus', 'maxBolusInput']]
+    .map(([k, id]) => [k, DoseMath.checkSetting(k, read(id))])
+  const bad = checks.find(([, c]) => !c.ok)
+  if (bad) { notify(bad[1].error, 'err'); return }
+  checks.forEach(([k, c]) => { state.settings[k] = c.value })
+  save()
+  const pill = document.getElementById('icrDisplay'); if (pill) pill.textContent = state.settings.icr
+  notify('Dose settings saved', 'ok')
 }
 
 // ── EVENTS ────────────────────────────────────────────────────
@@ -3467,7 +3211,8 @@ function setDoseIncrement(inc) {
   if (!DoseMath.INCREMENTS.includes(inc)) return
   state.settings.doseIncrement = inc
   save()
-  render()
+  if (state.page === 'settings') document.querySelectorAll('.seg2 button').forEach((b, i) => b.classList.toggle('on', DoseMath.INCREMENTS[i] === inc))
+  else render()
 }
 
 // ── SPEECH TO TEXT ───────────────────────────────────────────
