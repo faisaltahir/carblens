@@ -10,47 +10,31 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="CarbLens">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#09100d">
+<meta name="theme-color" content="#2a57c2">
 <meta name="description" content="Insulin intelligence — AI meal analysis with ICR-based dosing">
 <link rel="apple-touch-icon" id="appIcon">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://generativelanguage.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
 <script>
 // Apply saved theme before first paint to avoid a dark flash for light-mode users
-(function(){try{var p=localStorage.getItem('cl_theme')||'dark';var m=p==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):p;document.documentElement.setAttribute('data-theme',m)}catch(e){}})();
+(function(){try{var p=localStorage.getItem('cl_theme')||'auto';var m=p==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):p;document.documentElement.setAttribute('data-theme',m)}catch(e){}})();
 (function() {
   try {
     var size = 512;
     var canvas = document.createElement('canvas');
     canvas.width = size; canvas.height = size;
     var ctx = canvas.getContext('2d');
-    var bg = ctx.createLinearGradient(0, 0, size, size);
-    bg.addColorStop(0, '#09100d');
-    bg.addColorStop(1, '#0f2d1a');
-    ctx.fillStyle = bg;
-    if (ctx.roundRect) { ctx.roundRect(0,0,size,size,100); ctx.fill(); }
-    else { ctx.fillRect(0,0,size,size); }
-    ctx.strokeStyle = '#3ddc6e';
-    ctx.lineWidth = 18;
-    ctx.beginPath();
-    ctx.arc(size/2, size/2, 195, 0, Math.PI*2);
-    ctx.stroke();
-    ctx.strokeStyle = '#5fa8f5';
-    ctx.lineWidth = 10;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.arc(size/2, size/2, 165, -Math.PI*0.8, Math.PI*0.1);
-    ctx.stroke();
-    ctx.fillStyle = '#3ddc6e';
-    ctx.font = 'bold 260px Helvetica,Arial,sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('C', size/2+14, size/2+8);
-    ctx.fillStyle = '#5fa8f5';
-    ctx.beginPath();
-    ctx.arc(size/2+98, size/2-88, 28, 0, Math.PI*2);
-    ctx.fill();
+    // CarbLens mark: a lens (ring) with the carb share as an orange wedge, on insulin blue
+    ctx.fillStyle = '#2a57c2';
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(0,0,size,size,112); ctx.fill(); } else { ctx.fillRect(0,0,size,size); }
+    var c = size/2;
+    ctx.fillStyle = '#ff9152';
+    ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, 150, -Math.PI/2, Math.PI/6); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#f4f2ec'; ctx.lineWidth = 44;
+    ctx.beginPath(); ctx.arc(c, c, 172, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = '#f4f2ec';
+    ctx.beginPath(); ctx.arc(c, c, 30, 0, Math.PI*2); ctx.fill();
     var iconURI = canvas.toDataURL('image/png');
     document.getElementById('appIcon').href = iconURI;
     var manifest = {
@@ -60,8 +44,8 @@
       start_url: '.',
       display: 'standalone',
       orientation: 'portrait',
-      background_color: '#09100d',
-      theme_color: '#09100d',
+      background_color: '#2a57c2',
+      theme_color: '#2a57c2',
       icons: [
         {src: iconURI, sizes:'512x512', type:'image/png', purpose:'any maskable'},
         {src: iconURI, sizes:'192x192', type:'image/png', purpose:'any maskable'}
@@ -138,7 +122,7 @@ button{cursor:pointer;font-family:var(--sans);border:none;background:none}
 .logo{font-size:19px;font-weight:800;letter-spacing:-0.6px;white-space:nowrap;line-height:1;background:linear-gradient(94deg,var(--accent) 20%,var(--split) 90%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;background-size:150% 100%;animation:brandShift 7s ease-in-out infinite alternate}
 .logo-thin{font-weight:500}
 @keyframes brandShift{from{background-position:0% 0}to{background-position:100% 0}}
-.tagline{font-size:8px;color:var(--dim);letter-spacing:1.8px;text-transform:uppercase;font-family:var(--mono);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tagline{font-size:8px;color:var(--dim);letter-spacing:1.8px;text-transform:uppercase;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tag-dot{color:var(--accent);margin:0 5px;letter-spacing:0}
 @media (prefers-reduced-motion: reduce){.logo{animation:none}}
 .hdr-r{display:flex;align-items:center;gap:6px;flex-shrink:0}
@@ -146,11 +130,11 @@ button{cursor:pointer;font-family:var(--sans);border:none;background:none}
 .theme-toggle:active{border-color:var(--accent);color:var(--accent)}
 .tt-svg{width:16px;height:16px}
 .theme-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.theme-btn{background:var(--surface);border:1.5px solid var(--border);border-radius:10px;color:var(--muted);font-family:var(--mono);font-size:12px;padding:11px 8px;cursor:pointer;transition:.15s;text-align:center;min-height:44px}
+.theme-btn{background:var(--surface);border:1.5px solid var(--border);border-radius:10px;color:var(--muted);font-size:12px;padding:11px 8px;cursor:pointer;transition:.15s;text-align:center;min-height:44px}
 .theme-btn.on{background:var(--accent-d);border-color:var(--accent);color:var(--accent);font-weight:500}
-.icr-pill{background:var(--accent-d);border:1px solid var(--accent);color:var(--accent);font-family:var(--mono);font-size:11px;font-weight:500;padding:5px 9px;border-radius:100px;cursor:pointer;transition:.2s all;white-space:nowrap}
+.icr-pill{background:var(--accent-d);border:1px solid var(--accent);color:var(--accent);font-size:11px;font-weight:500;padding:5px 9px;border-radius:100px;cursor:pointer;transition:.2s all;white-space:nowrap}
 .icr-pill:hover{background:var(--accent);color:var(--bg)}
-.sync-btn{display:flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--border);color:var(--dim);border-radius:8px;font-family:var(--mono);font-size:10px;padding:6px 8px;transition:.2s;white-space:nowrap}
+.sync-btn{display:flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--border);color:var(--dim);border-radius:8px;font-size:10px;padding:6px 8px;transition:.2s;white-space:nowrap}
 @media (max-width: 430px){.sync-lbl-txt{display:none}.sync-btn{padding:6px 9px;font-size:13px}}
 @media (max-width: 360px){.tagline{display:none}}
 .sync-btn.ok{border-color:var(--accent);color:var(--accent)}
@@ -163,20 +147,20 @@ button{cursor:pointer;font-family:var(--sans);border:none;background:none}
 .ni.on{color:var(--accent)}
 .ni-ic{font-size:17px;display:flex;align-items:center;justify-content:center;height:22px}
 .ni-ic svg{width:21px;height:21px;display:block}
-.ni-lb{font-size:9px;font-family:var(--mono);letter-spacing:.5px}
+.ni-lb{font-size:9px;letter-spacing:.5px}
 
 /* PAGE COMMON */
 .pg{padding:20px 18px;animation:fadein .25s ease}
 @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 .pg-title{font-size:22px;font-weight:800;margin-bottom:4px}
-.pg-sub{font-size:11px;font-family:var(--mono);color:var(--dim);margin-bottom:18px}
+.pg-sub{font-size:11px;color:var(--dim);margin-bottom:18px}
 
 /* INPUTS */
 .field{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--sans);font-size:16px;padding:13px 15px;transition:.2s border-color}
 .field:focus{outline:none;border-color:var(--accent)}
 .field::placeholder{color:var(--dim)}
 textarea.field{resize:none;line-height:1.5}
-.num-field{background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--accent);font-family:var(--mono);font-size:22px;font-weight:500;padding:11px 14px;text-align:center;width:100%;transition:.2s border-color}
+.num-field{background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--accent);font-size:22px;font-weight:500;padding:11px 14px;text-align:center;width:100%;transition:.2s border-color}
 .num-field:focus{outline:none;border-color:var(--accent)}
 
 /* BUTTONS */
@@ -185,37 +169,37 @@ textarea.field{resize:none;line-height:1.5}
 .btn-main:disabled{opacity:.4;cursor:not-allowed}
 .btn-sec{background:var(--surface);border:1px solid var(--border);color:var(--muted);border-radius:10px;font-size:14px;padding:11px 15px;transition:.2s}
 .btn-sec:hover{border-color:var(--muted);color:var(--text)}
-.btn-ghost{background:none;border:1px solid var(--border);color:var(--muted);border-radius:9px;font-family:var(--mono);font-size:11px;padding:7px 13px;transition:.15s}
+.btn-ghost{background:none;border:1px solid var(--border);color:var(--muted);border-radius:9px;font-size:11px;padding:7px 13px;transition:.15s}
 .btn-ghost:hover{border-color:var(--muted);color:var(--text)}
 .btn-sm{background:var(--accent);color:var(--bg);border-radius:9px;font-weight:700;font-size:13px;padding:9px 13px;transition:.2s;white-space:nowrap}
 .btn-sm:disabled{opacity:.4;cursor:not-allowed}
 
 /* DIVIDER */
-.or-div{display:flex;align-items:center;gap:11px;color:var(--dim);font-family:var(--mono);font-size:10px;letter-spacing:2px}
+.or-div{display:flex;align-items:center;gap:11px;color:var(--dim);font-size:10px;letter-spacing:2px}
 .or-div::before,.or-div::after{content:'';flex:1;height:1px;background:var(--border)}
 
 /* PHOTO ZONE */
 .photo-zone{border:1.5px dashed var(--border-b);border-radius:var(--r);overflow:hidden;background:var(--surface)}
 .photo-zone.has-img{display:flex;flex-direction:column}
 .ph-preview img{width:100%;max-height:220px;object-fit:cover;display:block}
-.ph-rm-bar{width:100%;background:var(--danger-d);border:none;border-top:1px solid var(--danger);color:var(--danger);font-family:var(--mono);font-size:12px;padding:10px;cursor:pointer;text-align:center;transition:.15s}
+.ph-rm-bar{width:100%;background:var(--danger-d);border:none;border-top:1px solid var(--danger);color:var(--danger);font-size:12px;padding:10px;cursor:pointer;text-align:center;transition:.15s}
 .ph-rm-bar:hover{background:var(--danger);color:#fff}
 .photo-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .photo-btn-wrap{position:relative;border:1.5px dashed var(--border-b);border-radius:var(--r);background:var(--surface);overflow:hidden;transition:.2s}
 .photo-btn-wrap:active{background:var(--accent-g);border-color:var(--accent)}
-.ph-btn-inner{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 16px;color:var(--muted);font-family:var(--mono);font-size:12px;pointer-events:none;text-align:center}
+.ph-btn-inner{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 16px;color:var(--muted);font-size:12px;pointer-events:none;text-align:center}
 .ph-btn-ico{font-size:28px;display:flex;align-items:center;justify-content:center}
 .ph-btn-ico svg{width:26px;height:26px;display:block}
 .ph-file-inp{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
 
 /* ERROR */
-.err-box{background:var(--danger-d);border:1px solid var(--danger);border-radius:10px;color:var(--danger);padding:11px 15px;font-size:12px;font-family:var(--mono);line-height:1.5}
+.err-box{background:var(--danger-d);border:1px solid var(--danger);border-radius:10px;color:var(--danger);padding:11px 15px;font-size:12px;line-height:1.5}
 
 /* DOSE SAFETY WARNING */
 .dose-warn{background:var(--danger-d);border:1.5px solid var(--danger);border-radius:var(--r);padding:13px 15px}
-.dose-warn-hdr{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;color:var(--danger);margin-bottom:8px}
+.dose-warn-hdr{font-size:11px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;color:var(--danger);margin-bottom:8px}
 .dose-warn ul{list-style:none;display:flex;flex-direction:column;gap:6px}
-.dose-warn li{font-size:12px;font-family:var(--mono);color:var(--danger);line-height:1.5;padding-left:14px;position:relative}
+.dose-warn li{font-size:12px;color:var(--danger);line-height:1.5;padding-left:14px;position:relative}
 .dose-warn li::before{content:'›';position:absolute;left:0}
 
 /* LOADING */
@@ -228,7 +212,7 @@ textarea.field{resize:none;line-height:1.5}
 .center-phase{display:flex;flex-direction:column;align-items:center;text-align:center;padding:36px 20px;gap:20px}
 .phase-ico{font-size:44px}
 .phase-h{font-size:22px;font-weight:700}
-.phase-p{font-size:13px;font-family:var(--mono);color:var(--muted)}
+.phase-p{font-size:13px;color:var(--muted)}
 .gluco-row{display:flex;gap:8px;align-items:center;width:100%;max-width:300px}
 .gluco-row input{flex:1}
 
@@ -236,7 +220,7 @@ textarea.field{resize:none;line-height:1.5}
 .clarify-q{display:flex;flex-direction:column;gap:8px;margin-bottom:4px}
 .clarify-q label{font-size:14px;font-weight:600}
 .choices{display:flex;gap:7px;flex-wrap:wrap}
-.ch-btn{background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--muted);font-family:var(--mono);font-size:12px;padding:7px 14px;transition:.15s}
+.ch-btn{background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:12px;padding:7px 14px;transition:.15s}
 .ch-btn.on{background:var(--accent-d);border-color:var(--accent);color:var(--accent)}
 
 /* RESULT */
@@ -244,25 +228,25 @@ textarea.field{resize:none;line-height:1.5}
 .result-img img{width:100%;height:100%;object-fit:cover}
 .result-name{font-size:17px;font-weight:700;margin-bottom:7px}
 .badges{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:6px}
-.badge{border:1px solid;border-radius:100px;padding:3px 10px;font-size:10px;font-family:var(--mono);font-weight:500}
+.badge{border:1px solid;border-radius:100px;padding:3px 10px;font-size:10px;font-weight:500}
 
 /* DOSE CARD */
 .dose-card{border-radius:var(--r);padding:18px;border:1.5px solid;margin-bottom:2px}
 .dose-card.std{background:var(--accent-d);border-color:var(--accent)}
 .dose-card.spl{background:var(--split-d);border-color:var(--split)}
-.dose-hdr{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-bottom:13px}
+.dose-hdr{display:flex;align-items:center;gap:7px;font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-bottom:13px}
 .dose-card.std .dose-hdr{color:var(--accent)}
 .dose-card.spl .dose-hdr{color:var(--split)}
 .dose-big{font-size:54px;font-weight:800;color:var(--accent);line-height:1}
-.dose-lbl{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.dose-lbl{font-size:13px;color:var(--muted)}
 .dose-row{display:flex;align-items:baseline;gap:8px}
 .split-grid{display:flex;align-items:center;gap:10px;margin-bottom:9px}
 .split-item{flex:1;display:flex;flex-direction:column;align-items:center;background:rgba(95,168,245,.1);border-radius:10px;padding:13px}
 .split-u{font-size:38px;font-weight:800;color:var(--split);line-height:1}
-.split-lb{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:3px}
+.split-lb{font-size:10px;color:var(--muted);margin-top:3px}
 .split-plus{font-size:18px;color:var(--dim)}
-.split-tot{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.5px}
-.split-why{font-size:11px;font-family:var(--mono);color:var(--muted);margin-top:9px;border-top:1px solid rgba(95,168,245,.2);padding-top:9px;line-height:1.5}
+.split-tot{font-size:10px;color:var(--dim);letter-spacing:.5px}
+.split-why{font-size:11px;color:var(--muted);margin-top:9px;border-top:1px solid rgba(95,168,245,.2);padding-top:9px;line-height:1.5}
 
 /* NUTRITION GRID */
 .nut-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
@@ -270,26 +254,26 @@ textarea.field{resize:none;line-height:1.5}
 .nut-cell.hi{background:var(--accent-d);border-color:var(--accent)}
 .nut-val{font-size:19px;font-weight:700}
 .nut-cell.hi .nut-val{color:var(--accent)}
-.nut-u{font-size:10px;font-family:var(--mono);color:var(--dim)}
-.nut-lb{font-size:9px;font-family:var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+.nut-u{font-size:10px;color:var(--dim)}
+.nut-lb{font-size:9px;color:var(--dim);}
 
 /* GLUCOSE CARD */
 .gluco-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:15px;display:flex;flex-direction:column;gap:11px}
 .gr{display:flex;justify-content:space-between;align-items:center}
-.gr-lbl{font-size:11px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.gr-lbl{font-size:11px;color:var(--muted);}
 .gr-val{font-size:16px;font-weight:700;font-family:var(--mono)}
 .gr.ok .gr-val{color:var(--accent)}
 
 /* NOTES */
 .notes-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:15px}
-.notes-ttl{font-size:10px;font-family:var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:9px}
+.notes-ttl{font-size:10px;color:var(--dim);margin-bottom:9px}
 .notes-card ul{list-style:none;display:flex;flex-direction:column;gap:5px}
-.notes-card li{font-size:12px;font-family:var(--mono);color:var(--muted);padding-left:14px;position:relative;line-height:1.45}
+.notes-card li{font-size:12px;color:var(--muted);padding-left:14px;position:relative;line-height:1.45}
 .notes-card li::before{content:'→';position:absolute;left:0;color:var(--warn)}
 
 /* HISTORY */
 .day-grp{margin-bottom:22px}
-.day-lbl{font-size:10px;font-family:var(--mono);color:var(--dim);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid var(--border)}
+.day-lbl{font-size:10px;color:var(--dim);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid var(--border)}
 .hcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);margin-bottom:7px;overflow:hidden;cursor:pointer;transition:.2s border-color}
 .hcard:hover,.hcard.exp{border-color:var(--border-b)}
 .hcard-hdr{display:flex;align-items:center;justify-content:space-between;padding:13px 15px}
@@ -297,41 +281,41 @@ textarea.field{resize:none;line-height:1.5}
 .h-thumb{width:42px;height:42px;object-fit:cover;border-radius:8px;flex-shrink:0}
 .h-info{display:flex;flex-direction:column;gap:2px;min-width:0}
 .h-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.h-time{font-size:10px;font-family:var(--mono);color:var(--dim)}
+.h-time{font-size:10px;color:var(--dim)}
 .hcard-r{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0;margin-left:10px}
 .h-carbs{font-size:13px;font-weight:700;color:var(--accent);font-family:var(--mono)}
-.h-dose{font-size:11px;font-family:var(--mono);color:var(--muted)}
+.h-dose{font-size:11px;color:var(--muted)}
 .h-dose.sp{color:var(--split)}
 .hcard-body{padding:0 15px 15px;border-top:1px solid var(--border);padding-top:13px;display:flex;flex-direction:column;gap:10px}
 .h-full-img img{width:100%;max-height:170px;object-fit:cover;border-radius:9px}
 .h-nut-row{display:flex;gap:5px;flex-wrap:wrap}
 .hnut{background:var(--surface2);border-radius:7px;padding:5px 9px;display:flex;flex-direction:column;align-items:center;gap:1px;flex:1;min-width:48px}
 .hnut-v{font-size:12px;font-weight:700;font-family:var(--mono)}
-.hnut-l{font-size:8px;font-family:var(--mono);color:var(--dim);text-transform:uppercase}
-.h-split-note{background:var(--split-d);border:1px solid var(--split);border-radius:7px;padding:7px 11px;font-size:11px;font-family:var(--mono);color:var(--split)}
-.h-gluco{display:flex;gap:12px;font-size:11px;font-family:var(--mono);color:var(--muted);flex-wrap:wrap}
+.hnut-l{font-size:8px;color:var(--dim);text-transform:uppercase}
+.h-split-note{background:var(--split-d);border:1px solid var(--split);border-radius:7px;padding:7px 11px;font-size:11px;color:var(--split)}
+.h-gluco{display:flex;gap:12px;font-size:11px;color:var(--muted);flex-wrap:wrap}
 .h-notes ul{list-style:none}
-.h-notes li{font-size:11px;font-family:var(--mono);color:var(--dim);padding:2px 0 2px 12px;position:relative}
+.h-notes li{font-size:11px;color:var(--dim);padding:2px 0 2px 12px;position:relative}
 .h-notes li::before{content:'→';position:absolute;left:0;color:var(--warn)}
 .h-gluco-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
-.h-gluco-title{font-size:10px;font-family:var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:2px}
+.h-gluco-title{font-size:10px;color:var(--dim);margin-bottom:2px}
 .h-gluco-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
-.h-gluco-lbl{font-size:12px;font-family:var(--mono);color:var(--muted);flex-shrink:0}
-.h-gluco-val{font-size:14px;font-weight:700;font-family:var(--mono);color:var(--text)}
+.h-gluco-lbl{font-size:12px;color:var(--muted);flex-shrink:0}
+.h-gluco-val{font-size:14px;font-weight:700;color:var(--text)}
 .h-gluco-val.accent{color:var(--accent)}
 .h-gluco-unit{font-size:10px;color:var(--dim);font-weight:400}
 .h-gluco-val-row{display:flex;align-items:center;gap:8px}
 .h-gluco-edit{background:none;border:none;color:var(--dim);font-size:13px;padding:2px 4px;cursor:pointer;line-height:1;transition:.15s}
 .h-gluco-edit:hover{color:var(--danger)}
-.h-gluco-add{background:none;border:1px dashed var(--border-b);border-radius:7px;color:var(--muted);font-family:var(--mono);font-size:11px;padding:5px 12px;cursor:pointer;transition:.15s;white-space:nowrap}
+.h-gluco-add{background:none;border:1px dashed var(--border-b);border-radius:7px;color:var(--muted);font-size:11px;padding:5px 12px;cursor:pointer;transition:.15s;white-space:nowrap}
 .h-gluco-add:active{border-color:var(--accent);color:var(--accent)}
 .h-gluco-input-row{display:flex;align-items:center;gap:6px;flex:1;justify-content:flex-end}
-.h-gluco-inp{background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:14px;font-weight:500;padding:6px 10px;width:90px;text-align:center;outline:none;-moz-appearance:textfield}
+.h-gluco-inp{background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px;font-weight:500;padding:6px 10px;width:90px;text-align:center;outline:none;-moz-appearance:textfield}
 .h-gluco-inp:focus{border-color:var(--accent)}
 .h-gluco-inp::-webkit-outer-spin-button,.h-gluco-inp::-webkit-inner-spin-button{-webkit-appearance:none}
 .h-gluco-save{background:var(--accent);color:var(--bg);border:none;border-radius:7px;font-family:var(--sans);font-weight:700;font-size:12px;padding:6px 11px;cursor:pointer;white-space:nowrap}
 .h-gluco-cancel{background:none;border:none;color:var(--dim);font-size:14px;padding:4px;cursor:pointer}
-.h-rise{font-size:11px;font-family:var(--mono);padding:6px 10px;border-radius:7px;text-align:center}
+.h-rise{font-size:11px;padding:6px 10px;border-radius:7px;text-align:center}
 .h-rise.good{background:rgba(61,220,110,.1);color:var(--accent);border:1px solid rgba(61,220,110,.2)}
 .h-rise.warn{background:rgba(245,200,66,.1);color:var(--warn);border:1px solid rgba(245,200,66,.2)}
 .h-rise.bad{background:rgba(240,112,112,.1);color:var(--danger);border:1px solid rgba(240,112,112,.2)}
@@ -341,7 +325,7 @@ textarea.field{resize:none;line-height:1.5}
 .stats-pg{padding:0}
 .stats-hero{padding:20px 18px 16px;border-bottom:1px solid var(--border)}
 .stats-hero-title{font-size:22px;font-weight:800;margin-bottom:2px}
-.stats-hero-sub{font-size:11px;font-family:var(--mono);color:var(--dim)}
+.stats-hero-sub{font-size:11px;color:var(--dim)}
 /* ICR VERDICT CARD */
 .icr-verdict{margin:18px 18px 0;border-radius:var(--r);padding:18px;border:1.5px solid}
 .icr-verdict.match{background:rgba(61,220,110,.07);border-color:var(--accent)}
@@ -351,19 +335,19 @@ textarea.field{resize:none;line-height:1.5}
 .iv-header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .iv-icon{font-size:22px;flex-shrink:0}
 .iv-title{font-size:14px;font-weight:700}
-.iv-sub{font-size:11px;font-family:var(--mono);color:var(--muted);margin-top:2px}
+.iv-sub{font-size:11px;color:var(--muted);margin-top:2px}
 .iv-numbers{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
 .iv-num{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--inset,rgba(0,0,0,.2));border-radius:9px;padding:11px 8px}
 .iv-val{font-size:22px;font-weight:800;font-family:var(--sans)}
-.iv-lbl{font-size:9px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.8px;text-align:center}
-.iv-verdict-text{font-size:12px;font-family:var(--mono);color:var(--muted);line-height:1.6;padding-top:12px;border-top:1px solid var(--line,rgba(255,255,255,.06))}
+.iv-lbl{font-size:9px;color:var(--muted);text-align:center}
+.iv-verdict-text{font-size:12px;color:var(--muted);line-height:1.6;padding-top:12px;border-top:1px solid var(--line,rgba(255,255,255,.06))}
 .iv-confidence{display:flex;align-items:center;gap:6px;margin-top:8px}
 .iv-conf-bar{flex:1;height:4px;background:var(--line,rgba(255,255,255,.1));border-radius:100px;overflow:hidden}
 .iv-conf-fill{height:100%;border-radius:100px;background:var(--accent);transition:width .8s ease}
-.iv-conf-lbl{font-size:10px;font-family:var(--mono);color:var(--dim);white-space:nowrap}
+.iv-conf-lbl{font-size:10px;color:var(--dim);white-space:nowrap}
 /* STATS SECTIONS */
 .stats-section{padding:18px 18px 0}
-.sec-ttl{font-size:10px;font-family:var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:1.8px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.sec-ttl{font-size:10px;color:var(--dim);margin-bottom:12px;display:flex;align-items:center;gap:8px}
 .sec-ttl::after{content:'';flex:1;height:1px;background:var(--border)}
 /* STAT GRID */
 .stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
@@ -376,31 +360,31 @@ textarea.field{resize:none;line-height:1.5}
 .stat-card.hi .stat-v{color:var(--accent)}
 .stat-card.wa .stat-v{color:var(--warn)}
 .stat-card.gd .stat-v{color:var(--accent)}
-.stat-l{font-size:10px;font-family:var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
-.stat-sub{font-size:11px;font-family:var(--mono);color:var(--muted);margin-top:3px}
+.stat-l{font-size:10px;color:var(--dim);margin-top:2px}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:3px}
 /* MINI TREND CHART */
 .trend-chart{width:100%;height:52px;margin-top:6px}
 .trend-svg{width:100%;height:100%;overflow:visible}
 /* GLUCOSE BAND */
 .glu-band{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .glu-band-row{display:flex;align-items:center;gap:10px}
-.glu-band-lbl{font-size:11px;font-family:var(--mono);color:var(--muted);width:58px;flex-shrink:0}
+.glu-band-lbl{font-size:11px;color:var(--muted);width:58px;flex-shrink:0}
 .glu-band-track{flex:1;height:8px;background:var(--surface2);border-radius:100px;overflow:hidden;position:relative}
 .glu-band-fill{height:100%;border-radius:100px}
-.glu-band-val{font-size:12px;font-weight:700;font-family:var(--mono);width:52px;text-align:right;flex-shrink:0}
+.glu-band-val{font-size:12px;font-weight:700;width:52px;text-align:right;flex-shrink:0}
 /* GI BARS */
 .gi-row{display:flex;align-items:center;gap:11px}
-.gi-nm{font-family:var(--mono);font-size:11px;width:52px;text-transform:capitalize}
+.gi-nm{font-size:11px;width:52px;text-transform:capitalize}
 .gi-nm.low{color:var(--accent)}.gi-nm.medium{color:var(--warn)}.gi-nm.high{color:var(--danger)}
 .gi-track{flex:1;height:6px;background:var(--surface2);border-radius:100px;overflow:hidden}
 .gi-fill{height:100%;border-radius:100px;transition:width .6s ease}
 .gi-fill.low{background:var(--accent)}.gi-fill.medium{background:var(--warn)}.gi-fill.high{background:var(--danger)}
-.gi-ct{font-family:var(--mono);font-size:11px;color:var(--muted);width:18px;text-align:right}
+.gi-ct{font-size:11px;color:var(--muted);width:18px;text-align:right}
 /* STREAK / SUMMARY ROW */
 .summary-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .sum-cell{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
 .sum-v{font-size:20px;font-weight:800}
-.sum-l{font-size:9px;font-family:var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+.sum-l{font-size:9px;color:var(--dim);}
 /* legacy aliases */
 .icr-cmp{display:none}
 .icr-it{display:none}
@@ -410,36 +394,36 @@ textarea.field{resize:none;line-height:1.5}
 
 /* SETTINGS */
 .set-sec{display:flex;flex-direction:column;gap:11px;margin-bottom:24px}
-.set-ttl{font-size:11px;font-family:var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:1.5px}
+.set-ttl{font-size:11px;color:var(--dim);}
 .icr-inp{display:flex;align-items:center;gap:9px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:11px 15px}
-.icr-pre,.icr-suf{font-family:var(--mono);color:var(--muted);font-size:13px}
+.icr-pre,.icr-suf{color:var(--muted);font-size:13px}
 .icr-inp input{flex:1;background:none;border:none;color:var(--accent);font-size:26px;font-weight:800;text-align:center;outline:none;font-family:var(--sans)}
 .integ-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:15px;display:flex;flex-direction:column;gap:11px}
 .integ-hdr{display:flex;align-items:flex-start;gap:11px}
 .integ-ico{font-size:22px;flex-shrink:0}
 .integ-hdr strong{font-size:14px;font-weight:700;display:block}
-.integ-hdr p{font-size:11px;font-family:var(--mono);color:var(--dim);margin-top:2px}
-.integ-st{margin-left:auto;font-size:10px;font-family:var(--mono);border-radius:100px;padding:3px 9px;flex-shrink:0}
+.integ-hdr p{font-size:11px;color:var(--dim);margin-top:2px}
+.integ-st{margin-left:auto;font-size:10px;border-radius:100px;padding:3px 9px;flex-shrink:0}
 .integ-st.on{background:var(--accent-d);color:var(--accent);border:1px solid var(--accent)}
-.integ-note{font-size:11px;font-family:var(--mono);color:var(--muted);line-height:1.6}
+.integ-note{font-size:11px;color:var(--muted);line-height:1.6}
 .integ-note ul{padding-left:14px;margin-top:5px}
 .integ-note li{margin-bottom:3px}
 .lnk{color:var(--accent);text-decoration:none}
-.about-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:15px;display:flex;flex-direction:column;gap:7px;font-size:12px;font-family:var(--mono);color:var(--muted)}
+.about-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:15px;display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--muted)}
 .disclaim{color:var(--warn);font-size:10px;margin-top:3px;line-height:1.5}
-.btn-ghost-danger{background:none;border:1px dashed var(--danger);color:var(--danger);border-radius:9px;font-family:var(--mono);font-size:12px;padding:9px 16px;cursor:pointer;transition:.15s;width:100%;text-align:center}
+.btn-ghost-danger{background:none;border:1px dashed var(--danger);color:var(--danger);border-radius:9px;font-size:12px;padding:9px 16px;cursor:pointer;transition:.15s;width:100%;text-align:center}
 .btn-ghost-danger:hover{background:var(--danger-d)}
 .btn-ghost-danger:disabled{opacity:.35;cursor:not-allowed}
 .btn-danger{background:var(--danger);color:#fff;border:none;border-radius:9px;font-family:var(--sans);font-weight:700;font-size:13px;padding:10px 14px;cursor:pointer;transition:.15s}
 .btn-danger:hover{opacity:.85}
 .clear-confirm{display:flex;flex-direction:column;gap:10px}
-.clear-warn{font-size:12px;font-family:var(--mono);color:var(--danger);background:var(--danger-d);border:1px solid var(--danger);border-radius:8px;padding:10px 12px;line-height:1.5}
+.clear-warn{font-size:12px;color:var(--danger);background:var(--danger-d);border:1px solid var(--danger);border-radius:8px;padding:10px 12px;line-height:1.5}
 
 /* EMPTY */
 .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:50vh;gap:11px;text-align:center;padding:40px 20px}
 .empty-ico{font-size:46px;opacity:.35}
 .empty h2{font-size:19px;font-weight:700}
-.empty p{font-size:12px;font-family:var(--mono);color:var(--muted)}
+.empty p{font-size:12px;color:var(--muted)}
 
 /* GAP UTILS */
 .gap-4{display:flex;flex-direction:column;gap:14px}
@@ -461,28 +445,28 @@ textarea.field{resize:none;line-height:1.5}
 /* ── GLUCOSE STRIP (log page) ── */
 .log-gluco-strip{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px;margin-bottom:4px}
 .lgs-left{flex:1;min-width:0}
-.lgs-label{font-size:10px;font-family:var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:6px}
+.lgs-label{font-size:10px;color:var(--dim);margin-bottom:6px}
 .lgs-input-row{display:flex;align-items:center;gap:8px}
-.lgs-inp{background:none;border:none;border-bottom:1.5px solid var(--border-b);color:var(--accent);font-family:var(--mono);font-size:20px;font-weight:500;width:90px;outline:none;padding:2px 0;-moz-appearance:textfield}
+.lgs-inp{background:none;border:none;border-bottom:1.5px solid var(--border-b);color:var(--accent);font-size:20px;font-weight:500;width:90px;outline:none;padding:2px 0;-moz-appearance:textfield}
 .lgs-inp::-webkit-outer-spin-button,.lgs-inp::-webkit-inner-spin-button{-webkit-appearance:none}
 .lgs-inp:focus{border-bottom-color:var(--accent)}
 .lgs-val{font-size:20px;font-weight:700;font-family:var(--mono)}
 .lgs-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}
 .lgs-corr{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
-.lgs-corr-val{font-size:14px;font-weight:700;font-family:var(--mono);color:var(--warn)}
-.lgs-corr-lbl{font-size:9px;font-family:var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:1px}
-.lgs-alert{font-size:10px;font-family:var(--mono);color:var(--danger);background:var(--danger-d);border:1px solid var(--danger);border-radius:6px;padding:3px 8px;text-align:center}
+.lgs-corr-val{font-size:14px;font-weight:700;color:var(--warn)}
+.lgs-corr-lbl{font-size:9px;color:var(--dim);}
+.lgs-alert{font-size:10px;color:var(--danger);background:var(--danger-d);border:1px solid var(--danger);border-radius:6px;padding:3px 8px;text-align:center}
 
 /* ── FAVOURITES STRIP ── */
 .fav-strip{margin-bottom:4px}
-.fav-strip-label{font-size:10px;font-family:var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:7px}
+.fav-strip-label{font-size:10px;color:var(--dim);margin-bottom:7px}
 .fav-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .fav-scroll::-webkit-scrollbar{display:none}
 .fav-chip{background:var(--surface);border:1px solid var(--border-b);border-radius:100px;padding:7px 14px;display:flex;align-items:center;gap:8px;white-space:nowrap;cursor:pointer;transition:.15s;flex-shrink:0}
 .fav-chip:active{background:var(--accent-d);border-color:var(--accent)}
 .fav-chip-name{font-size:12px;font-weight:600;color:var(--text)}
-.fav-chip-carbs{font-size:11px;font-family:var(--mono);color:var(--accent)}
-.fav-save-btn{width:100%;background:none;border:1.5px dashed var(--accent);border-radius:var(--r);color:var(--accent);font-family:var(--mono);font-size:12px;padding:11px;cursor:pointer;transition:.15s}
+.fav-chip-carbs{font-size:11px;color:var(--accent)}
+.fav-save-btn{width:100%;background:none;border:1.5px dashed var(--accent);border-radius:var(--r);color:var(--accent);font-size:12px;padding:11px;cursor:pointer;transition:.15s}
 .fav-save-btn:active{background:var(--accent-d)}
 
 /* ── DOSE BREAKDOWN TABLE ── */
@@ -490,84 +474,84 @@ textarea.field{resize:none;line-height:1.5}
 .db-row{display:grid;grid-template-columns:auto 52px 1fr;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border)}
 .db-row:last-child{border-bottom:none}
 .db-row-note{grid-template-columns:1fr;padding:8px 14px}
-.db-lbl{font-size:12px;font-family:var(--mono);color:var(--muted)}
-.db-val{font-size:14px;font-weight:700;font-family:var(--mono);color:var(--text);text-align:right}
-.db-note{font-size:10px;font-family:var(--mono);color:var(--dim)}
-.db-total{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;background:var(--surface2);font-weight:700;font-size:14px;font-family:var(--mono);color:var(--accent)}
+.db-lbl{font-size:12px;color:var(--muted)}
+.db-val{font-size:14px;font-weight:700;color:var(--text);text-align:right}
+.db-note{font-size:10px;color:var(--dim)}
+.db-total{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;background:var(--surface2);font-weight:700;font-size:14px;color:var(--accent)}
 
 /* ── HISTORY GRID VIEW ── */
-.view-toggle{background:var(--surface);border:1px solid var(--border);color:var(--muted);border-radius:8px;font-family:var(--mono);font-size:11px;padding:6px 12px;cursor:pointer;transition:.15s;white-space:nowrap}
+.view-toggle{background:var(--surface);border:1px solid var(--border);color:var(--muted);border-radius:8px;font-size:11px;padding:6px 12px;cursor:pointer;transition:.15s;white-space:nowrap}
 .view-toggle:active{border-color:var(--accent);color:var(--accent)}
 .photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
 .pg-cell{position:relative;aspect-ratio:1;overflow:hidden;border-radius:6px;cursor:pointer;background:var(--surface2)}
 .pg-cell img{width:100%;height:100%;object-fit:cover;display:block;transition:.2s}
 .pg-cell:active img{opacity:.7}
 .pg-overlay{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.75));padding:6px 5px 5px;display:flex;justify-content:space-between;align-items:flex-end}
-.pg-carbs{font-size:11px;font-weight:700;font-family:var(--mono);color:#fff}
-.pg-dose{font-size:10px;font-family:var(--mono);color:rgba(255,255,255,.75)}
+.pg-carbs{font-size:11px;font-weight:700;color:#fff}
+.pg-dose{font-size:10px;color:rgba(255,255,255,.75)}
 
 /* ── AI NARRATIVE ── */
-.narrative-btn{background:var(--surface);border:1px solid var(--border-b);color:var(--muted);border-radius:8px;font-family:var(--mono);font-size:11px;padding:7px 12px;cursor:pointer;transition:.15s;white-space:nowrap}
+.narrative-btn{background:var(--surface);border:1px solid var(--border-b);color:var(--muted);border-radius:8px;font-size:11px;padding:7px 12px;cursor:pointer;transition:.15s;white-space:nowrap}
 .narrative-btn:active{border-color:var(--accent);color:var(--accent)}
 .narrative-card{margin:14px 18px 0;background:linear-gradient(135deg,rgba(61,220,110,.06),rgba(95,168,245,.06));border:1px solid var(--border-b);border-radius:var(--r);padding:16px;animation:fadein .3s ease}
-.narrative-hdr{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:11px;font-family:var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:1.5px}
+.narrative-hdr{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:11px;color:var(--accent);}
 .narrative-close{margin-left:auto;background:none;border:none;color:var(--dim);font-size:16px;cursor:pointer;padding:0 2px}
 .narrative-body{font-size:13px;color:var(--text);line-height:1.65;white-space:pre-wrap}
-.narrative-ts{font-size:10px;font-family:var(--mono);color:var(--dim);margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.narrative-ts{font-size:10px;color:var(--dim);margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
 
 
 /* REFINE PANEL */
 .refine-panel{width:100%}
-.refine-trigger{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:none;border:1px dashed var(--border-b);border-radius:var(--r);color:var(--muted);font-family:var(--mono);font-size:12px;padding:12px;transition:.2s;letter-spacing:.3px}
+.refine-trigger{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:none;border:1px dashed var(--border-b);border-radius:var(--r);color:var(--muted);font-size:12px;padding:12px;transition:.2s;letter-spacing:.3px}
 .refine-trigger:hover{border-color:var(--accent);color:var(--accent)}
 .refine-open{background:var(--surface);border:1.5px solid var(--border-b);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;animation:fadein .2s ease}
 .refine-header{display:flex;gap:10px;align-items:flex-start}
 .refine-ico{font-size:20px;flex-shrink:0;margin-top:1px}
 .refine-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:2px}
-.refine-sub{font-size:11px;font-family:var(--mono);color:var(--muted);line-height:1.5}
+.refine-sub{font-size:11px;color:var(--muted);line-height:1.5}
 
 /* ── LOG GLUCOSE STRIP ── */
 .log-gluco-strip{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;margin-bottom:4px}
 .lgs-left{display:flex;flex-direction:column;gap:6px;flex:1}
-.lgs-label{font-size:10px;font-family:var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:1.2px}
+.lgs-label{font-size:10px;color:var(--dim);}
 .lgs-input-row{display:flex;align-items:center;gap:8px}
-.lgs-inp{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:18px;font-weight:500;padding:7px 12px;width:100px;text-align:center;-moz-appearance:textfield;outline:none}
+.lgs-inp{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:18px;font-weight:500;padding:7px 12px;width:100px;text-align:center;-moz-appearance:textfield;outline:none}
 .lgs-inp:focus{border-color:var(--accent)}
 .lgs-inp::-webkit-outer-spin-button,.lgs-inp::-webkit-inner-spin-button{-webkit-appearance:none}
 .lgs-val{font-size:18px;font-weight:700;font-family:var(--mono)}
 .lgs-right{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0}
 .lgs-corr{display:flex;flex-direction:column;align-items:center;background:var(--warn-d);border:1px solid var(--warn);border-radius:8px;padding:6px 10px}
-.lgs-corr-val{font-size:14px;font-weight:700;color:var(--warn);font-family:var(--mono);line-height:1}
-.lgs-corr-lbl{font-size:9px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-top:2px}
-.lgs-alert{background:var(--danger-d);border:1px solid var(--danger);border-radius:8px;color:var(--danger);font-family:var(--mono);font-size:10px;padding:5px 8px;text-align:center}
+.lgs-corr-val{font-size:14px;font-weight:700;color:var(--warn);line-height:1}
+.lgs-corr-lbl{font-size:9px;color:var(--muted);margin-top:2px}
+.lgs-alert{background:var(--danger-d);border:1px solid var(--danger);border-radius:8px;color:var(--danger);font-size:10px;padding:5px 8px;text-align:center}
 
 /* ── FAVOURITES STRIP ── */
 .fav-strip{margin-bottom:4px}
-.fav-strip-label{font-size:10px;font-family:var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:7px}
+.fav-strip-label{font-size:10px;color:var(--dim);margin-bottom:7px}
 .fav-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .fav-scroll::-webkit-scrollbar{display:none}
 .fav-chip{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:9px 13px;cursor:pointer;transition:.15s;gap:2px}
 .fav-chip:active{border-color:var(--accent);background:var(--accent-d)}
 .fav-chip-name{font-size:12px;font-weight:600;color:var(--text);max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fav-chip-carbs{font-size:10px;font-family:var(--mono);color:var(--accent)}
+.fav-chip-carbs{font-size:10px;color:var(--accent)}
 
 /* ── DOSE BREAKDOWN ── */
 .dose-breakdown{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:0}
 .db-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)}
 .db-row:last-of-type{border-bottom:none}
 .db-row-note{grid-template-columns:1fr;border-bottom:none;padding:4px 0 0}
-.db-lbl{font-size:12px;font-family:var(--mono);color:var(--muted);white-space:nowrap}
-.db-val{font-size:14px;font-weight:700;font-family:var(--mono);color:var(--text);text-align:right;white-space:nowrap}
-.db-note{font-size:10px;font-family:var(--mono);color:var(--dim);text-align:right}
+.db-lbl{font-size:12px;color:var(--muted);white-space:nowrap}
+.db-val{font-size:14px;font-weight:700;color:var(--text);text-align:right;white-space:nowrap}
+.db-note{font-size:10px;color:var(--dim);text-align:right}
 .db-total{display:flex;justify-content:space-between;align-items:center;padding-top:10px;margin-top:4px;border-top:1.5px solid var(--border-b);font-weight:700;font-size:15px}
 .db-total span:last-child{color:var(--accent);font-size:18px}
 
 /* ── SAVE AS FAVOURITE ── */
-.fav-save-btn{width:100%;background:none;border:1px dashed var(--border-b);border-radius:var(--r);color:var(--muted);font-family:var(--mono);font-size:12px;padding:11px;cursor:pointer;transition:.15s;text-align:center}
+.fav-save-btn{width:100%;background:none;border:1px dashed var(--border-b);border-radius:var(--r);color:var(--muted);font-size:12px;padding:11px;cursor:pointer;transition:.15s;text-align:center}
 .fav-save-btn:active{border-color:var(--accent);color:var(--accent);background:var(--accent-d)}
 
 /* ── HISTORY VIEW TOGGLE ── */
-.view-toggle{background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--muted);font-family:var(--mono);font-size:11px;padding:6px 12px;cursor:pointer;transition:.15s}
+.view-toggle{background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:11px;padding:6px 12px;cursor:pointer;transition:.15s}
 .view-toggle:active{border-color:var(--accent);color:var(--accent)}
 
 /* ── PHOTO GRID ── */
@@ -580,7 +564,7 @@ textarea.field{resize:none;line-height:1.5}
 .pg-dose{font-size:10px;color:rgba(255,255,255,.7);font-family:var(--mono)}
 
 /* ── NARRATIVE / INSIGHTS ── */
-.narrative-btn{display:flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--border-b);border-radius:10px;color:var(--muted);font-family:var(--mono);font-size:12px;padding:10px 15px;cursor:pointer;transition:.15s;margin-bottom:12px}
+.narrative-btn{display:flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--border-b);border-radius:10px;color:var(--muted);font-size:12px;padding:10px 15px;cursor:pointer;transition:.15s;margin-bottom:12px}
 .narrative-btn:hover{border-color:var(--accent);color:var(--accent)}
 .narrative-btn:disabled{opacity:.5;cursor:not-allowed}
 .narrative-card{background:var(--surface);border:1px solid var(--border-b);border-radius:var(--r);padding:16px;margin-bottom:12px;animation:fadein .3s ease}
@@ -588,51 +572,51 @@ textarea.field{resize:none;line-height:1.5}
 .narrative-title{font-size:13px;font-weight:700;color:var(--accent)}
 .narrative-close{background:none;border:none;color:var(--dim);font-size:16px;cursor:pointer;padding:2px}
 .narrative-body{font-size:13px;line-height:1.7;color:var(--muted);font-family:var(--mono)}
-.narrative-ts{font-size:10px;color:var(--dim);font-family:var(--mono);margin-top:10px;border-top:1px solid var(--border);padding-top:8px}
+.narrative-ts{font-size:10px;color:var(--dim);margin-top:10px;border-top:1px solid var(--border);padding-top:8px}
 
 /* ── TIME-OF-DAY ICR + PROBLEM FOODS ── */
 .tod-card,.pf-card{margin:14px 18px 0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px}
-.tod-hdr{font-size:11px;font-family:var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:10px}
+.tod-hdr{font-size:11px;color:var(--dim);margin-bottom:10px}
 .tod-row{display:grid;grid-template-columns:74px 56px 1fr;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)}
 .tod-row:last-of-type{border-bottom:none}
 .tod-name{font-size:12px;font-weight:600}
-.tod-icr{font-size:13px;font-family:var(--mono);font-weight:700}
-.tod-note{font-size:10px;font-family:var(--mono);color:var(--muted);text-align:right}
-.tod-foot{font-size:10px;font-family:var(--mono);color:var(--dim);margin-top:9px;padding-top:9px;border-top:1px solid var(--border);line-height:1.5}
+.tod-icr{font-size:13px;font-weight:700}
+.tod-note{font-size:10px;color:var(--muted);text-align:right}
+.tod-foot{font-size:10px;color:var(--dim);margin-top:9px;padding-top:9px;border-top:1px solid var(--border);line-height:1.5}
 .pf-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)}
 .pf-row:last-of-type{border-bottom:none}
 .pf-name{font-size:12px;font-weight:600;text-transform:capitalize}
-.pf-stat{font-size:11px;font-family:var(--mono);color:var(--warn);white-space:nowrap}
+.pf-stat{font-size:11px;color:var(--warn);white-space:nowrap}
 .pf-of{color:var(--dim)}
 
 /* ── LAST TIME YOU ATE THIS ── */
 .prev-meal{background:var(--surface);border:1px dashed var(--border-b);border-radius:var(--r);padding:11px 14px}
-.prev-meal-hdr{font-size:11px;font-family:var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.prev-meal-hdr{font-size:11px;color:var(--dim);margin-bottom:6px}
 .prev-when{color:var(--muted);text-transform:none;letter-spacing:0}
-.prev-meal-row{display:flex;gap:7px;flex-wrap:wrap;font-size:13px;font-family:var(--mono);color:var(--text);font-weight:500}
+.prev-meal-row{display:flex;gap:7px;flex-wrap:wrap;font-size:13px;color:var(--text);font-weight:500}
 
 /* ── HISTORY SEARCH ── */
 .hist-search-wrap{position:relative;margin-bottom:12px}
-.hist-search{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:var(--mono);font-size:13px;padding:11px 14px;outline:none;-webkit-appearance:none}
+.hist-search{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:13px;padding:11px 14px;outline:none;-webkit-appearance:none}
 .hist-search:focus{border-color:var(--accent)}
 .hist-search::placeholder{color:var(--dim)}
-.hist-search-n{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:10px;font-family:var(--mono);color:var(--accent)}
-.hist-none{text-align:center;padding:30px 20px;color:var(--muted);font-family:var(--mono);font-size:12px}
+.hist-search-n{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--accent)}
+.hist-none{text-align:center;padding:30px 20px;color:var(--muted);font-size:12px}
 
 /* ── PORTION CHIPS ── */
 .portion-row{display:flex;align-items:center;gap:7px;margin-top:8px}
-.portion-lbl{font-size:11px;font-family:var(--mono);color:var(--dim)}
-.portion-chip{background:var(--surface);border:1.5px solid var(--border-b);color:var(--muted);border-radius:100px;font-family:var(--mono);font-size:12px;padding:6px 14px;cursor:pointer;min-height:34px}
+.portion-lbl{font-size:11px;color:var(--dim)}
+.portion-chip{background:var(--surface);border:1.5px solid var(--border-b);color:var(--muted);border-radius:100px;font-size:12px;padding:6px 14px;cursor:pointer;min-height:34px}
 .portion-chip.on{background:var(--accent-d);border-color:var(--accent);color:var(--accent);font-weight:600}
 
 /* ── MEAL EDIT/DELETE ── */
 .h-actions{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
-.h-act-btn{flex:1;background:var(--surface2);border:1px solid var(--border-b);color:var(--muted);border-radius:8px;font-family:var(--mono);font-size:11px;padding:9px;cursor:pointer;min-height:38px}
+.h-act-btn{flex:1;background:var(--surface2);border:1px solid var(--border-b);color:var(--muted);border-radius:8px;font-size:11px;padding:9px;cursor:pointer;min-height:38px}
 .h-act-del{color:var(--danger);border-color:var(--danger-d)}
 .h-edit-form{display:flex;flex-direction:column;gap:10px;margin-top:10px;padding-top:12px;border-top:1px solid var(--border)}
-.h-edit-fld label{display:block;font-size:10px;font-family:var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:5px}
+.h-edit-fld label{display:block;font-size:10px;color:var(--dim);margin-bottom:5px}
 .h-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.h-edit-note{font-size:10px;font-family:var(--mono);color:var(--dim);line-height:1.5}
+.h-edit-note{font-size:10px;color:var(--dim);line-height:1.5}
 .h-edit-btns{display:flex;gap:8px}
 
 /* ── REMINDER BANNERS ── */
@@ -643,22 +627,22 @@ textarea.field{resize:none;line-height:1.5}
 .rem-ico{font-size:18px;flex-shrink:0}
 .rem-txt{min-width:0}
 .rem-title{font-size:13px;font-weight:700;color:var(--text)}
-.rem-title #splitTimerVal{font-family:var(--mono);color:var(--split)}
+.rem-title #splitTimerVal{color:var(--split)}
 .rem-due .rem-title #splitTimerVal{color:var(--warn)}
-.rem-sub{font-size:11px;font-family:var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rem-sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rem-btns{display:flex;align-items:center;gap:6px;flex-shrink:0}
-.rem-act{background:var(--accent-d);border:1px solid var(--accent);color:var(--accent);border-radius:8px;font-family:var(--mono);font-size:12px;padding:8px 12px;cursor:pointer;white-space:nowrap;min-height:38px}
+.rem-act{background:var(--accent-d);border:1px solid var(--accent);color:var(--accent);border-radius:8px;font-size:12px;padding:8px 12px;cursor:pointer;white-space:nowrap;min-height:38px}
 .rem-dismiss{background:none;border:none;color:var(--dim);font-size:14px;padding:8px;cursor:pointer}
-.split-timer{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;font-family:var(--mono);color:var(--muted)}
+.split-timer{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
 .split-timer #splitTimerVal{color:var(--split);font-weight:700}
 
 /* ── HYPO / LOW BANNERS ── */
 .hypo-banner{background:var(--danger-d);border:1.5px solid var(--danger);border-radius:var(--r);padding:14px 16px}
 .hypo-banner-title{font-size:14px;font-weight:700;color:var(--danger);margin-bottom:6px}
-.hypo-banner-body{font-size:12px;font-family:var(--mono);color:var(--text);line-height:1.6}
+.hypo-banner-body{font-size:12px;color:var(--text);line-height:1.6}
 .low-banner{background:var(--warn-d);border:1.5px solid var(--warn);border-radius:var(--r);padding:12px 15px}
 .low-banner-title{font-size:13px;font-weight:700;color:var(--warn);margin-bottom:5px}
-.low-banner-body{font-size:12px;font-family:var(--mono);color:var(--text);line-height:1.55}
+.low-banner-body{font-size:12px;color:var(--text);line-height:1.55}
 
 /* ── LEGIBILITY & TAP TARGETS (overrides — keep last) ── */
 /* Raise the smallest mono labels to a readable 11px floor. */
@@ -697,28 +681,28 @@ textarea.field{resize:none;line-height:1.5}
 
 /* ── LAST MEAL (log screen reference) ── */
 .last-meal{margin-top:20px;border-top:1px solid var(--border);padding-top:14px}
-.last-meal-hd{font-size:11px;font-family:var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:9px}
+.last-meal-hd{font-size:11px;color:var(--dim);margin-bottom:9px}
 .last-meal-card{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;cursor:pointer;transition:.15s border-color}
 .last-meal-card:active{border-color:var(--accent)}
 .last-meal-thumb{width:44px;height:44px;border-radius:9px;object-fit:cover;flex-shrink:0}
 .last-meal-info{flex:1;min-width:0}
 .last-meal-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.last-meal-time{font-size:11px;font-family:var(--mono);color:var(--dim);margin-top:2px}
+.last-meal-time{font-size:11px;color:var(--dim);margin-top:2px}
 .last-meal-r{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0}
-.last-meal-carbs{font-size:13px;font-weight:700;font-family:var(--mono);color:var(--accent)}
-.last-meal-dose{font-size:11px;font-family:var(--mono);color:var(--muted)}
+.last-meal-carbs{font-size:13px;font-weight:700;color:var(--accent)}
+.last-meal-dose{font-size:11px;color:var(--muted)}
 .last-meal-dose.sp{color:var(--split)}
 /* ── DOSE RESULT ADDITIONS ── */
 /* Low glucose: the dose is shown but visibly on hold below the treat-first banner. */
 .dose-held{opacity:.45;filter:grayscale(.6)}
-.dose-held-lbl{font-family:var(--mono);font-size:11px;color:var(--danger);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.dose-held-lbl{font-size:11px;color:var(--danger);margin-bottom:6px}
 .taken-card{background:var(--surface);border:1.5px solid var(--accent);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:9px}
 .taken-card.done{flex-direction:row;align-items:center;justify-content:space-between;border-color:var(--border);font-size:14px;color:var(--accent)}
 .taken-lbl{font-size:13px;font-weight:600;color:var(--text)}
 .taken-row{display:flex;gap:8px;align-items:stretch}
 .taken-row .num-field{flex:1}
 .taken-row .btn-sm{min-height:48px;padding:0 16px}
-.taken-hint{font-size:11px;font-family:var(--mono);color:var(--dim)}
+.taken-hint{font-size:11px;color:var(--dim)}
 
 /* ── PHONE FIXES ── */
 /* iOS Safari zooms the page when an input under 16px gets focus. */
@@ -742,6 +726,224 @@ html[data-theme="light"] .nm-pro .nut-val,html[data-theme="light"] .nm-pro .stat
 html[data-theme="light"] .nm-fat .nut-val,html[data-theme="light"] .nm-fat .stat-v{color:#9a7400}
 html[data-theme="light"] .nm-fib .nut-val,html[data-theme="light"] .nm-fib .stat-v{color:#0f8a7a}
 html[data-theme="light"] .nm-sug .nut-val,html[data-theme="light"] .nm-sug .stat-v{color:#c0357f}
+/* ═══ CarbLens v3 ═══════════════════════════════════════════════
+   VOICE   calm, exact, kind; a tool used at the table, often one-handed
+   IDEA    the food label: heavy rules, hairlines, big honest numbers
+   PICTURE the dose label on the result screen is the hero of the app
+   COLOUR  paper and ink; carbs are orange, insulin is blue, glucose
+           states (low / in range / high) only where they mean something
+   TYPE    Archivo throughout; wide black numerals for doses and carbs
+   ═══════════════════════════════════════════════════════════════ */
+:root,html[data-theme="dark"]{
+  --bg:#0f1114;--surface:#171a1f;--surface2:#1e2228;--border:#2a2f37;--border-b:#3b414b;
+  --text:#f2f0eb;--muted:#b2afa8;--dim:#94918a;--ink:#f2f0eb;--ink-on:#0f1114;
+  --accent:#4cc07a;--accent-d:#13281c;--accent-g:rgba(76,192,122,.14);
+  --warn:#f2b13b;--warn-d:#2c2312;--danger:#ff6b6b;--danger-d:#311616;
+  --split:#86a8ff;--split-d:#18213a;--carb:#ff9152;--carb-d:#33200f;
+  --r:16px;--sans:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:var(--sans);
+  --inset:rgba(0,0,0,.25);--line:rgba(255,255,255,.08);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+  --ease:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1);
+}
+html[data-theme="light"]{
+  --bg:#f4f2ec;--surface:#ffffff;--surface2:#ebe8e0;--border:#dedacf;--border-b:#c9c4b6;
+  --text:#15171a;--muted:#55534e;--dim:#6b6962;--ink:#15171a;--ink-on:#ffffff;
+  --accent:#1d7f47;--accent-d:#e3f2e8;--accent-g:rgba(29,127,71,.10);
+  --warn:#9a5f00;--warn-d:#fbf0d9;--danger:#c42b2b;--danger-d:#fbe7e5;
+  --split:#2a57c2;--split-d:#e7edfb;--carb:#c4470d;--carb-d:#fbeadf;
+  --inset:rgba(0,0,0,.04);--line:rgba(0,0,0,.08);
+  --shadow:0 1px 2px rgba(21,23,26,.06),0 8px 24px rgba(21,23,26,.06);
+}
+body{font-family:var(--sans);font-size:16px;line-height:1.45;font-variant-numeric:tabular-nums;background:var(--bg)}
+::selection{background:var(--split);color:#fff}
+input,textarea{caret-color:var(--split)}
+:focus-visible{outline:2px solid var(--split);outline-offset:2px}
+html[data-theme="light"] .hdr,.hdr{background:color-mix(in srgb,var(--bg) 88%,transparent)}
+
+/* kill the old monospace + tracked-capitals costume everywhere */
+.tagline,.ni-lb,.or-div,.badge,.dose-hdr,.split-lb,.split-tot,.nut-u,.nut-lb,.set-ttl,.sec-ttl,.stat-l,.stat-sub,
+.fav-strip-label,.last-meal-hd,.lgs-label,.notes-ttl,.prev-meal-hdr,.taken-lbl,.dose-warn-hdr,.db-lbl,.db-note,
+.gr-lbl,.h-gluco-lbl,.day-lbl,.iv-lbl,.sum-l,.sl,.portion-lbl,.split-timer,.h-time,.last-meal-time,.pg-sub,.taken-hint,
+.integ-note,.narrative-ts,.disclaimer,.disclaim{font-family:var(--sans)!important;text-transform:none!important;letter-spacing:0!important}
+.set-ttl,.sec-ttl,.fav-strip-label,.last-meal-hd,.day-lbl{font-size:13px!important;font-weight:600;color:var(--muted)!important}
+.pg{padding:16px 16px 24px;display:flex;flex-direction:column;gap:14px}
+.pg-title{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.1;font-stretch:108%}
+.pg-sub{font-size:15px;color:var(--muted)}
+
+/* header + nav */
+.hdr{padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}
+.brand-mark{width:30px;height:30px;filter:none}
+.brand-mark svg{width:30px;height:30px}
+.logo{font-size:19px;font-weight:800;letter-spacing:-.01em;font-stretch:110%;color:var(--text)}
+.logo-thin{font-weight:500;color:var(--text)}
+.tagline,.theme-toggle,.icr-pill{display:none!important}
+.sync-btn{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:14px;font-weight:600}
+.sync-btn #syncIco{width:8px;height:8px;border-radius:50%;background:var(--dim);font-size:0;overflow:hidden;flex:none}
+.sync-btn.ok #syncIco{background:var(--accent)}.sync-btn.err #syncIco{background:var(--danger)}
+.sync-btn.ok,.sync-btn.err{color:var(--muted)}
+.sync-lbl-txt{display:inline!important}
+.nav{background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+.ni{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:54px;color:var(--dim);transition:color .2s ease}
+.ni-ic{display:flex;align-items:center;justify-content:center;width:56px;height:30px;border-radius:999px;transition:background-color .2s var(--ease)}
+.ni-ic svg{width:22px;height:22px}
+.ni-lb{font-size:12px!important;font-weight:600}
+.logo,.logo-thin{background:none!important;-webkit-text-fill-color:currentColor!important;color:var(--text)!important}
+.logo-thin{font-weight:500!important}
+.sync-btn,.sync-btn.ok,.sync-btn.err{border-color:var(--border)!important;background:var(--surface)!important}
+.lgs-corr{border:0!important;background:none!important;padding:0!important}
+.state{white-space:nowrap}
+body{overflow-x:clip!important}
+.nav{z-index:50}
+.glu{grid-template-columns:minmax(0,1fr) auto}
+.main{overflow:visible!important}
+.ni.on{color:var(--text)}.ni.on .ni-ic{background:var(--surface2)}
+
+/* shared controls */
+.btn-main{min-height:54px;border-radius:14px;background:var(--ink);color:var(--ink-on);font-size:17px;font-weight:700;font-family:var(--sans);border:0;box-shadow:none;transition:transform .16s var(--ease),opacity .2s ease}
+.btn-main:disabled{opacity:1;background:var(--surface2);color:var(--dim)}
+.btn-sec,.btn-ghost,.btn-sm{min-height:44px;border-radius:12px;font-family:var(--sans);font-size:15px;font-weight:600;transition:transform .16s var(--ease)}
+.btn-sec,.btn-ghost{background:var(--surface);border:1px solid var(--border);color:var(--text)}
+.btn-sm{background:var(--ink);color:var(--ink-on);border:0;padding:0 16px}
+.btn-main:active,.btn-sec:active,.btn-ghost:active,.btn-sm:active,.chip:active,.tile:active,.step-btn:active,.fav-chip:active{transform:scale(.97)}
+.field,.num-field{font-size:16px!important;border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--text)}
+.field:focus,.num-field:focus{border-color:var(--split)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.lbl{font-size:13px;font-weight:600;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;font-weight:600;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--ink-on);border-color:var(--ink)}
+.state{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px}
+.state.low{background:var(--danger-d);color:var(--danger)}.state.in{background:var(--accent-d);color:var(--accent)}.state.high{background:var(--warn-d);color:var(--warn)}
+.carb{color:var(--carb)}.ins{color:var(--split)}
+.num{font-stretch:118%;font-weight:800;letter-spacing:-.02em}
+
+/* reminders */
+.rem-banner{border-radius:var(--r);border:1px solid var(--split);background:var(--split-d);padding:12px 14px;display:flex;align-items:center;gap:12px;justify-content:space-between}
+.rem-banner.rem-due{border-color:var(--warn);background:var(--warn-d)}
+.rem-banner.rem-nudge{border-color:var(--border);background:var(--surface)}
+.rem-title{font-weight:700;font-size:15px}.rem-sub{font-size:13px;color:var(--muted)}
+.rem-ico{display:none}
+.rem-act{min-height:44px;padding:0 14px;border-radius:12px;background:var(--ink);color:var(--ink-on);font-weight:700;font-size:14px;border:0}
+.rem-dismiss{min-width:44px;min-height:44px;color:var(--muted)}
+
+/* log: glucose */
+.glu{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px}
+.glu-in{display:flex;align-items:baseline;gap:8px}
+.glu-in input{width:3.1em;font:800 40px/1 var(--sans);font-stretch:118%;letter-spacing:-.02em;background:none;border:0;border-bottom:2px solid var(--border-b);color:var(--text);padding:2px 0;-moz-appearance:textfield}
+.glu-in input:focus{outline:none;border-color:var(--split)}
+.glu-in input::placeholder{color:var(--border-b)}
+.glu-in input::-webkit-outer-spin-button,.glu-in input::-webkit-inner-spin-button{-webkit-appearance:none}
+.glu-unit{font-size:15px;color:var(--muted);font-weight:600}
+.lgs-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right}
+.lgs-corr{display:flex;flex-direction:column;align-items:flex-end}
+.lgs-corr-val{font:800 20px/1 var(--sans);font-stretch:115%;color:var(--split)}
+.lgs-corr-lbl{font-size:12px;color:var(--muted)}
+.lgs-alert{font-size:13px;font-weight:700;color:var(--danger)}
+
+/* log: capture */
+.tiles{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+.tile{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;min-height:112px;padding:14px;border-radius:var(--r);border:1px solid var(--border);background:var(--surface);color:var(--text);overflow:hidden;transition:transform .16s var(--ease)}
+.tile svg{width:28px;height:28px;position:absolute;top:14px;left:14px}
+.tile b{font-size:17px}.tile span{font-size:13px;color:var(--muted)}
+.tile.primary{background:var(--ink);color:var(--ink-on);border-color:var(--ink)}
+.tile.primary span{color:color-mix(in srgb,var(--ink-on) 70%,transparent)}
+.tile input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.stt-wrap{position:relative}
+.stt-wrap .field{min-height:96px;padding-right:60px;line-height:1.45;resize:vertical}
+.stt-btn{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:12px;background:var(--surface2);color:var(--text);display:flex;align-items:center;justify-content:center}
+.stt-btn svg{width:20px;height:20px}
+.stt-btn.listening{background:var(--danger);color:#fff}
+.again{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -16px;padding:2px 16px 4px;scrollbar-width:none}
+.again::-webkit-scrollbar{display:none}
+.again .fav-chip{scroll-snap-align:start;flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:200px;min-height:56px;padding:9px 13px;border-radius:14px;border:1px solid var(--border);background:var(--surface);text-align:left;transition:transform .16s var(--ease)}
+.fav-chip-name{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+.fav-chip-carbs{font-size:13px;font-weight:700;color:var(--carb);font-family:var(--sans)}
+.photo-prev{position:relative;border-radius:var(--r);overflow:hidden;aspect-ratio:4/3;background:var(--surface2)}
+.photo-prev img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-prev button{position:absolute;top:10px;right:10px;min-height:40px;padding:0 14px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-weight:600;font-size:14px;backdrop-filter:blur(8px)}
+.cta{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:5;padding-top:8px;background:linear-gradient(to bottom,transparent,var(--bg) 30%)}
+.cta .btn-main{width:100%}
+.today-row{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.today-row:first-of-type{border-top:0}
+.today-row img,.today-row .ph{width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--surface2)}
+.today-row .nm{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.today-row .tm{font-size:13px;color:var(--muted)}
+.today-row .vals{text-align:right;font-size:14px;font-weight:700;line-height:1.3}
+.totals{display:flex;gap:18px;align-items:baseline;margin-top:4px}
+.totals div{display:flex;flex-direction:column}.totals .num{font-size:26px;line-height:1}
+.err-box{border-radius:12px;background:var(--danger-d);color:var(--danger);padding:12px 14px;font-size:14px;font-family:var(--sans)}
+
+/* result */
+.res-photo{border-radius:var(--r);overflow:hidden;aspect-ratio:16/10;background:var(--surface2)}
+.res-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.res-name{font-size:22px;font-weight:800;line-height:1.2;letter-spacing:-.01em;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.meta .state{font-weight:600}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--surface2)}
+.seg button{min-height:44px;border-radius:11px;font-size:15px;font-weight:600;color:var(--muted);transition:background-color .2s var(--ease),color .2s ease}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+/* the dose label: the app's signature */
+.label{background:var(--surface);border:2px solid var(--ink);border-radius:6px;padding:12px 14px 10px;color:var(--text)}
+.label h3{font:900 30px/1 var(--sans);font-stretch:118%;letter-spacing:-.02em;margin:0}
+.label .sub{font-size:13px;color:var(--muted);margin-top:4px}
+.label .rule-x{height:10px;background:var(--ink);margin:8px -2px}
+.label .rule-m{height:4px;background:var(--ink);margin:6px -2px}
+.label .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-top:1px solid var(--border-b);font-size:15px}
+.label .row:first-of-type{border-top:0}
+.label .row .k{font-weight:700}.label .row .k small{font-weight:400;color:var(--muted);font-size:13px;margin-left:4px}
+.label .row .v{font-weight:800;white-space:nowrap}
+.label .big{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:2px 0}
+.label .big .n{font:900 76px/0.95 var(--sans);font-stretch:122%;letter-spacing:-.03em;color:var(--split)}
+.label .big .n small{font-size:28px;font-weight:800;margin-left:2px}
+.label .big .w{font-size:15px;font-weight:700;text-align:right;color:var(--text)}
+.label .big .w span{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.label .parts{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:2px}
+.label .parts>div{padding:6px 0}
+.label .parts>div+div{border-left:1px solid var(--border-b);padding-left:12px}
+.label .parts .n{font:900 46px/1 var(--sans);font-stretch:120%;color:var(--split)}
+.label .parts .n small{font-size:20px}
+.label .parts .t{font-size:14px;font-weight:700}.label .parts .t span{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.label .foot{font-size:13px;color:var(--muted);padding-top:6px;line-height:1.4}
+.label.held{border-style:dashed;opacity:.55}
+.hypo{border-radius:var(--r);background:var(--danger);color:#fff;padding:16px}
+.hypo b{display:block;font-size:20px;font-weight:800;margin-bottom:4px}
+.hypo p{font-size:15px;line-height:1.45}
+.warn{border-radius:var(--r);border:1px solid var(--warn);background:var(--warn-d);padding:12px 14px;font-size:14px}
+.warn b{color:var(--warn)}.warn ul{margin:6px 0 0 18px}.warn li+li{margin-top:4px}
+.took{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+.step-btn{width:56px;height:56px;border-radius:14px;border:1px solid var(--border);background:var(--surface);font:700 26px/1 var(--sans);color:var(--text);transition:transform .16s var(--ease)}
+.took input{width:100%;text-align:center;font:900 40px/1 var(--sans);font-stretch:118%;background:none;border:0;color:var(--split);-moz-appearance:textfield}
+.took input::-webkit-outer-spin-button,.took input::-webkit-inner-spin-button{-webkit-appearance:none}
+.took input:focus{outline:none}
+.done-line{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px}
+.done-line b{color:var(--split)}
+.macros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--border);border-radius:var(--r);background:var(--surface)}
+.macros div{padding:12px 8px;text-align:center}.macros div+div{border-left:1px solid var(--line)}
+.macros b{display:block;font-size:20px;font-weight:800;font-stretch:112%}.macros span{font-size:12px;color:var(--muted)}
+details.notes{border:1px solid var(--border);border-radius:var(--r);background:var(--surface);padding:0 14px}
+details.notes summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer;list-style:none}
+details.notes summary::-webkit-details-marker{display:none}
+details.notes summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s var(--ease)}
+details.notes[open] summary::after{transform:rotate(-135deg)}
+details.notes ul{margin:0 0 14px 18px;font-size:14px;color:var(--muted)}details.notes li+li{margin-top:6px}
+.prev{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:14px}
+.prev .lbl{display:block}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.enter{animation:enter .32s var(--ease) both}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+.label.enter{animation-duration:.42s}
+@media (prefers-reduced-motion:reduce){.enter{animation:fade .2s ease both}@keyframes fade{from{opacity:0}}}
+
+/* history, stats, settings: lighter touch on existing parts */
+.hcard,.stat-card,.integ-card,.about-card,.narrative-card,.tod-card,.sum-cell{border-radius:var(--r)!important}
+.h-name{font-weight:700}.h-carbs{color:var(--carb)!important;font-weight:800}
+.stat-v,.sv,.sum-v,.iv-num{font-family:var(--sans)!important;font-stretch:112%;font-weight:800}
+.nm-carb .nut-val,.nm-carb .stat-v{color:var(--carb)!important}
+.nut-cell,.stat-card{background:var(--surface)!important;border-color:var(--border)!important}
+.nut-val{color:var(--text)!important}
+.profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ref{display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;font-size:14px;align-items:baseline}
+.ref b{font-weight:800}.ref span{color:var(--muted)}
+
 </style>
 </head>
 <body>
@@ -749,16 +951,7 @@ html[data-theme="light"] .nm-sug .nut-val,html[data-theme="light"] .nm-sug .stat
   <header class="hdr">
     <div class="brand" onclick="nav('log')">
       <div class="brand-mark">
-        <svg viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="12" r="9.2" stroke="url(#lgGrad)" stroke-width="2"/>
-          <circle cx="12" cy="12" r="3.6" fill="url(#lgGrad)"/>
-          <defs>
-            <linearGradient id="lgGrad" x1="3" y1="3" x2="21" y2="21">
-              <stop offset="0" stop-color="var(--accent)"/>
-              <stop offset="1" stop-color="var(--split)"/>
-            </linearGradient>
-          </defs>
-        </svg>
+        <svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#2a57c2"/><path d="M15 15 L15 6.2 A8.8 8.8 0 0 1 22.6 19.4 Z" fill="#ff9152"/><circle cx="15" cy="15" r="10" fill="none" stroke="#f4f2ec" stroke-width="2.6"/><circle cx="15" cy="15" r="1.8" fill="#f4f2ec"/></svg>
       </div>
       <div>
         <div class="logo">Carb<span class="logo-thin">Lens</span></div>
@@ -772,7 +965,7 @@ html[data-theme="light"] .nm-sug .nut-val,html[data-theme="light"] .nm-sug .stat
       </button>
       <button class="icr-pill" id="icrPill" onclick="nav('settings')">ICR 1:<span id="icrDisplay">5.5</span></button>
       <button class="sync-btn" id="syncBtn" onclick="syncToDrive()" title="Backup">
-        <span id="syncIco">☁</span><span id="syncLbl" class="sync-lbl-txt">Sync</span>
+        <span id="syncIco"></span><span id="syncLbl" class="sync-lbl-txt">Saved</span>
       </button>
     </div>
   </header>
@@ -782,7 +975,7 @@ html[data-theme="light"] .nm-sug .nut-val,html[data-theme="light"] .nm-sug .stat
   <nav class="nav">
     <button class="ni on" id="nav-log" onclick="nav('log')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span><span class="ni-lb">Log</span></button>
     <button class="ni" id="nav-history" onclick="nav('history')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></span><span class="ni-lb">History</span></button>
-    <button class="ni" id="nav-stats" onclick="nav('stats')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="11"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="14"/></svg></span><span class="ni-lb">Stats</span></button>
+    <button class="ni" id="nav-stats" onclick="nav('stats')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="11"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="14"/></svg></span><span class="ni-lb">Insights</span></button>
     <button class="ni" id="nav-settings" onclick="nav('settings')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="8" x2="13" y2="8"/><line x1="17" y1="8" x2="21" y2="8"/><circle cx="15" cy="8" r="2"/><line x1="3" y1="16" x2="9" y2="16"/><line x1="13" y1="16" x2="21" y2="16"/><circle cx="11" cy="16" r="2"/></svg></span><span class="ni-lb">Settings</span></button>
   </nav>
 </div>
@@ -1167,6 +1360,7 @@ load()
 
 // ── ROUTING ───────────────────────────────────────────────────
 function nav(page) {
+  if (state.page !== page) window.scrollTo(0, 0)
   state.page = page
   document.querySelectorAll('.ni').forEach(b => b.classList.remove('on'))
   const nb = document.getElementById('nav-' + page)
@@ -1536,7 +1730,7 @@ function buildExport() {
       geminiApiKey: localStorage.getItem('cl_gemini_key') || null,
       geminiModel: localStorage.getItem('cl_gemini_model') || null,
       googleClientId: localStorage.getItem('cl_google_client_id') || null,
-      theme: localStorage.getItem('cl_theme') || 'dark'
+      theme: localStorage.getItem('cl_theme') || 'auto'
     },
     exportedAt: new Date().toISOString(),
     totalMeals: state.meals.length
@@ -1699,128 +1893,283 @@ function renderLog() {
   return ''
 }
 
+function gluState(v) {
+  if (!v) return null
+  const t = clampNum(state.settings.targetGlucose, 40, 400, 100)
+  if (v < DoseMath.HYPO_THRESHOLD) return { cls: 'low', txt: 'Low' }
+  if (v > t + 60) return { cls: 'high', txt: 'High' }
+  return { cls: 'in', txt: v > t + 30 ? 'Above target' : 'In range' }
+}
+function fmtTime(iso) { return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) }
+function isToday(iso) { const d = new Date(iso), n = new Date(); return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate() }
+
 function renderInput() {
   const L = state.log
   const hasInput = L.description.trim() || L.imageB64
-  const glucoColor = !L.currentGlucose ? 'var(--muted)'
-    : L.currentGlucose < 70 ? 'var(--danger)'
-    : L.currentGlucose <= 100 ? 'var(--accent)'
-    : L.currentGlucose <= 140 ? 'var(--warn)'
-    : 'var(--danger)'
-
+  const gs = gluState(L.currentGlucose)
+  const today = state.meals.filter(m => isToday(m.timestamp))
+  const carbsToday = today.reduce((a, m) => a + (m.nutrition?.carbs || 0), 0)
+  const unitsToday = Math.round(today.reduce((a, m) => a + DoseMath.insulinGiven(m.dose), 0) * 10) / 10
+  // Quick picks: favourites first, then distinct recent meals
+  const seen = new Set(state.favourites.map(f => (f.name || '').toLowerCase()))
+  const recents = []
+  for (const m of state.meals) {
+    const k = (m.nutrition?.mealDescription || m.description || '').toLowerCase()
+    if (!k || seen.has(k) || recents.length >= 6) continue
+    seen.add(k); recents.push(m)
+  }
+  const sp = activeSplit()
+  const nudge = pendingNudges()[0]
   return `
   <div class="pg">
-    <div class="mt-2">
-      <div class="pg-title">What are you eating?</div>
-      <div class="pg-sub">Describe your meal or upload a photo</div>
-    </div>
-
-    <!-- CURRENT GLUCOSE STRIP -->
-    ${(() => {
-      const sp = activeSplit()
-      if (!sp) return ''
-      const due = new Date(sp.splitDueAt).getTime()
-      const overdue = Date.now() >= due
-      return `
-      <div class="rem-banner ${overdue ? 'rem-due' : ''}">
-        <div class="rem-main">
-          <span class="rem-ico">⚡</span>
-          <div class="rem-txt">
-            <div class="rem-title">${overdue ? 'Second dose due now' : 'Second dose in <span id="splitTimerVal">' + fmtCountdown(due - Date.now()) + '</span>'}</div>
-            <div class="rem-sub">${sp.dose.later}u remaining · ${escapeHTML((sp.description||'meal').slice(0,45))}</div>
-          </div>
-        </div>
-        <button class="rem-act" onclick="markSplitTaken('${sp.id}')">✓ Taken</button>
-      </div>`
-    })()}
-    ${pendingNudges().slice(0,1).map(m => `
-    <div class="rem-banner rem-nudge">
-      <div class="rem-main">
-        <span class="rem-ico">🩸</span>
+    ${sp ? (() => {
+      const due = new Date(sp.splitDueAt).getTime(), overdue = Date.now() >= due
+      return `<div class="rem-banner ${overdue ? 'rem-due' : ''} enter">
         <div class="rem-txt">
-          <div class="rem-title">How did that meal go?</div>
-          <div class="rem-sub">Log your post-meal reading · ${escapeHTML((m.description||'meal').slice(0,40))}</div>
+          <div class="rem-title">${overdue ? `Second dose due: ${sp.dose.later}u` : `Second dose ${sp.dose.later}u in <span id="splitTimerVal">${fmtCountdown(due - Date.now())}</span>`}</div>
+          <div class="rem-sub">${escapeHTML((sp.description || 'meal').slice(0, 48))}</div>
         </div>
-      </div>
-      <div class="rem-btns">
-        <button class="rem-act" onclick="openMealForPost('${m.id}')">Enter</button>
-        <button class="rem-dismiss" onclick="dismissNudge('${m.id}')">✕</button>
-      </div>
-    </div>`).join('')}
+        <button class="rem-act" onclick="markSplitTaken('${sp.id}')">Taken</button>
+      </div>` })() : ''}
+    ${nudge ? `<div class="rem-banner rem-nudge enter">
+        <div class="rem-txt">
+          <div class="rem-title">How did it go?</div>
+          <div class="rem-sub">Add your 2-hour reading · ${escapeHTML((nudge.description || 'meal').slice(0, 40))}</div>
+        </div>
+        <div style="display:flex;align-items:center">
+          <button class="rem-act" onclick="openMealForPost('${nudge.id}')">Add</button>
+          <button class="rem-dismiss" onclick="dismissNudge('${nudge.id}')" aria-label="Dismiss">✕</button>
+        </div>
+      </div>` : ''}
 
-    <div class="log-gluco-strip">
-      <div class="lgs-left">
-        <div class="lgs-label">Current glucose</div>
-        <div class="lgs-input-row">
-          <input class="lgs-inp" id="currentGluInput" type="number" inputmode="decimal" min="20" max="600"
-            placeholder="mg/dL" value="${L.currentGlucose||''}"
-            oninput="setCurrentGlucose(this.value)">
-          ${L.currentGlucose ? `<span class="lgs-val" style="color:${glucoColor}">${L.currentGlucose}</span>` : ''}
+    <div class="card glu">
+      <div>
+        <label class="lbl" for="currentGluInput">Glucose now</label>
+        <div class="glu-in">
+          <input id="currentGluInput" type="number" inputmode="numeric" min="20" max="600" placeholder="—" value="${L.currentGlucose || ''}" oninput="setCurrentGlucose(this.value)">
+          <span class="glu-unit">mg/dL</span>
         </div>
       </div>
-      <div class="lgs-right">${glucoseStripHTML(L.currentGlucose)}</div>
+      <div class="lgs-right">${gs ? `<span class="state ${gs.cls}" id="gluState">${gs.txt}</span>` : '<span id="gluState"></span>'}<div id="gluCorr">${glucoseStripHTML(L.currentGlucose)}</div></div>
     </div>
 
-    <!-- FAVOURITES -->
-    ${state.favourites.length > 0 ? `
-    <div class="fav-strip">
-      <div class="fav-strip-label">Favourites</div>
-      <div class="fav-scroll">
-        ${state.favourites.map(f => `
-        <button class="fav-chip" onclick="useFavourite('${f.id}')">
-          <span class="fav-chip-name">${escapeHTML(f.name)}</span>
-          <span class="fav-chip-carbs">${f.nutrition.carbs}g</span>
-        </button>`).join('')}
+    <h1 class="pg-title" style="margin-top:6px">What are you eating?</h1>
+
+    ${L.imageB64 ? `
+    <div class="photo-prev enter"><img src="data:${L.imageMime};base64,${L.imageB64}" alt="Your meal"><button onclick="clearImage()">Remove</button></div>` : `
+    <div class="tiles">
+      <label class="tile primary">${ICONS.camera}<b>Take a photo</b><span>Best for plates</span><input type="file" accept="image/*" capture="environment" onchange="handleFile(this)"></label>
+      <label class="tile">${ICONS.gallery}<b>From photos</b><span>Pick one</span><input type="file" accept="image/*" onchange="handleFile(this)"></label>
+    </div>`}
+
+    <div class="stt-wrap">
+      <textarea class="field" id="mealDesc" rows="3" aria-label="Describe your meal" placeholder="${L.imageB64 ? 'Add detail: portion, sauces, what was left…' : 'Or describe it: chicken karahi with 2 naan, medium plate'}">${escapeHTML(L.description)}</textarea>
+      <button class="stt-btn ${_sttListening ? 'listening' : ''}" id="sttBtn" onclick="toggleSpeech()" aria-label="Dictate meal"><span id="sttIcon">${_sttListening ? ICONS.stop : ICONS.mic}</span></button>
+    </div>
+
+    ${(state.favourites.length || recents.length) ? `
+    <div>
+      <div class="lbl" style="margin-bottom:8px">Again</div>
+      <div class="again">
+        ${state.favourites.map(f => `<button class="fav-chip" onclick="useFavourite('${f.id}')"><span class="fav-chip-name">★ ${escapeHTML(f.name)}</span><span class="fav-chip-carbs">${f.nutrition.carbs} g</span></button>`).join('')}
+        ${recents.map(m => `<button class="fav-chip" onclick="reuseMeal('${m.id}')"><span class="fav-chip-name">${escapeHTML(m.nutrition?.mealDescription || m.description)}</span><span class="fav-chip-carbs">${m.nutrition.carbs} g</span></button>`).join('')}
       </div>
     </div>` : ''}
 
-    <div class="gap-4">
-      <div class="stt-wrap">
-        <textarea class="field" id="mealDesc" rows="3" placeholder="e.g. grilled chicken breast with basmati rice and steamed broccoli, medium portion...">${escapeHTML(L.description)}</textarea>
-        <button class="stt-btn ${_sttListening ? 'listening' : ''}" id="sttBtn" onclick="toggleSpeech()" title="Tap to speak your meal" aria-label="Dictate meal">
-          <span id="sttIcon">${_sttListening ? ICONS.stop : ICONS.mic}</span>
-        </button>
-      </div>
-      <div class="or-div"><span>or</span></div>
-      ${L.imageB64
-        ? `<div class="photo-zone has-img">
-            <div class="ph-preview"><img src="data:${L.imageMime};base64,${L.imageB64}" alt="meal"></div>
-            <button class="ph-rm-bar" onclick="clearImage()">✕ Remove photo</button>
-           </div>`
-        : `<div class="photo-btns">
-            <div class="photo-btn-wrap">
-              <div class="ph-btn-inner"><span class="ph-btn-ico">${ICONS.gallery}</span><span>Gallery</span></div>
-              <input type="file" accept="image/*" onchange="handleFile(this)" class="ph-file-inp">
-            </div>
-            <div class="photo-btn-wrap">
-              <div class="ph-btn-inner"><span class="ph-btn-ico">${ICONS.camera}</span><span>Camera</span></div>
-              <input type="file" accept="image/*" capture="environment" onchange="handleFile(this)" class="ph-file-inp">
-            </div>
-           </div>`
-      }
-      ${L.error ? `<div class="err-box">${L.error}</div>` : ''}
+    ${L.error ? `<div class="err-box">${escapeHTML(L.error)}</div>` : ''}
+    <div class="cta">
       <button class="btn-main" id="analyzeBtn" ${!hasInput || L.loading ? 'disabled' : ''} onclick="doAnalyze()">
-        ${L.loading ? '<span class="dots">Analysing<span>.</span><span>.</span><span>.</span></span>' : 'Analyse Meal →'}
+        ${L.loading ? '<span class="dots">Counting carbs<span>.</span><span>.</span><span>.</span></span>' : 'Count carbs'}
       </button>
     </div>
 
-    ${state.meals.length ? (() => { const lm = state.meals[0]; return `
-    <div class="last-meal">
-      <div class="last-meal-hd">Last meal · for reference</div>
-      <div class="last-meal-card" onclick="openLastMeal('${lm.id}')">
-        ${lm.imageB64 ? `<img class="last-meal-thumb" src="data:${lm.imageMime||'image/jpeg'};base64,${lm.imageB64}" alt="">` : ''}
-        <div class="last-meal-info">
-          <div class="last-meal-name">${escapeHTML(lm.description || lm.nutrition.mealDescription)}</div>
-          <div class="last-meal-time">${new Date(lm.timestamp).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})}</div>
-        </div>
-        <div class="last-meal-r">
-          <span class="last-meal-carbs">${lm.nutrition.carbs}g</span>
-          <span class="last-meal-dose ${lm.dose.split?'sp':''}">${DoseMath.insulinGiven(lm.dose)}u${lm.dose.split?' ⚡':''}</span>
-        </div>
+    ${today.length ? `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <div class="lbl">Today</div>
+        <div class="totals"><div><span class="num carb">${Math.round(carbsToday)}<small style="font-size:14px"> g</small></span></div><div><span class="num ins">${unitsToday}<small style="font-size:14px"> u</small></span></div></div>
       </div>
-    </div>`})() : ''}
+      <div style="margin-top:6px">
+      ${today.map(m => `
+        <div class="today-row" onclick="openLastMeal('${m.id}')" style="cursor:pointer">
+          ${m.imageB64 ? `<img src="data:${m.imageMime || 'image/jpeg'};base64,${m.imageB64}" alt="">` : '<div class="ph"></div>'}
+          <div style="min-width:0"><div class="nm">${escapeHTML(m.description || m.nutrition.mealDescription)}</div><div class="tm">${fmtTime(m.timestamp)}${m.preGlucose ? ` · ${m.preGlucose.value}${m.postGlucose ? ` → ${m.postGlucose.value}` : ''} mg/dL` : ''}</div></div>
+          <div class="vals"><div class="carb">${m.nutrition.carbs} g</div><div class="ins">${DoseMath.insulinGiven(m.dose)} u</div></div>
+        </div>`).join('')}
+      </div>
+    </div>` : ''}
   </div>`
 }
+
+// Re-log a past meal: same carbs, dose recalculated for glucose now.
+function reuseMeal(id) {
+  const m = state.meals.find(x => x.id === id)
+  if (!m) return
+  const fav = { id: '_tmp', description: m.description || m.nutrition.mealDescription, nutrition: { ...m.nutrition }, name: m.nutrition.mealDescription }
+  state.favourites.push(fav)
+  useFavourite('_tmp')
+  state.favourites = state.favourites.filter(f => f.id !== '_tmp')
+}
+
+function stepTaken(delta) {
+  const inp = document.getElementById('takenInput')
+  if (!inp) return
+  const inc = state.log.dose?.increment || 1
+  const v = Math.max(0, Math.round(((parseFloat(inp.value) || 0) + delta * inc) * 10) / 10)
+  inp.value = v
+  const b = document.getElementById('takenBtn')
+  if (b) b.textContent = `Log ${v} u taken`
+}
+
+function renderResult() {
+  const L = state.log
+  const n = L.nutrition
+  const d = L.dose
+  const s = state.settings
+  const meal = state.meals.find(x => x.id === L.currentMealId)
+  const hypo = d.glucoseStatus === 'hypo'
+  const conf = { high: 'in', medium: 'high', low: 'low' }[n.confidence] || 'high'
+  const giTxt = { low: 'Low GI', medium: 'Medium GI', high: 'High GI' }[n.glycemicIndex || 'medium']
+  const dueAt = meal && meal.splitDueAt ? fmtTime(meal.splitDueAt) : `in ${d.delay || 90} min`
+  const prev = findSimilarMeal(L.description || n.mealDescription, L.currentMealId)
+  const rise = prev && prev.preGlucose && prev.postGlucose ? prev.postGlucose.value - prev.preGlucose.value : null
+
+  return `
+  <div class="pg">
+    ${hypo ? `<div class="hypo enter" role="alert"><b>Treat the low first</b><p>You're at ${L.currentGlucose} mg/dL. Take about 15 g of fast carbs and wait until you're back in range before you dose for this meal.</p></div>` : ''}
+    ${L.imageB64 ? `<div class="res-photo enter"><img src="data:${L.imageMime};base64,${L.imageB64}" alt="Your meal"></div>` : ''}
+    <div>
+      <h1 class="res-name">${escapeHTML(n.mealDescription)}</h1>
+      <div class="meta">
+        <span class="state ${conf}">${n.confidence === 'high' ? 'Confident estimate' : n.confidence === 'medium' ? 'Rough estimate' : 'Low confidence'}</span>
+        <span class="chip" style="min-height:28px;font-size:13px">${giTxt}</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="lbl" style="margin-bottom:6px">How much are you eating?</div>
+      <div class="seg" role="group" aria-label="Portion">
+        ${[[0.5, 'Half'], [0.75, 'Three quarters'], [1, 'All of it']].map(([f, t]) => `<button class="${(L.portionScale || 1) === f ? 'on' : ''}" onclick="scalePortion(${f})">${t}</button>`).join('')}
+      </div>
+    </div>
+
+    ${(d.warnings && d.warnings.length) ? `<div class="warn"><b>Check before dosing</b><ul>${d.warnings.map(w => `<li>${escapeHTML(w)}</li>`).join('')}</ul></div>` : ''}
+
+    <section class="label ${hypo ? 'held' : ''} enter" aria-label="Dose">
+      <h3>Dose</h3>
+      <div class="sub">${hypo ? 'Only once you are back in range' : d.blocked ? 'No dose: check your settings' : 'Rapid-acting insulin for this meal'}</div>
+      <div class="rule-x"></div>
+      ${d.split ? `
+      <div class="big"><span class="n">${d.total}<small>u</small></span><span class="w">Split dose<span>${escapeHTML(d.now + ' now, ' + d.later + ' later')}</span></span></div>
+      <div class="rule-m"></div>
+      <div class="parts">
+        <div><div class="n">${d.now}<small>u</small></div><div class="t">Now<span>with the meal</span></div></div>
+        <div><div class="n">${d.later}<small>u</small></div><div class="t">Later<span>${escapeHTML(dueAt)}</span></div></div>
+      </div>` : `
+      <div class="big"><span class="n">${d.total}<small>u</small></span><span class="w">Take now<span>${d.increment === 0.5 ? 'half-unit pen' : 'whole units'}</span></span></div>`}
+      <div class="rule-m"></div>
+      <div class="row"><span class="k">Carbs</span><span class="v carb">${n.carbs} g</span></div>
+      <div class="row"><span class="k">Food<small>${n.carbs} g ÷ ${s.icr}</small></span><span class="v">${d.foodDose} u</span></div>
+      ${(d.correctionDose || 0) !== 0 ? `<div class="row"><span class="k">${d.correctionDose > 0 ? 'Correction' : 'Reduction'}<small>(${L.currentGlucose} − ${s.targetGlucose}) ÷ ${s.isf}</small></span><span class="v">${d.correctionDose > 0 ? '+' : ''}${d.correctionDose} u</span></div>` : ''}
+      ${d.exactTotal != null && d.exactTotal !== d.total && !d.capped ? `<div class="row"><span class="k">Rounded<small>${d.exactTotal < 0 ? 'nothing to give' : 'to your pen'}</small></span><span class="v">${Math.max(0, d.exactTotal)} → ${d.uncappedTotal} u</span></div>` : ''}
+      ${d.capped ? `<div class="row"><span class="k" style="color:var(--danger)">Capped<small>max ${s.maxBolus} u</small></span><span class="v" style="color:var(--danger)">−${Math.round((d.uncappedTotal - d.total) * 10) / 10} u</span></div>` : ''}
+      ${d.split && n.splitReason ? `<div class="foot">${escapeHTML(n.splitReason)}</div>` : ''}
+      ${d.splitNote ? `<div class="foot">${escapeHTML(d.splitNote)}</div>` : ''}
+    </section>
+
+    ${meal ? (typeof meal.dose?.taken === 'number' ? `
+    <div class="card done-line"><span>Logged <b>${meal.dose.taken} u</b> taken</span><button class="btn-ghost" style="padding:0 14px" onclick="unconfirmDoseTaken()">Change</button></div>` : `
+    <div class="card">
+      <div class="lbl" style="margin-bottom:8px">${d.split ? 'Total you will take, both parts' : 'What did you take?'}</div>
+      <div class="took">
+        <button class="step-btn" onclick="stepTaken(-1)" aria-label="One step less">−</button>
+        <input id="takenInput" type="number" inputmode="decimal" min="0" max="100" step="${d.increment || 1}" value="${hypo ? 0 : d.total}" oninput="document.getElementById('takenBtn').textContent='Log '+(this.value||0)+' u taken'">
+        <button class="step-btn" onclick="stepTaken(1)" aria-label="One step more">+</button>
+      </div>
+      <button class="btn-main" id="takenBtn" style="width:100%;margin-top:12px" onclick="confirmDoseTaken()">Log ${hypo ? 0 : d.total} u taken</button>
+    </div>`) : ''}
+
+    ${prev ? `
+    <div class="card prev">
+      <div><span class="lbl">Last time, ${new Date(prev.timestamp).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+      <span><b class="carb">${prev.nutrition.carbs} g</b> · <b class="ins">${DoseMath.insulinGiven(prev.dose)} u</b></span></div>
+      ${rise !== null ? `<span class="state ${prev.postGlucose.value < 70 ? 'low' : rise > 60 ? 'high' : 'in'}">${prev.postGlucose.value < 70 ? 'Went low' : (rise >= 0 ? '+' : '') + rise + ' mg/dL'}</span>` : ''}
+    </div>` : ''}
+
+    <div class="macros">
+      <div><b class="carb">${n.carbs}</b><span>carbs g</span></div>
+      <div><b>${n.protein}</b><span>protein g</span></div>
+      <div><b>${n.fat}</b><span>fat g</span></div>
+      <div><b>${n.calories}</b><span>kcal</span></div>
+    </div>
+
+    ${n.notes && n.notes.length ? `<details class="notes"><summary>Why these numbers</summary><ul>${n.notes.map(x => `<li>${escapeHTML(x)}</li>`).join('')}</ul></details>` : ''}
+
+    ${L.showRefine ? `
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <label class="lbl" for="refineInput">What should Claude know?</label>
+      <textarea class="field" id="refineInput" rows="3" placeholder="Large portion, extra ghee, the naan was buttered…">${escapeHTML(L.refineContext || '')}</textarea>
+      ${L.refineError ? `<div class="err-box">${escapeHTML(L.refineError)}</div>` : ''}
+      <div class="row2"><button class="btn-sec" onclick="closeRefine()">Cancel</button><button class="btn-main" style="min-height:44px;font-size:15px" id="refineBtn" onclick="submitRefine()" ${L.refining ? 'disabled' : ''}>${L.refining ? 'Re-counting…' : 'Re-count'}</button></div>
+    </div>` : ''}
+
+    <div class="row2">
+      ${L.showRefine ? '' : `<button class="btn-sec" onclick="openRefine()">Add detail</button>`}
+      ${state.favourites.find(f => f.name === n.mealDescription) ? `<button class="btn-sec" disabled>★ Favourite</button>` : `<button class="btn-sec" onclick="saveAsFavourite()">☆ Favourite</button>`}
+    </div>
+    <button class="btn-sec" style="width:100%" onclick="resetLog()">Log another meal</button>
+  </div>`
+}
+
+// ── PROFILE: weight, height and basal, with reference ratios ──
+// These do not change any dose. They show the textbook starting points
+// (500 and 1800 rules) next to your own settings as a sanity check.
+function profileRefs() {
+  const p = state.settings.profile || {}
+  const since = Date.now() - 14 * 86400000
+  const recent = state.meals.filter(m => new Date(m.timestamp).getTime() > since)
+  const days = new Set(recent.map(m => new Date(m.timestamp).toDateString())).size
+  const bolusPerDay = days ? recent.reduce((a, m) => a + DoseMath.insulinGiven(m.dose), 0) / days : null
+  const tdd = p.basal && bolusPerDay != null ? p.basal + bolusPerDay : null
+  const weightTdd = p.weight ? 0.55 * p.weight : null
+  return { p, days, bolusPerDay, tdd, weightTdd }
+}
+function profileHTML() {
+  const { p, days, bolusPerDay, tdd, weightTdd } = profileRefs()
+  const r1 = x => Math.round(x * 10) / 10
+  const bmi = p.weight && p.height ? r1(p.weight / ((p.height / 100) ** 2)) : null
+  return `
+    <div class="set-sec">
+      <div class="set-ttl">You</div>
+      <div class="profile-grid">
+        <label><span class="lbl">Weight, kg</span><input class="field" id="pfWeight" type="number" inputmode="decimal" min="20" max="300" value="${p.weight || ''}"></label>
+        <label><span class="lbl">Height, cm</span><input class="field" id="pfHeight" type="number" inputmode="numeric" min="100" max="230" value="${p.height || ''}"></label>
+        <label><span class="lbl">Basal, u/day</span><input class="field" id="pfBasal" type="number" inputmode="decimal" min="0" max="200" value="${p.basal || ''}"></label>
+      </div>
+      <button class="btn-sm" style="align-self:flex-start" onclick="saveProfile()">Save</button>
+      <div class="card ref">
+        ${bmi ? `<span>BMI</span><b>${bmi}</b><span></span>` : ''}
+        ${bolusPerDay != null ? `<span>Meal insulin, ${days}-day average</span><b>${r1(bolusPerDay)} u</b><span></span>` : ''}
+        ${tdd ? `<span>Total daily dose</span><b>${r1(tdd)} u</b><span></span>
+        <span>ICR by the 500 rule</span><b>1:${r1(500 / tdd)}</b><span>yours 1:${state.settings.icr}</span>
+        <span>ISF by the 1800 rule</span><b>${Math.round(1800 / tdd)}</b><span>yours ${state.settings.isf}</span>` : ''}
+        ${weightTdd ? `<span>Weight-based daily dose</span><b>${r1(weightTdd)} u</b><span>0.55 u/kg</span>` : ''}
+        ${!tdd && !weightTdd ? `<span style="grid-column:1/-1">Add weight and basal to see the textbook starting ratios next to yours.</span>` : ''}
+      </div>
+      <p class="pg-sub" style="font-size:13px">These are reference points only and never change a dose. Your own ratios, learned from your meals on Insights, are the better guide. Talk any change through with your diabetes team.</p>
+    </div>`
+}
+function saveProfile() {
+  const num = (id, lo, hi) => { const v = parseFloat(document.getElementById(id)?.value); return isFinite(v) && v >= lo && v <= hi ? v : null }
+  state.settings.profile = { weight: num('pfWeight', 20, 300), height: num('pfHeight', 100, 230), basal: num('pfBasal', 0, 200), updatedAt: new Date().toISOString() }
+  const hist = state.settings.weightLog || []
+  if (state.settings.profile.weight && (!hist.length || hist[hist.length - 1].kg !== state.settings.profile.weight)) {
+    hist.push({ kg: state.settings.profile.weight, at: new Date().toISOString() })
+    state.settings.weightLog = hist.slice(-200)
+  }
+  save(); render(); notify('Saved', 'ok')
+}
+
 
 function renderClarify() {
   const L = state.log
@@ -1851,226 +2200,6 @@ function renderClarify() {
         </button>
       </div>
     </div>
-  </div>`
-}
-
-function renderResult() {
-  const L = state.log
-  const n = L.nutrition
-  const d = L.dose
-  const hasImage = L.imageB64
-
-  const confColor = { high: 'var(--accent)', medium: 'var(--warn)', low: 'var(--danger)' }[n.confidence]
-  const giColor = { low: 'var(--accent)', medium: 'var(--warn)', high: 'var(--danger)' }[n.glycemicIndex || 'medium']
-
-  return `
-  <div class="pg gap-4">
-    ${hasImage ? `<div class="result-img"><img src="data:${L.imageMime};base64,${L.imageB64}" alt="Your meal"></div>` : ''}
-    <div>
-      <div class="result-name">${escapeHTML(n.mealDescription)}</div>
-      <div class="portion-row">
-        <span class="portion-lbl">Ate:</span>
-        ${[[0.5,'½'],[0.75,'¾'],[1,'All']].map(([f,lbl]) => `
-        <button class="portion-chip ${(L.portionScale||1)===f?'on':''}" onclick="scalePortion(${f})">${lbl}</button>`).join('')}
-      </div>
-      <div class="badges">
-        <span class="badge" style="border-color:${confColor};color:${confColor}">
-          ${n.confidence === 'high' ? '✓' : '≈'} ${n.confidence} confidence
-        </span>
-        ${n.glycemicIndex ? `<span class="badge" style="border-color:${giColor};color:${giColor}">GI: ${n.glycemicIndex}</span>` : ''}
-      </div>
-    </div>
-
-    <!-- LOW GLUCOSE: shown ABOVE the dose so the first thing you see is "treat the low" -->
-    ${d.glucoseStatus === 'hypo' ? `
-    <div class="hypo-banner">
-      <div class="hypo-banner-title">⚠ Treat the low first (${L.currentGlucose} mg/dL)</div>
-      <div class="hypo-banner-body">Your glucose is below ${HYPO_THRESHOLD} mg/dL. Take ~15g fast-acting carbs, wait until you're back in range, then give the meal dose below. Do not bolus while low.</div>
-    </div>` : ''}
-
-    <!-- DOSE SAFETY WARNINGS -->
-    ${(d.warnings && d.warnings.length) ? `
-    <div class="dose-warn">
-      <div class="dose-warn-hdr">⚠ Check before dosing</div>
-      <ul>${d.warnings.map(w => `<li>${escapeHTML(w)}</li>`).join('')}</ul>
-    </div>` : ''}
-
-    <!-- DOSE CARD -->
-    <div class="${d.glucoseStatus === 'hypo' ? 'dose-held' : ''}">
-    ${d.glucoseStatus === 'hypo' ? `<div class="dose-held-lbl">Meal dose — only once you're back in range</div>` : ''}
-    ${d.split ? `
-    <div class="dose-card spl">
-      <div class="dose-hdr"><span>⚡</span> Split Dose Recommended</div>
-      <div class="split-grid">
-        <div class="split-item"><span class="split-u">${d.now}u</span><span class="split-lb">Now</span></div>
-        <div class="split-plus">+</div>
-        <div class="split-item"><span class="split-u">${d.later}u</span><span class="split-lb">${d.delay} min later</span></div>
-      </div>
-      <div class="split-tot">Total bolus: <b>${d.total}u</b></div>
-      ${n.splitReason ? `<div class="split-why">${escapeHTML(n.splitReason)}</div>` : ''}
-      ${(() => {
-        const meal = state.meals.find(x => x.id === L.currentMealId)
-        if (!meal || !meal.splitDueAt || meal.splitTaken) return ''
-        const due = new Date(meal.splitDueAt).getTime()
-        return `<div class="split-timer">⏱ Reminder set — second dose in <span id="splitTimerVal">${fmtCountdown(due - Date.now())}</span></div>`
-      })()}
-    </div>` : `
-    <div class="dose-card std">
-      <div class="dose-hdr">${d.blocked ? 'No dose — check settings' : 'Total Bolus Dose'}</div>
-      <div class="dose-row"><span class="dose-big">${d.total}</span><span class="dose-lbl">units</span></div>
-      ${d.splitNote ? `<div class="split-why">⚡ Split suggested for this meal. ${escapeHTML(d.splitNote)}</div>` : ''}
-    </div>`}
-    </div>
-
-    ${d.glucoseStatus === 'low' ? `
-    <div class="low-banner">
-      <div class="low-banner-title">↓ Glucose on the low side (${L.currentGlucose} mg/dL)</div>
-      <div class="low-banner-body">${(d.correctionDose||0) < 0 ? `Dose already reduced by ${Math.abs(d.correctionDose)}u for your current glucose. ` : ''}Consider eating the carbs before dosing.</div>
-    </div>` : ''}
-
-    <!-- DOSE BREAKDOWN TABLE -->
-    <div class="dose-breakdown">
-      <div class="db-row">
-        <span class="db-lbl">🍽 Food dose</span>
-        <span class="db-val">${d.foodDose}u</span>
-        <span class="db-note">${n.carbs}g carbs ÷ ICR ${state.settings.icr}</span>
-      </div>
-      ${(d.correctionDose||0) > 0 ? `
-      <div class="db-row">
-        <span class="db-lbl">🩸 Correction</span>
-        <span class="db-val" style="color:var(--warn)">+${d.correctionDose}u</span>
-        <span class="db-note">(${L.currentGlucose} − ${state.settings.targetGlucose}) ÷ ISF ${state.settings.isf}</span>
-      </div>` : ''}
-      ${(d.correctionDose||0) < 0 ? `
-      <div class="db-row">
-        <span class="db-lbl">↓ Reduction</span>
-        <span class="db-val" style="color:var(--split)">${d.correctionDose}u</span>
-        <span class="db-note">(${L.currentGlucose} − ${state.settings.targetGlucose}) ÷ ISF ${state.settings.isf}</span>
-      </div>` : ''}
-      ${d.exactTotal != null && d.exactTotal !== d.total ? `
-      <div class="db-row">
-        <span class="db-lbl">≈ Rounded</span>
-        <span class="db-val">${d.exactTotal < 0 ? 0 : d.exactTotal}u → ${d.uncappedTotal}u</span>
-        <span class="db-note">${d.exactTotal < 0 ? 'Reduction is larger than the food dose, so no insulin' : `Nearest ${d.increment || 1}u step`}</span>
-      </div>` : ''}
-      ${d.capped ? `
-      <div class="db-row">
-        <span class="db-lbl">⛔ Capped</span>
-        <span class="db-val" style="color:var(--danger)">−${Math.round((d.uncappedTotal - d.total) * 10) / 10}u</span>
-        <span class="db-note">Max bolus ${state.settings.maxBolus}u</span>
-      </div>` : ''}
-      <div class="db-total">
-        <span>Total bolus</span>
-        <span>${d.total}u</span>
-      </div>
-    </div>
-
-    <!-- CONFIRM WHAT WAS ACTUALLY INJECTED: stats learn from this, not the suggestion -->
-    ${(() => {
-      const meal = state.meals.find(x => x.id === L.currentMealId)
-      if (!meal) return ''
-      if (typeof meal.dose?.taken === 'number') return `
-      <div class="taken-card done">
-        <span>✓ Logged <b>${meal.dose.taken}u</b> taken</span>
-        <button class="btn-ghost" onclick="unconfirmDoseTaken()">Change</button>
-      </div>`
-      return `
-      <div class="taken-card">
-        <div class="taken-lbl">${d.split ? 'Total you will take (both parts)' : 'Units you actually took'}</div>
-        <div class="taken-row">
-          <input class="num-field" id="takenInput" type="number" inputmode="decimal" min="0" max="100" step="${d.increment || 1}" value="${d.total}">
-          <button class="btn-sm" onclick="confirmDoseTaken()">✓ Log dose</button>
-        </div>
-        <div class="taken-hint">Stats and your learned ICR use this number.</div>
-      </div>`
-    })()}
-
-    ${(() => {
-      const prev = findSimilarMeal(L.description || n.mealDescription, L.currentMealId)
-      if (!prev) return ''
-      const rise = (prev.preGlucose && prev.postGlucose) ? prev.postGlucose.value - prev.preGlucose.value : null
-      const when = new Date(prev.timestamp).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-      return `
-      <div class="prev-meal">
-        <div class="prev-meal-hdr">↺ Last time you ate this <span class="prev-when">${when}</span></div>
-        <div class="prev-meal-row">
-          <span>${prev.nutrition.carbs}g carbs</span>
-          <span>·</span>
-          <span>${DoseMath.insulinGiven(prev.dose)}u${prev.dose.split ? ' ⚡ split' : ''}</span>
-          ${rise !== null ? `<span>·</span><span style="color:${prev.postGlucose.value < 70 ? 'var(--danger)' : rise > 60 ? 'var(--danger)' : rise > 30 ? 'var(--warn)' : 'var(--accent)'}">${rise >= 0 ? '+' : ''}${rise} mg/dL${prev.postGlucose.value < 70 ? ' (went low)' : ''}</span>` : ''}
-        </div>
-      </div>`
-    })()}
-
-    <div class="nut-grid">
-      ${[['Calories', n.calories, 'kcal', 'nm-cal'],['Carbs', n.carbs, 'g', 'nm-carb'],['Protein', n.protein, 'g', 'nm-pro'],['Fat', n.fat, 'g', 'nm-fat'],['Fiber', n.fiber, 'g', 'nm-fib'],['Sugar', n.sugar, 'g', 'nm-sug']].map(([lb, val, u, cls]) => `
-      <div class="nut-cell ${cls}">
-        <span class="nut-val">${val}<span class="nut-u">${u}</span></span>
-        <span class="nut-lb">${lb}</span>
-      </div>`).join('')}
-    </div>
-
-    ${L.preGlucose ? `
-    <div class="gluco-card">
-      <div class="gr"><span class="gr-lbl">Pre-meal</span><span class="gr-val">${L.preGlucose} mg/dL</span></div>
-      ${L.postRecorded
-        ? `<div class="gr ok"><span class="gr-lbl">Post-meal</span><span class="gr-val">✓ Recorded</span></div>`
-        : L.showPostInput
-          ? `<div class="gap-3">
-              <span class="gr-lbl">Post-meal glucose (mg/dL)</span>
-              <div class="gluco-row"><input class="num-field" id="postGluVal" type="number" inputmode="decimal" min="40" max="600" placeholder="e.g. 145"><button class="btn-sm" onclick="submitPostGlucose()">Save</button></div>
-            </div>`
-          : `<button class="btn-ghost" onclick="showPost()">+ Record post-meal (2h later)</button>`
-      }
-    </div>` : `
-    <div>
-      ${L.postRecorded || L.showPostInput ? '' : `<button class="btn-ghost" onclick="showPost()">🩸 Add glucose readings</button>`}
-      ${L.showPostInput ? `
-      <div class="gluco-card">
-        <span class="gr-lbl">Glucose reading (mg/dL)</span>
-        <div class="gluco-row mt-2"><input class="num-field" id="postGluVal" type="number" inputmode="decimal" min="40" max="600" placeholder="e.g. 145"><button class="btn-sm" onclick="submitPostGlucose()">Save</button><button class="btn-ghost" onclick="hidePost()">Skip</button></div>
-      </div>` : ''}
-    </div>`}
-
-    ${n.notes && n.notes.length ? `
-    <div class="notes-card">
-      <div class="notes-ttl">Clinical notes</div>
-      <ul>${n.notes.map(note => `<li>${escapeHTML(note)}</li>`).join('')}</ul>
-    </div>` : ''}
-
-    <!-- REFINE PANEL -->
-    <div class="refine-panel">
-      ${L.showRefine ? `
-      <div class="refine-open">
-        <div class="refine-header">
-          <span class="refine-ico">✎</span>
-          <div>
-            <div class="refine-title">Refine this analysis</div>
-            <div class="refine-sub">Add any detail that changes the picture — portion size, cooking method, added ingredients, etc.</div>
-          </div>
-        </div>
-        <textarea class="field" id="refineInput" rows="3" placeholder="e.g. large portion, extra ghee was added, naan was buttered, half a portion only, the sauce was very oily...">${L.refineContext||''}</textarea>
-        ${L.refineError ? `<div class="err-box">${L.refineError}</div>` : ''}
-        <div class="row" style="gap:8px">
-          <button class="btn-sec" onclick="closeRefine()">Cancel</button>
-          <button class="btn-main" style="flex:1" id="refineBtn" onclick="submitRefine()" ${L.refining ? 'disabled' : ''}>
-            ${L.refining ? '<span class="dots">Re-analysing<span>.</span><span>.</span><span>.</span></span>' : 'Re-analyse →'}
-          </button>
-        </div>
-      </div>` : `
-      <button class="refine-trigger" onclick="openRefine()">
-        <span>✎</span> Add detail to refine analysis
-      </button>`}
-    </div>
-
-    <!-- SAVE AS FAVOURITE -->
-    ${!state.favourites.find(f => f.name === n.mealDescription) ? `
-    <button class="fav-save-btn" onclick="saveAsFavourite()">
-      ☆ Save as favourite
-    </button>` : `
-    <div style="font-size:11px;font-family:var(--mono);color:var(--accent);text-align:center;padding:6px">✓ Saved as favourite</div>`}
-
-    <button class="btn-sec" style="width:100%;margin-top:2px" onclick="resetLog()">+ Log another meal</button>
   </div>`
 }
 
@@ -2107,7 +2236,7 @@ function renderHistory() {
         <button class="view-toggle" onclick="state.historyView='list';render()">☰ List</button>
       </div>
       ${withPhotos.length === 0
-        ? `<div style="text-align:center;padding:40px 20px;color:var(--muted);font-family:var(--mono);font-size:13px">No photos logged yet.<br>Take a photo when logging a meal to build your food diary.</div>`
+        ? `<div style="text-align:center;padding:40px 20px;color:var(--muted);font-size:13px">No photos logged yet.<br>Take a photo when logging a meal to build your food diary.</div>`
         : `<div class="photo-grid">
             ${withPhotos.map(m => `
             <div class="pg-cell" onclick="state.historyView='list';state.meals.forEach(x=>x._expanded=false);toggleHistoryAndSwitch('${m.id}')">
@@ -2580,7 +2709,7 @@ function renderStats() {
               ${spark.map((m,i) => `<circle cx="${i * sparkW + sparkW/2}" cy="${44-(m.nutrition.carbs/sparkMax)*38}" r="2" fill="var(--accent)" vector-effect="non-scaling-stroke"/>`).join('')}
             </svg>
           </div>
-          <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);color:var(--dim);margin-top:2px">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-top:2px">
             <span>oldest</span><span>most recent</span>
           </div>
         </div>
@@ -2638,7 +2767,7 @@ function renderStats() {
       <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center">
         <div style="font-size:24px;margin-bottom:6px">🩸</div>
         <div style="font-size:13px;font-weight:600;margin-bottom:4px">No glucose data yet</div>
-        <div style="font-size:11px;font-family:var(--mono);color:var(--muted);line-height:1.5">Add pre and post-meal glucose readings in your history cards to unlock glucose response tracking and improve your ICR accuracy.</div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.5">Add pre and post-meal glucose readings in your history cards to unlock glucose response tracking and improve your ICR accuracy.</div>
       </div>
     </div>`}
 
@@ -2679,7 +2808,7 @@ function renderSettings() {
 
     <div class="set-sec">
       <div class="set-ttl">Insulin:Carb Ratio (ICR)</div>
-      <p style="font-size:12px;font-family:var(--mono);color:var(--muted)">1 unit of insulin per X grams of carbohydrate.</p>
+      <p style="font-size:12px;color:var(--muted)">1 unit of insulin per X grams of carbohydrate.</p>
       <div class="icr-inp">
         <span class="icr-pre">1 :</span>
         <input type="number" inputmode="decimal" id="icrInput" value="${state.settings.icr}" min="1" max="50" step="0.5">
@@ -2688,40 +2817,42 @@ function renderSettings() {
       <button class="btn-sm" id="saveIcrBtn" style="align-self:flex-start" onclick="saveICR()">Save ICR</button>
     </div>
 
+    ${profileHTML()}
+
     <div class="set-sec">
       <div class="set-ttl">Correction Dose Settings</div>
-      <p style="font-size:12px;font-family:var(--mono);color:var(--muted)">Used to calculate correction dose when your glucose is above target.</p>
+      <p style="font-size:12px;color:var(--muted)">Used to calculate correction dose when your glucose is above target.</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         <div>
-          <div style="font-size:11px;font-family:var(--mono);color:var(--dim);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px">ISF (mg/dL per unit)</div>
+          <div style="font-size:11px;color:var(--dim);margin-bottom:6px;">ISF (mg/dL per unit)</div>
           <input class="field" id="isfInput" type="number" inputmode="decimal" min="5" max="300" step="5" value="${state.settings.isf||40}" placeholder="40">
         </div>
         <div>
-          <div style="font-size:11px;font-family:var(--mono);color:var(--dim);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px">Target glucose</div>
+          <div style="font-size:11px;color:var(--dim);margin-bottom:6px;">Target glucose</div>
           <input class="field" id="targetGluInput" type="number" inputmode="decimal" min="70" max="180" step="5" value="${state.settings.targetGlucose||100}" placeholder="100">
         </div>
       </div>
       <button class="btn-sm" id="saveCorrBtn" style="align-self:flex-start" onclick="saveCorrectionSettings()">Save</button>
-      <div style="font-size:11px;font-family:var(--mono);color:var(--dim);line-height:1.5">ISF = how many mg/dL 1 unit of insulin drops your glucose. Typical range: 30–60. Confirm with your care team.</div>
+      <div style="font-size:11px;color:var(--dim);line-height:1.5">ISF = how many mg/dL 1 unit of insulin drops your glucose. Typical range: 30–60. Confirm with your care team.</div>
     </div>
 
     <div class="set-sec">
       <div class="set-ttl">Safety Limit</div>
-      <p style="font-size:12px;font-family:var(--mono);color:var(--muted)">Maximum single bolus. Any calculated dose above this is capped and flagged so a bad estimate can't trigger a dangerously large dose.</p>
+      <p style="font-size:12px;color:var(--muted)">Maximum single bolus. Any calculated dose above this is capped and flagged so a bad estimate can't trigger a dangerously large dose.</p>
       <div style="display:grid;grid-template-columns:1fr;gap:10px">
         <div>
-          <div style="font-size:11px;font-family:var(--mono);color:var(--dim);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px">Max bolus (units)</div>
+          <div style="font-size:11px;color:var(--dim);margin-bottom:6px;">Max bolus (units)</div>
           <input class="field" id="maxBolusInput" type="number" inputmode="decimal" min="1" max="100" step="1" value="${state.settings.maxBolus||25}" placeholder="25">
         </div>
         <div>
-          <div style="font-size:11px;font-family:var(--mono);color:var(--dim);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px">Pen dose step</div>
+          <div style="font-size:11px;color:var(--dim);margin-bottom:6px;">Pen dose step</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
             ${DoseMath.INCREMENTS.map(inc => `<button class="theme-btn ${(state.settings.doseIncrement||1)===inc?'on':''}" onclick="setDoseIncrement(${inc})">${inc === 1 ? 'Whole units' : 'Half units'}</button>`).join('')}
           </div>
         </div>
       </div>
       <button class="btn-sm" id="saveMaxBolusBtn" style="align-self:flex-start" onclick="saveMaxBolus()">Save</button>
-      <div style="font-size:11px;font-family:var(--mono);color:var(--dim);line-height:1.5">Set this to a value you'd never reasonably exceed for one meal. Confirm with your care team.</div>
+      <div style="font-size:11px;color:var(--dim);line-height:1.5">Set this to a value you'd never reasonably exceed for one meal. Confirm with your care team.</div>
     </div>
 
     ${state.favourites.length > 0 ? `
@@ -2731,7 +2862,7 @@ function renderSettings() {
       <div style="display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 13px">
         <div style="flex:1;min-width:0">
           <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHTML(f.name)}</div>
-          <div style="font-size:11px;font-family:var(--mono);color:var(--muted)">${f.nutrition.carbs}g carbs · ${f.nutrition.calories} kcal</div>
+          <div style="font-size:11px;color:var(--muted)">${f.nutrition.carbs}g carbs · ${f.nutrition.calories} kcal</div>
         </div>
         <button class="fav-del-btn" onclick="deleteFavourite('${f.id}')" aria-label="Delete favourite">🗑</button>
       </div>`).join('')}
@@ -2782,11 +2913,11 @@ function renderSettings() {
       <div class="set-ttl">Appearance</div>
       <div class="theme-row">
         ${['dark','light','auto'].map(t => `
-        <button class="theme-btn ${(localStorage.getItem('cl_theme')||'dark')===t?'on':''}" onclick="setTheme('${t}')">
+        <button class="theme-btn ${(localStorage.getItem('cl_theme')||'auto')===t?'on':''}" onclick="setTheme('${t}')">
           ${t==='dark'?'🌙 Dark':t==='light'?'☀️ Light':'⚙ Auto'}
         </button>`).join('')}
       </div>
-      <div style="font-size:11px;font-family:var(--mono);color:var(--dim)">Auto follows your phone's system setting.</div>
+      <div style="font-size:11px;color:var(--dim)">Auto follows your phone's system setting.</div>
     </div>
 
     <div class="set-sec">
@@ -3039,8 +3170,10 @@ function setCurrentGlucose(val) {
   const num = parseFloat(val)
   state.log.currentGlucose = isNaN(num) || num <= 0 ? null : num
   // Re-render just the strip area without full render for responsiveness
-  const strip = document.querySelector('.lgs-right')
-  if (strip) strip.innerHTML = glucoseStripHTML(state.log.currentGlucose)
+  const corr = document.getElementById('gluCorr')
+  if (corr) corr.innerHTML = glucoseStripHTML(state.log.currentGlucose)
+  const st = document.getElementById('gluState'), gs = gluState(state.log.currentGlucose)
+  if (st) { st.className = gs ? 'state ' + gs.cls : ''; st.textContent = gs ? gs.txt : '' }
 }
 
 // Correction preview beside the glucose box. Shows the exact correction to
@@ -3176,7 +3309,7 @@ function exportPDF() {
     .sv{font-size:22px;font-weight:bold;color:#0d5c2b}
     .sl{font-size:10px;color:#666;margin-top:2px;text-transform:uppercase}
     table{width:100%;border-collapse:collapse;font-size:11px}
-    th{background:#0d5c2b;color:white;padding:7px 8px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:0.5px}
+    th{background:#0d5c2b;color:white;padding:7px 8px;text-align:left;font-size:10px;}
     td{padding:6px 8px;border-bottom:1px solid #eee}
     tr:nth-child(even) td{background:#f9f9f9}
     .disclaimer{margin-top:24px;font-size:10px;color:#999;border-top:1px solid #eee;padding-top:12px}
@@ -3418,7 +3551,7 @@ if (false) { // no service worker inside a Claude artifact
           if (!worker) return
           const bar = document.createElement('div')
           bar.id = 'updateBar'
-          bar.style.cssText = 'position:fixed;bottom:78px;left:50%;transform:translateX(-50%);width:calc(100% - 36px);max-width:444px;background:var(--surface);border:1.5px solid var(--accent);border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:400;font-family:var(--mono);font-size:12px;color:var(--text)'
+          bar.style.cssText = 'position:fixed;bottom:78px;left:50%;transform:translateX(-50%);width:calc(100% - 36px);max-width:444px;background:var(--surface);border:1.5px solid var(--accent);border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:400;font-size:12px;color:var(--text)'
           bar.innerHTML = '<span>⬆ New version available</span>'
           const b = document.createElement('button')
           b.textContent = 'Update now'
@@ -3826,7 +3959,7 @@ setInterval(() => {
 
 // ── THEME ────────────────────────────────────────────────────
 function applyTheme() {
-  const pref = localStorage.getItem('cl_theme') || 'dark'
+  const pref = localStorage.getItem('cl_theme') || 'auto'
   let mode = pref
   if (pref === 'auto') {
     mode = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
@@ -3851,7 +3984,7 @@ function toggleTheme() {
   setTheme(current === 'dark' ? 'light' : 'dark')
 }
 window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
-  if ((localStorage.getItem('cl_theme') || 'dark') === 'auto') applyTheme()
+  if ((localStorage.getItem('cl_theme') || 'auto') === 'auto') applyTheme()
 })
 applyTheme()
 
