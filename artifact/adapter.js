@@ -1,0 +1,521 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// CLAUDE ARTIFACT ADAPTER
+// This block turns the CarbLens PWA into a Claude artifact:
+//   • Meal analysis uses Claude Sonnet on the viewer's own Claude plan (no API key).
+//   • Every meal is stored in the artifact database (survives phone changes)
+//     and written to Google Drive through the viewer's Drive connector.
+//   • Browser-only features the artifact frame blocks (downloads, confirm(),
+//     speech recognition, service worker) are routed through artifact capabilities.
+// It runs after the main script, so it overrides functions by reassigning them.
+// ═══════════════════════════════════════════════════════════════════════════
+{
+const CLAUDE_MODEL = 'claude-sonnet-5-5'
+const DRIVE = 'Google Drive'
+const LIVE_FOLDER = 'CarbLens Live'
+const LS_DRIVE = 'cl_drive_state'
+const cap = name => (window.claude && window.claude.use) ? window.claude.use(name).catch(() => null) : Promise.resolve(null)
+
+// ── small helpers ────────────────────────────────────────────
+const strip = m => {
+  const out = {}
+  for (const k in m) if (k[0] !== '_' && k !== 'imageB64') out[k] = m[k]
+  out.hasImage = !!(m.imageB64 || m.hasImage)
+  return out
+}
+const b64ToBlob = (b64, mime) => {
+  const bin = atob(b64), arr = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i)
+  return new Blob([arr], { type: mime || 'image/jpeg' })
+}
+const localStamp = iso => {
+  const d = new Date(iso || Date.now()), p = n => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}${p(d.getMinutes())}`
+}
+const today = () => localStamp().slice(0, 10)
+const payloadOf = r => {
+  let p = r && (r.payload !== undefined ? r.payload : r)
+  if (typeof p === 'string') { try { p = JSON.parse(p) } catch (e) {} }
+  if (p && p.structuredContent) p = p.structuredContent
+  if (p && Array.isArray(p.content) && p.content[0] && typeof p.content[0].text === 'string') {
+    try { p = JSON.parse(p.content[0].text) } catch (e) {}
+  }
+  return p
+}
+
+// ── in-page confirm dialog (window.confirm is blocked in artifacts) ──
+window.askConfirm = function (msg, okLabel) {
+  return new Promise(resolve => {
+    const wrap = document.createElement('div')
+    wrap.className = 'cl-modal'
+    wrap.innerHTML = `<div class="cl-modal-box" role="dialog" aria-modal="true"><p></p><div class="cl-modal-row"><button class="btn-sec" data-v="0">Cancel</button><button class="btn-main" data-v="1"></button></div></div>`
+    wrap.querySelector('p').textContent = msg
+    wrap.querySelector('[data-v="1"]').textContent = okLabel || 'OK'
+    wrap.addEventListener('click', e => {
+      const v = e.target.getAttribute && e.target.getAttribute('data-v')
+      if (v === null && e.target !== wrap) return
+      wrap.remove(); resolve(v === '1')
+    })
+    document.body.appendChild(wrap)
+  })
+}
+window.confirm = () => false   // never block; callers use askConfirm
+window.alert = msg => notify(String(msg), 'err')
+
+// ── Claude in place of Gemini ────────────────────────────────
+// Keeps the old callGemini(parts) signature so every prompt in the app works
+// unchanged: parts are [{text}] or [{inline_data:{mime_type,data}}, {text}].
+window.callGemini = async function (parts) {
+  const sample = await cap('sample')
+  if (!sample) throw new Error('Claude is not available here. Open CarbLens inside Claude (app or claude.ai) while signed in.')
+  const images = [], texts = []
+  for (const p of parts) {
+    if (p.inline_data) images.push(b64ToBlob(p.inline_data.data, p.inline_data.mime_type))
+    else if (p.text) texts.push(p.text)
+  }
+  const opts = { model: CLAUDE_MODEL, modelTier: 'default', cache: false }
+  if (images.length) opts.images = images
+  let res
+  try { res = await sample(texts.join('\n\n') + '\n\nReply with the JSON or text requested only.', opts) }
+  catch (e) {
+    if (e && e.code === 'not_granted') throw new Error('CarbLens needs permission to ask Claude. Tap Analyse again and allow it.')
+    if (e && e.code === 'rate_limited') throw new Error('You have hit your Claude usage limit for now. Try again later.')
+    throw new Error('Claude could not analyse this: ' + ((e && e.message) || e))
+  }
+  const text = (res && res.text) || ''
+  if (!text.trim()) throw new Error('Claude returned an empty answer. Please try again.')
+  return text.trim().replace(/```json|```/g, '').trim()
+}
+
+// ── Storage: artifact database, mirrored to localStorage for fast start ──
+const Cloud = {
+  db: null, ready: false, synced: {}, configJSON: '', driveBusy: false, skipDrive: new Set(), hadConfig: false,
+  drive: (() => { try { return JSON.parse(localStorage.getItem(LS_DRIVE)) || {} } catch (e) { return {} } })(),
+  status: 'Connecting…', statusKind: ''
+}
+Cloud.drive.mealFiles = Cloud.drive.mealFiles || {}
+Cloud.drive.photoFiles = Cloud.drive.photoFiles || {}
+Cloud.drive.pending = Cloud.drive.pending || []
+window.Cloud = Cloud
+
+function setStatus(txt, kind) {
+  Cloud.status = txt; Cloud.statusKind = kind || ''
+  const lbl = document.getElementById('syncLbl'), ico = document.getElementById('syncIco'), btn = document.getElementById('syncBtn')
+  if (lbl) lbl.textContent = txt
+  if (ico) ico.textContent = kind === 'ok' ? '✓' : kind === 'err' ? '!' : '☁'
+  if (btn) btn.className = 'sync-btn ' + (kind || '')
+  const s = document.getElementById('cloudStatus')
+  if (s) s.textContent = statusLine()
+}
+function statusLine() {
+  const n = Cloud.drive.pending.length
+  const last = Cloud.drive.lastOk ? new Date(Cloud.drive.lastOk).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never'
+  return `Last saved to Drive: ${last}${n ? ` · ${n} change${n > 1 ? 's' : ''} waiting` : ''}`
+}
+function saveDriveState() {
+  try { localStorage.setItem(LS_DRIVE, JSON.stringify(Cloud.drive)) } catch (e) {}
+  if (Cloud.db) Cloud.db.doc('config/drive').set({ json: JSON.stringify(Cloud.drive) }).catch(() => {})
+}
+
+async function initCloud() {
+  const db = await cap('db')
+  if (!db) { setStatus('Offline', 'err'); notify('Could not reach your CarbLens storage. Meals stay on this device until it reconnects.', 'err'); return }
+  Cloud.db = db
+  const timer = setTimeout(() => { if (!Cloud.ready) setStatus('Slow…', 'err') }, 10000)
+  try {
+    const [mealsSnap, cfgSnap, drvSnap] = await Promise.all([
+      db.collection('meals').get(), db.doc('config/main').get(), db.doc('config/drive').get()
+    ])
+    clearTimeout(timer)
+    if (drvSnap.exists) {
+      try { const d = JSON.parse(drvSnap.data().json); Cloud.drive = { ...d, ...Cloud.drive, mealFiles: { ...d.mealFiles, ...Cloud.drive.mealFiles }, photoFiles: { ...d.photoFiles, ...Cloud.drive.photoFiles }, pending: [...new Set([...(d.pending || []), ...Cloud.drive.pending])] } } catch (e) {}
+    }
+    // Merge: database wins for meals it holds; meals only on this device are uploaded.
+    const remote = {}
+    mealsSnap.docs.forEach(s => { const d = s.data(); if (d && d.json) { try { remote[s.id] = JSON.parse(d.json) } catch (e) {} } })
+    const local = {}
+    state.meals.forEach(m => { local[m.id] = m })
+    const merged = []
+    for (const id in remote) {
+      const r = remote[id], l = local[id]
+      const keep = (l && (l._updatedAt || '') > (r._updatedAt || '')) ? l : { ...r, imageB64: l && l.imageB64, _imgSaved: l && l._imgSaved }
+      merged.push(keep)
+      Cloud.synced[id] = JSON.stringify(strip(r))
+    }
+    for (const id in local) if (!remote[id]) merged.push(local[id])
+    merged.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+    state.meals = merged
+    if (cfgSnap.exists) {
+      try {
+        const c = JSON.parse(cfgSnap.data().json)
+        if (c.settings) state.settings = { ...state.settings, ...c.settings }
+        if (c.favourites) state.favourites = c.favourites
+        if (c.narrative) state.narrative = c.narrative
+        Cloud.configJSON = cfgSnap.data().json
+        Cloud.hadConfig = true
+      } catch (e) {}
+    }
+    Cloud.ready = true
+    document.getElementById('icrDisplay').textContent = state.settings.icr
+    render()
+    loadPhotos()
+    _saveNow()          // push anything only this device had
+    setStatus('Saved', 'ok')
+    dailySnapshot()
+    pumpDrive()
+  } catch (e) {
+    clearTimeout(timer)
+    console.error('CarbLens: database load failed', e)
+    setStatus('Offline', 'err')
+    notify('Could not load your history from CarbLens storage: ' + (e.message || e), 'err')
+  }
+}
+
+async function loadPhotos() {
+  const need = state.meals.filter(m => m.hasImage && !m.imageB64).slice(0, 60)
+  for (const m of need) {
+    try {
+      const s = await Cloud.db.doc('photos/' + m.id).get()
+      if (s.exists && s.data().b64) { m.imageB64 = s.data().b64; m._imgSaved = true; m._cloudImg = true }
+    } catch (e) {}
+  }
+  if (need.length) render()
+}
+
+const _origSaveNow = window._saveNow
+window._saveNow = function () {
+  _origSaveNow()                     // localStorage + IndexedDB cache, as before
+  if (!Cloud.ready || !Cloud.db) return
+  const now = new Date().toISOString()
+  const ids = new Set()
+  for (const m of state.meals) {
+    ids.add(m.id)
+    const js = JSON.stringify(strip({ ...m, _updatedAt: undefined }))
+    if (Cloud.synced[m.id] === js) continue
+    m._updatedAt = now
+    const rec = strip(m); rec._updatedAt = now
+    Cloud.synced[m.id] = js
+    Cloud.db.doc('meals/' + m.id).set({ json: JSON.stringify(rec), ts: m.timestamp }).catch(e => { delete Cloud.synced[m.id]; console.error('db write failed', e); setStatus('Not saved', 'err') })
+    if (m.imageB64 && !m._cloudImg) {
+      m._cloudImg = true
+      Cloud.db.doc('photos/' + m.id).set({ b64: m.imageB64, mime: m.imageMime || 'image/jpeg' }).catch(e => { m._cloudImg = false; console.error('photo write failed', e) })
+    }
+    if (!Cloud.skipDrive.has(m.id)) queueDrive('meal:' + m.id)
+  }
+  Cloud.skipDrive.clear()
+  for (const id in Cloud.synced) {
+    if (ids.has(id)) continue
+    delete Cloud.synced[id]
+    Cloud.db.doc('meals/' + id).delete().catch(() => {})
+    Cloud.db.doc('photos/' + id).delete().catch(() => {})
+    queueDrive('del:' + id)
+  }
+  const cfg = JSON.stringify({ settings: state.settings, favourites: state.favourites, narrative: state.narrative })
+  if (cfg !== Cloud.configJSON) {
+    Cloud.configJSON = cfg
+    Cloud.db.doc('config/main').set({ json: cfg }).catch(e => console.error('config write failed', e))
+    queueDrive('snapshot')
+  }
+}
+
+// ── Google Drive: append-only files in "CarbLens/CarbLens Live" ──
+// One JSON file per meal (replaced when the meal changes), one JPEG per photo,
+// plus a daily full snapshot and a daily Google Sheet of every meal.
+function queueDrive(job) {
+  if (!Cloud.drive.pending.includes(job)) Cloud.drive.pending.push(job)
+  saveDriveState()
+  clearTimeout(Cloud._pumpT)
+  Cloud._pumpT = setTimeout(pumpDrive, 2500)
+  setStatus(`Saving…`, '')
+}
+
+async function driveCall(tool, input) {
+  const mcp = await cap('mcp')
+  if (!mcp) throw Object.assign(new Error('Google Drive is not connected to Claude.'), { code: 'no_mcp' })
+  return payloadOf(await mcp.callTool(DRIVE, tool, input))
+}
+
+async function ensureFolder() {
+  if (Cloud.drive.folderId) return Cloud.drive.folderId
+  const r = await driveCall('search_files', { query: `title = '${LIVE_FOLDER}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`, excludeContentSnippets: true, pageSize: 5 })
+  let id = r && r.files && r.files[0] && r.files[0].id
+  if (!id) {
+    const parent = await driveCall('search_files', { query: `title = 'CarbLens' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`, excludeContentSnippets: true, pageSize: 1 })
+    const pid = parent && parent.files && parent.files[0] && parent.files[0].id
+    const c = await driveCall('create_file', { title: LIVE_FOLDER, contentMimeType: 'application/vnd.google-apps.folder', ...(pid ? { parentId: pid } : {}) })
+    id = c && c.id
+  }
+  if (!id) throw new Error('Could not find or create the CarbLens Live folder in Drive.')
+  Cloud.drive.folderId = id
+  saveDriveState()
+  return id
+}
+
+async function createFile(title, fields) {
+  const folder = await ensureFolder()
+  const r = await driveCall('create_file', { title, parentId: folder, ...fields })
+  if (!r || !r.id) throw new Error('Drive did not confirm the file was saved.')
+  return r.id
+}
+async function trash(id) { if (id && id !== 'legacy') { try { await driveCall('trash_file', { fileId: id }) } catch (e) { console.warn('trash failed', id, e) } } }
+
+async function runJob(job) {
+  const [kind, id] = job.split(/:(.+)/)
+  if (kind === 'meal') {
+    const m = state.meals.find(x => x.id === id)
+    if (!m) return
+    const old = Cloud.drive.mealFiles[id]
+    const fid = await createFile(`meal ${localStamp(m.timestamp)} ${id.slice(0, 8)}.json`,
+      { textContent: JSON.stringify(strip(m), null, 2), contentMimeType: 'application/json', disableConversionToGoogleType: true })
+    Cloud.drive.mealFiles[id] = fid
+    if (old && old !== fid) await trash(old)
+    if (m.imageB64 && !Cloud.drive.photoFiles[id]) {
+      Cloud.drive.photoFiles[id] = await createFile(`photo ${localStamp(m.timestamp)} ${id.slice(0, 8)}.jpg`,
+        { base64Content: m.imageB64, contentMimeType: m.imageMime || 'image/jpeg', disableConversionToGoogleType: true })
+    }
+  } else if (kind === 'del') {
+    await trash(Cloud.drive.mealFiles[id]); delete Cloud.drive.mealFiles[id]
+    await trash(Cloud.drive.photoFiles[id]); delete Cloud.drive.photoFiles[id]
+  } else if (kind === 'snapshot') {
+    await writeSnapshot()
+  }
+}
+
+async function writeSnapshot() {
+  const day = today()
+  const data = buildExport()
+  delete data.config            // never put keys or device config in Drive
+  data.source = 'CarbLens artifact'
+  const fid = await createFile(`snapshot ${day}.json`, { textContent: JSON.stringify(data), contentMimeType: 'application/json', disableConversionToGoogleType: true })
+  if (Cloud.drive.snapshotDay === day && Cloud.drive.snapshotId) await trash(Cloud.drive.snapshotId)
+  Cloud.drive.snapshotId = fid; Cloud.drive.snapshotDay = day
+  // Readable sheet of every meal, rebuilt with the snapshot
+  const sid = await createFile('CarbLens meal log', { textContent: buildCSV(), contentMimeType: 'text/csv' })
+  if (Cloud.drive.sheetId) await trash(Cloud.drive.sheetId)
+  Cloud.drive.sheetId = sid
+}
+
+function dailySnapshot() { if (Cloud.drive.snapshotDay !== today()) queueDrive('snapshot') }
+
+async function pumpDrive() {
+  if (Cloud.driveBusy || !Cloud.ready) return
+  if (!Cloud.drive.pending.length) { setStatus('Saved', 'ok'); return }
+  Cloud.driveBusy = true
+  setStatus('Saving…', '')
+  try {
+    while (Cloud.drive.pending.length) {
+      const job = Cloud.drive.pending[0]
+      await runJob(job)
+      Cloud.drive.pending.shift()
+      Cloud.drive.lastOk = new Date().toISOString()
+      saveDriveState()
+    }
+    setStatus('Saved', 'ok')
+  } catch (e) {
+    console.error('CarbLens: Drive save failed', e)
+    const why = e.code === 'no_mcp' ? 'Connect Google Drive in Claude settings to back up.' : (e.message || String(e))
+    setStatus('Drive ✕', 'err')
+    notify('Not yet saved to Google Drive: ' + why + ' It will retry automatically.', 'err')
+    clearTimeout(Cloud._retryT)
+    Cloud._retryT = setTimeout(pumpDrive, 60000)
+  } finally {
+    Cloud.driveBusy = false
+  }
+}
+window.pumpDrive = pumpDrive
+
+// Header button: save now
+window.syncToDrive = function () {
+  if (!Cloud.drive.pending.length) queueDrive('snapshot')
+  pumpDrive()
+}
+window.uploadToDrive = window.syncToDrive
+window.maybeAutoBackup = () => {}
+window.showiOSHint = () => {}
+window.showInstallBanner = () => {}
+
+// ── CSV (shared by export and the Drive sheet) ───────────────
+function buildCSV() {
+  const esc = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s }
+  const header = ['Date', 'Time', 'Meal', 'Carbs (g)', 'Protein (g)', 'Fat (g)', 'Calories', 'Suggested (u)', 'Taken (u)', 'Split', 'Pre-glucose', 'Post-glucose', 'Change', 'ICR']
+  const rows = state.meals.map(m => {
+    const d = new Date(m.timestamp)
+    const delta = (m.preGlucose && m.postGlucose) ? m.postGlucose.value - m.preGlucose.value : ''
+    return [d.toLocaleDateString('en-GB'), d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+      m.description || m.nutrition?.mealDescription || '', m.nutrition?.carbs ?? '', m.nutrition?.protein ?? '', m.nutrition?.fat ?? '',
+      m.nutrition?.calories ?? '', m.dose?.total ?? '', m.dose?.taken ?? '', m.dose?.split ? 'yes' : 'no',
+      m.preGlucose?.value ?? '', m.postGlucose?.value ?? '', delta, '1:' + (m.icr ?? state.settings.icr)].map(esc).join(',')
+  })
+  return header.map(esc).join(',') + '\n' + rows.join('\n')
+}
+
+// ── Downloads: page-started downloads are blocked, so use the capability ──
+const _blobs = new Map()
+const _cou = URL.createObjectURL.bind(URL)
+URL.createObjectURL = o => { const u = _cou(o); if (o instanceof Blob) _blobs.set(u, o); return u }
+const _anchorClick = HTMLAnchorElement.prototype.click
+HTMLAnchorElement.prototype.click = function () {
+  if (!this.download || !/^blob:/.test(this.href)) return _anchorClick.call(this)
+  const filename = this.download, href = this.href
+  ;(async () => {
+    const dl = await cap('downloads')
+    if (!dl) { notify('Downloads are not available here. Your data is saved in Google Drive instead.', 'err'); return }
+    const blob = _blobs.get(href)
+    _blobs.delete(href)
+    if (!blob) { notify('Download failed.', 'err'); return }
+    const data = /json|csv|html|text/.test(blob.type) ? await blob.text() : blob
+    try { await dl.save({ filename, data }) } catch (e) { if (e && e.code !== 'dismissed') notify('Download was not saved.', 'err') }
+  })()
+}
+window.open = () => null   // exportPDF falls back to an HTML file download
+
+// ── Delete with an in-page confirm ───────────────────────────
+window.deleteMeal = async function (id) {
+  const m = state.meals.find(x => x.id === id)
+  if (!m) return
+  if (!(await askConfirm('Delete this meal permanently? Its Drive copy is moved to the Drive bin.', 'Delete'))) return
+  try { ImageStore.del(id).catch(() => {}) } catch (e) {}
+  state.meals = state.meals.filter(x => x.id !== id)
+  save(); render(); notify('Meal deleted', 'ok')
+}
+
+// ── Import history: old CarbLens backups in Drive, or a JSON file ──
+window.importFromDrive = async function () {
+  const btn = document.getElementById('importDriveBtn')
+  const set = t => { if (btn) btn.textContent = t }
+  try {
+    set('Looking for your latest backup…')
+    const r = await driveCall('search_files', { query: `title contains 'carblens-backup' and trashed = false`, orderBy: 'modifiedTime desc', excludeContentSnippets: true, pageSize: 5 })
+    const f = r && r.files && r.files[0]
+    if (!f) { notify('No CarbLens backup found in your Drive.', 'err'); set('Import history from Drive'); return }
+    const mb = f.fileSize ? (f.fileSize / 1048576).toFixed(1) + ' MB' : ''
+    if (!(await askConfirm(`Import "${f.title}" ${mb ? '(' + mb + ')' : ''}? Meals already here are kept; new ones are added.`, 'Import'))) { set('Import history from Drive'); return }
+    set('Downloading… this can take a minute')
+    const mcp = await cap('mcp')
+    const res = await mcp.callTool(DRIVE, 'download_file_content', { fileId: f.id })
+    let b64 = ''
+    for (const c of (res.content || [])) {
+      const r = c.resource || c
+      if (typeof r.blob === 'string') { b64 = r.blob; break }
+      if (typeof r.data === 'string' && c.type !== 'text') { b64 = r.data; break }
+    }
+    if (!b64) { const p = payloadOf(res); b64 = p && (p.content || p.base64Content) }
+    if (b64 === '(file sent separately)') b64 = ''
+    if (!b64) throw new Error('Drive returned no content')
+    const bin = atob(b64), bytes = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+    const json = JSON.parse(new TextDecoder().decode(bytes))
+    await mergeBackup(json, true)
+  } catch (e) {
+    console.error(e)
+    if (e && e.code === 'response_too_large') { notify('That backup is too big to fetch here. Tap "Import from a backup file" and pick it from Google Drive in the file picker.', 'err'); set('Import history from Drive'); return }
+    notify('Import from Drive failed: ' + (e.message || e) + '. You can pick the backup file instead.', 'err')
+  }
+  set('Import history from Drive')
+}
+
+async function mergeBackup(d, legacyPhotos) {
+  if (!d || !Array.isArray(d.meals)) throw new Error('That file is not a CarbLens backup')
+  const existing = new Set(state.meals.map(m => m.id))
+  const fresh = d.meals.filter(m => m && m.id && !existing.has(m.id)).map(m => {
+    const c = { ...m }
+    if (typeof c.imageB64 !== 'string' || c.imageB64.length < 100 || !/^[A-Za-z0-9+/=]+$/.test(c.imageB64.slice(0, 200))) { c.imageB64 = null; c.hasImage = false }
+    else c.hasImage = true
+    // Photos from the old backups are already in Drive; don't upload them twice.
+    if (legacyPhotos && c.imageB64) Cloud.drive.photoFiles[c.id] = 'legacy'
+    return c
+  })
+  state.meals = [...state.meals, ...fresh].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+  if (d.settings && (!Cloud.hadConfig || existing.size === 0)) state.settings = { ...state.settings, ...d.settings }
+  if (Array.isArray(d.favourites)) {
+    const ids = new Set(state.favourites.map(f => f.id))
+    state.favourites = [...state.favourites, ...d.favourites.filter(f => f && !ids.has(f.id))]
+  }
+  fresh.forEach(m => Cloud.skipDrive.add(m.id))   // covered by the snapshot; no file per old meal
+  saveDriveState()
+  clearTimeout(_saveTimer); _saveNow(); render()
+  queueDrive('snapshot')
+  notify(`Imported ${fresh.length} meals${fresh.length ? '' : ' (everything was already here)'}.`, 'ok')
+}
+
+window.restoreBackup = function (input) {
+  const file = input.files[0]
+  if (!file) return
+  const reader = new FileReader()
+  reader.onload = async e => {
+    try {
+      const d = JSON.parse(e.target.result)
+      if (!(await askConfirm(`Import ${(d.meals || []).length} meals from this file? Meals already here are kept.`, 'Import'))) return
+      await mergeBackup(d, false)
+    } catch (err) { notify('Could not import: ' + err.message, 'err') }
+  }
+  reader.readAsText(file)
+}
+
+// ── Dictation (SpeechRecognition is blocked in the frame) ────
+let _dict = null
+cap('dictation').then(d => {
+  _dict = d
+  if (!d) { document.documentElement.classList.add('no-dictation'); return }
+  d.onFinal(({ text }) => {
+    const ta = document.getElementById('mealDesc')
+    const base = (ta ? ta.value : state.log.description).trim()
+    state.log.description = base ? base + ' ' + text : text
+    if (ta) ta.value = state.log.description
+    updateAnalyzeBtn()
+  })
+  d.onState(({ state: st }) => {
+    _sttListening = st === 'listening'
+    const btn = document.getElementById('sttBtn'), icon = document.getElementById('sttIcon')
+    if (btn) btn.classList.toggle('listening', _sttListening)
+    if (icon) icon.innerHTML = _sttListening ? ICONS.stop : ICONS.mic
+  })
+})
+window.toggleSpeech = function () {
+  if (!_dict) { notify('Use the microphone on your keyboard to dictate here.'); return }
+  if (_sttListening) { _dict.stop().catch(() => {}); return }
+  _dict.start().catch(e => { if (e && e.code === 'not_granted') notify('Microphone permission was declined.', 'err') })
+}
+
+// ── Settings panel for AI + backup ───────────────────────────
+window.cloudSettingsHTML = function () {
+  return `
+    <div class="set-sec">
+      <div class="set-ttl">Meal analysis</div>
+      <div class="integ-card"><div class="integ-note small">Photos and descriptions are analysed by Claude Sonnet using your Claude plan. No API key is needed. The first analysis asks your permission.</div></div>
+    </div>
+    <div class="set-sec">
+      <div class="set-ttl">Google Drive backup</div>
+      <div class="integ-card">
+        <div class="integ-note small">Every meal is saved automatically to <b>CarbLens › CarbLens Live</b> in your Google Drive: one file per meal, each photo, a daily full snapshot and a "CarbLens meal log" sheet. It is also kept in your CarbLens storage in Claude, so a new phone picks up where you left off.</div>
+        <div class="integ-note small" id="cloudStatus">${escapeHTML(statusLine())}</div>
+        <button class="btn-ghost" onclick="syncToDrive()" style="width:100%">☁ Save to Drive now</button>
+        <button class="btn-ghost" id="importDriveBtn" onclick="importFromDrive()" style="width:100%">Import history from Drive</button>
+        <div class="photo-btn-wrap" style="border-style:dashed;border-color:var(--border-b)">
+          <div class="ph-btn-inner" style="padding:10px 16px;font-size:13px;gap:6px"><span>Import from a backup file</span></div>
+          <input type="file" accept=".json,application/json" onchange="restoreBackup(this)" class="ph-file-inp">
+        </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button class="btn-ghost" onclick="exportCSV()" style="flex:1">↓ CSV</button>
+          <button class="btn-ghost" onclick="exportPDF()" style="flex:1">↓ Report</button>
+        </div>
+      </div>
+    </div>`
+}
+
+// ── Styles for the additions ─────────────────────────────────
+const st = document.createElement('style')
+st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.cl-modal-box{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px}
+.cl-modal-box p{margin:0 0 14px;font-size:16px;line-height:1.45;color:var(--text)}
+.cl-modal-row{display:flex;gap:10px}.cl-modal-row .btn-main{flex:1}
+.no-dictation #sttBtn{display:none}
+.hdr{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+.sync-btn{min-width:44px;min-height:40px}
+@media(max-width:430px){.tagline{display:none}}`
+document.head.appendChild(st)
+
+// ── Start ────────────────────────────────────────────────────
+setStatus('Connecting…', '')
+initCloud()
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pumpDrive() })
+}
