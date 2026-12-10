@@ -500,6 +500,9 @@ window.cloudSettingsHTML = function () {
 const st = document.createElement('style')
 st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
 .cl-modal-box{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px}
+.cl-modal{animation:fade .2s ease both}.cl-modal-box{animation:sheetUp .32s cubic-bezier(.32,.72,0,1) both}
+@keyframes sheetUp{from{transform:translateY(24px);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.cl-modal-box{animation:fade .2s ease both}}
 .cl-modal-box p{margin:0 0 14px;font-size:16px;line-height:1.45;color:var(--text)}
 .cl-modal-row{display:flex;gap:10px}.cl-modal-row .btn-main{flex:1}
 .no-dictation #sttBtn{display:none}
