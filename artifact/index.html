@@ -854,6 +854,9 @@ body{overflow-x:clip!important}
 .stt-wrap{position:relative}
 .stt-wrap .field{min-height:96px;padding-right:60px;line-height:1.45;resize:vertical}
 .stt-btn{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:12px;background:var(--surface2);color:var(--text);display:flex;align-items:center;justify-content:center}
+.stt-btn{border:0!important;box-shadow:none!important}.stt-btn:active{background:var(--border)!important;color:var(--text)!important}
+/* room under the header for claude.ai's floating button on the owner's view */
+.main>.pg:first-child{padding-top:28px}
 .stt-btn svg{width:20px;height:20px}
 .stt-btn.listening{background:var(--danger);color:#fff}
 .again{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -16px;padding:2px 16px 4px;scrollbar-width:none}
