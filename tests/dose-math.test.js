@@ -1,0 +1,184 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const D = require('./load-dose-math')
+
+const S = { icr: 5.5, isf: 40, targetGlucose: 100, maxBolus: 25, doseIncrement: 1 }
+const calc = (o) => D.calculate({ settings: S, ...o, settings: { ...S, ...(o.settings || {}) } })
+
+test('food only: carbs / ICR rounded to nearest unit', () => {
+  assert.equal(calc({ carbs: 55 }).total, 10)          // 10.0
+  assert.equal(calc({ carbs: 60 }).total, 11)          // 10.9
+  assert.equal(calc({ carbs: 57 }).total, 10)          // 10.36
+  assert.equal(calc({ carbs: 0 }).total, 0)
+})
+
+test('rounds ONCE after adding food + correction (old code rounded each part)', () => {
+  // 92g / 5.5 = 16.73, (160-100)/40 = 1.5  → exact 18.23 → 18u. Old code: 17 + 2 = 19u.
+  const d = calc({ carbs: 92, glucose: 160 })
+  assert.equal(d.total, 18)
+  assert.equal(d.foodDose, 16.7)
+  assert.equal(d.correctionDose, 1.5)
+  assert.equal(d.exactTotal, 18.23)
+  // 8.5 + 0.5 = 9, not 9 + 1 = 10
+  const e = D.calculate({ carbs: 85, glucose: 120, settings: { icr: 10, isf: 40, targetGlucose: 100, maxBolus: 25 } })
+  assert.equal(e.total, 9)
+})
+
+test('below target reduces the dose; never negative', () => {
+  const d = calc({ carbs: 55, glucose: 80 })        // 10 - 0.5 = 9.5 → 10
+  assert.equal(d.correctionDose, -0.5)
+  assert.equal(d.total, 10)
+  const z = calc({ carbs: 5, glucose: 60 })         // 0.9 - 1 = -0.1 → 0
+  assert.equal(z.total, 0)
+  assert.ok(Object.is(z.total, 0) || z.total === 0)
+})
+
+test('half-unit pens round to 0.5', () => {
+  const d = calc({ carbs: 50, settings: { doseIncrement: 0.5 } }) // 9.09 → 9
+  assert.equal(d.total, 9)
+  const e = calc({ carbs: 52, settings: { doseIncrement: 0.5 } }) // 9.45 → 9.5
+  assert.equal(e.total, 9.5)
+  const bad = calc({ carbs: 52, settings: { doseIncrement: 0.3 } }) // unsupported → whole units
+  assert.equal(bad.total, 9)
+})
+
+test('glucose status bands', () => {
+  assert.equal(calc({ carbs: 30, glucose: 65 }).glucoseStatus, 'hypo')
+  assert.equal(calc({ carbs: 30, glucose: 80 }).glucoseStatus, 'low')
+  assert.equal(calc({ carbs: 30, glucose: 110 }).glucoseStatus, 'normal')
+  assert.equal(calc({ carbs: 30, glucose: 131 }).glucoseStatus, 'high')
+  assert.equal(calc({ carbs: 30 }).glucoseStatus, 'normal')
+  // Target below 90: 85 is above target, so not "low"
+  assert.equal(calc({ carbs: 30, glucose: 85, settings: { targetGlucose: 80 } }).glucoseStatus, 'normal')
+})
+
+test('mmol/L-looking glucose is ignored with a warning', () => {
+  const d = calc({ carbs: 55, glucose: 6.5 })
+  assert.equal(d.correctionDose, 0)
+  assert.equal(d.total, 10)
+  assert.equal(d.glucoseStatus, 'normal')
+  assert.match(d.warnings.join(' '), /mmol\/L/)
+  assert.equal(D.readGlucose('5.4').problem, 'mmol')
+  assert.equal(D.readGlucose(700).problem, 'range')
+  assert.equal(D.readGlucose('').value, null)
+  assert.equal(D.readGlucose('abc').value, null)
+  assert.equal(D.readGlucose(145).value, 145)
+})
+
+test('max-bolus cap keeps the breakdown honest', () => {
+  const d = calc({ carbs: 200, glucose: 250 }) // 36.4 + 3.75 = 40.1 → 40 → capped 25
+  assert.equal(d.capped, true)
+  assert.equal(d.total, 25)
+  assert.equal(d.uncappedTotal, 40)
+  assert.equal(d.foodDose, 36.4)          // not rewritten
+  assert.equal(d.correctionDose, 3.8)
+  assert.match(d.warnings.join(' '), /capped at 25u/)
+  // Half-unit cap with an odd max never exceeds the max
+  const h = calc({ carbs: 300, settings: { maxBolus: 12.3, doseIncrement: 0.5 } })
+  assert.equal(h.total, 12)
+})
+
+test('carb ceiling at 300 g', () => {
+  const d = calc({ carbs: 450 })
+  assert.equal(d.foodDose, 54.5)
+  assert.match(d.warnings.join(' '), /capped at 300g/)
+})
+
+test('bad inputs never produce NaN', () => {
+  for (const carbs of [null, undefined, 'x', -20, NaN, Infinity]) {
+    const d = calc({ carbs, glucose: 'abc' })
+    assert.equal(d.total, 0)
+    assert.ok(Number.isFinite(d.total))
+  }
+  assert.equal(calc({ carbs: '55' }).total, 10) // numeric strings accepted
+})
+
+test('invalid ICR blocks the dose instead of guessing', () => {
+  for (const icr of [0, 0.5, -3, 'abc', null, 80]) {
+    const d = calc({ carbs: 60, settings: { icr } })
+    assert.equal(d.blocked, true)
+    assert.equal(d.total, 0)
+    assert.match(d.warnings[0], /ICR/)
+  }
+})
+
+test('invalid ISF/target: no correction, with a warning', () => {
+  const d = calc({ carbs: 55, glucose: 200, settings: { isf: 0 } })
+  assert.equal(d.correctionDose, 0)
+  assert.equal(d.total, 10)
+  assert.match(d.warnings.join(' '), /ISF or target/)
+  const e = calc({ carbs: 55, glucose: 200, settings: { targetGlucose: 40 } })
+  assert.equal(e.correctionDose, 0)
+})
+
+test('split: parts always add up to the total', () => {
+  for (let carbs = 0; carbs <= 300; carbs += 7) {
+    for (const glucose of [null, 75, 100, 140, 220, 380]) {
+      for (const inc of [1, 0.5]) {
+        const d = calc({ carbs, glucose, isSplit: true, settings: { doseIncrement: inc } })
+        if (d.split) {
+          assert.ok(d.now >= 0 && d.later > 0, JSON.stringify(d))
+          assert.equal(Math.round((d.now + d.later) * 10) / 10, d.total, JSON.stringify(d))
+          assert.ok(!d.capped)
+        }
+        assert.ok(d.total >= 0)
+      }
+    }
+  }
+})
+
+test('split: correction goes up front, 60% of food now', () => {
+  // food 16.73, corr 1.5: now = 10.04 + 1.5 = 11.5 → 12, later = 18 - 12 = 6
+  const d = calc({ carbs: 92, glucose: 160, isSplit: true })
+  assert.equal(d.split, true)
+  assert.equal(d.total, 18)
+  assert.equal(d.now, 12)
+  assert.equal(d.later, 6)
+  assert.equal(d.delay, 90)
+})
+
+test('split skipped with a reason when it cannot work', () => {
+  const small = calc({ carbs: 5, isSplit: true })
+  assert.equal(small.split, false)
+  assert.match(small.splitNote, /too small/)
+  const capped = calc({ carbs: 250, isSplit: true })
+  assert.equal(capped.split, false)
+  assert.match(capped.splitNote, /cap/)
+  const allNow = calc({ carbs: 10, glucose: 400, isSplit: true }) // food 1.8, corr 7.5 → now rounds to the whole 9u
+  assert.equal(allNow.split, false)
+  assert.match(allNow.splitNote, /nothing to give later/)
+})
+
+test('stacking note only for a correction within 2h of a real dose', () => {
+  const recent = calc({ carbs: 30, glucose: 200, lastDose: { units: 8, minutesAgo: 45 } })
+  assert.match(recent.warnings.join(' '), /8u 45 min ago/)
+  assert.equal(calc({ carbs: 30, glucose: 200, lastDose: { units: 8, minutesAgo: 150 } }).warnings.length, 0)
+  assert.equal(calc({ carbs: 30, glucose: 90, lastDose: { units: 8, minutesAgo: 30 } }).warnings.length, 0)
+  assert.equal(calc({ carbs: 30, glucose: 200, lastDose: null }).warnings.length, 0)
+})
+
+test('settings validation matches the calculator', () => {
+  assert.equal(D.checkSetting('icr', '5.5').ok, true)
+  assert.equal(D.checkSetting('icr', 0).ok, false)
+  assert.equal(D.checkSetting('icr', 51).ok, false)
+  assert.equal(D.checkSetting('targetGlucose', 60).ok, false)
+  assert.equal(D.checkSetting('isf', 'x').ok, false)
+  assert.equal(D.checkSetting('maxBolus', 0).ok, false)
+})
+
+test('insulin given prefers the confirmed dose; food insulin strips the correction', () => {
+  assert.equal(D.insulinGiven({ total: 10 }), 10)
+  assert.equal(D.insulinGiven({ total: 10, taken: 8 }), 8)
+  assert.equal(D.insulinGiven({ total: 10, taken: 0 }), 0)
+  assert.equal(D.insulinGiven(null), 0)
+  assert.equal(D.foodInsulin({ total: 12, correctionDose: 2 }), 10)
+  assert.equal(D.foodInsulin({ total: 8, correctionDose: -1 }), 9)
+  assert.equal(D.foodInsulin({ total: 1, correctionDose: 3 }), 0)
+})
+
+test('correctionUnits is exact (unrounded)', () => {
+  assert.equal(D.correctionUnits(160, S), 1.5)
+  assert.equal(D.correctionUnits(90, S), -0.25)
+  assert.equal(D.correctionUnits(null, S), 0)
+  assert.equal(D.correctionUnits(5, S), 0)
+})
