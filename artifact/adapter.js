@@ -505,6 +505,7 @@ st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0
 .no-dictation #sttBtn{display:none}
 .hdr{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 .sync-btn{min-width:44px;min-height:40px}
+.sync-btn.ok{display:none!important}
 @media(max-width:430px){.tagline{display:none}}`
 document.head.appendChild(st)
 
