@@ -776,7 +776,11 @@ html[data-theme="light"] .hdr,.hdr{background:color-mix(in srgb,var(--bg) 88%,tr
 .brand-mark svg{width:30px;height:30px}
 .logo{font-size:19px;font-weight:800;letter-spacing:-.01em;font-stretch:110%;color:var(--text)}
 .logo-thin{font-weight:500;color:var(--text)}
-.tagline,.theme-toggle,.icr-pill{display:none!important}
+.tagline,.icr-pill{display:none!important}
+.hdr-r{display:flex;align-items:center;gap:8px}
+.theme-toggle{width:44px!important;height:44px!important;border-radius:50%;border:1px solid var(--border)!important;background:var(--surface)!important;color:var(--text)!important;transition:transform .16s var(--ease)}
+.theme-toggle:active{transform:scale(.94)}
+.theme-toggle .tt-svg{width:20px;height:20px}
 .sync-btn{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:14px;font-weight:600}
 .sync-btn #syncIco{width:8px;height:8px;border-radius:50%;background:var(--dim);font-size:0;overflow:hidden;flex:none}
 .sync-btn.ok #syncIco{background:var(--accent)}.sync-btn.err #syncIco{background:var(--danger)}
@@ -1014,13 +1018,13 @@ html:not([data-theme="light"]) .toast.info i{background:#2a57c2}
       </div>
     </div>
     <div class="hdr-r">
-      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle light/dark mode">
-        <svg id="themeIconMoon" class="tt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-        <svg id="themeIconSun" class="tt-svg" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
-      </button>
       <button class="icr-pill" id="icrPill" onclick="nav('settings')">ICR 1:<span id="icrDisplay">5.5</span></button>
       <button class="sync-btn" id="syncBtn" onclick="syncToDrive()" title="Backup">
         <span id="syncIco"></span><span id="syncLbl" class="sync-lbl-txt">Saved</span>
+      </button>
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Light or dark" aria-label="Switch light or dark mode">
+        <svg id="themeIconMoon" class="tt-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg id="themeIconSun" class="tt-svg" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
       </button>
     </div>
   </header>
