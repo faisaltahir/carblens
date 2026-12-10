@@ -871,6 +871,11 @@ body{overflow-x:clip!important}
 .today-row{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .today-row:first-of-type{border-top:0}
 .today-row img,.today-row .ph{width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--surface2)}
+.today-row .ph{display:grid;place-items:center;color:var(--muted)}
+.today-row .ph.typed{background:transparent;border:1.5px dashed var(--line)}
+.today-row .ph.loading{animation:phPulse 1.2s ease-in-out infinite}
+@keyframes phPulse{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.today-row .ph.loading{animation:none}}
 .today-row .nm{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .today-row .tm{font-size:13px;color:var(--muted)}
 .today-row .vals{text-align:right;font-size:14px;font-weight:700;line-height:1.3}
@@ -2124,7 +2129,7 @@ function renderInput() {
       <div style="margin-top:6px">
       ${today.map(m => `
         <div class="today-row" onclick="openLastMeal('${m.id}')" style="cursor:pointer">
-          ${m.imageB64 ? `<img src="data:${m.imageMime || 'image/jpeg'};base64,${m.imageB64}" alt="">` : '<div class="ph"></div>'}
+          ${m.imageB64 ? `<img src="data:${m.imageMime || 'image/jpeg'};base64,${m.imageB64}" alt="">` : (m.hasImage && !m._noPhoto) ? '<div class="ph loading" aria-label="Photo loading"></div>' : '<div class="ph typed" title="Typed, no photo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg></div>'}
           <div style="min-width:0"><div class="nm">${escapeHTML(m.description || m.nutrition.mealDescription)}</div><div class="tm">${fmtTime(m.timestamp)}${m.preGlucose ? ` · ${m.preGlucose.value}${m.postGlucose ? ` → ${m.postGlucose.value}` : ''} mg/dL` : ''}</div></div>
           <div class="vals"><div class="carb">${m.nutrition.carbs} g</div><div class="ins">${DoseMath.insulinGiven(m.dose)} u</div></div>
         </div>`).join('')}

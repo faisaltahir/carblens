@@ -171,14 +171,18 @@ async function initCloud() {
 }
 
 async function loadPhotos() {
-  const need = state.meals.filter(m => m.hasImage && !m.imageB64).slice(0, 60)
-  for (const m of need) {
-    try {
-      const s = await Cloud.db.doc('photos/' + m.id).get()
-      if (s.exists && s.data().b64) { m.imageB64 = s.data().b64; m._imgSaved = true; m._cloudImg = true }
-    } catch (e) {}
+  const need = state.meals.filter(m => m.hasImage && !m.imageB64)
+    .sort((x, y) => new Date(y.timestamp) - new Date(x.timestamp))
+  for (let i = 0; i < need.length; i += 6) {
+    await Promise.all(need.slice(i, i + 6).map(async m => {
+      try {
+        const s = await Cloud.db.doc('photos/' + m.id).get()
+        if (s.exists && s.data().b64) { m.imageB64 = s.data().b64; m._imgSaved = true; m._cloudImg = true }
+        else m._noPhoto = true
+      } catch (e) {}
+    }))
+    if (i === 0 || i + 6 >= need.length) render()
   }
-  if (need.length) render()
 }
 
 const _origSaveNow = window._saveNow
