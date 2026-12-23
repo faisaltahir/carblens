@@ -697,14 +697,14 @@ const trendKey = l => l.trend ? l.trend.text.replace(' ', '-') : null
 function sportAdvice(s) {
   const now = Date.now(), r = sportReading(), set = state.settings
   const phase = now < s.at ? 'before' : now < endOf(s) ? 'during' : 'after'
-  const effort = Math.max(0, SportLab.EFFORTS.indexOf(s.level)), active = sportActive(Math.max(now, s.at)), activeNow = sportActive(now)
+  const effort = Math.max(0, SportLab.EFFORTS.indexOf(s.level)), sports = (s.sports || [{ id: 'other', minutes: s.amount }]).map(x => ({ ...x, effort: x.effort == null ? effort : x.effort })), active = sportActive(Math.max(now, s.at)), activeNow = sportActive(now)
   const last = GlucoseLab.slice(Glu.log, now - 86400000, now)
   const lowest24 = last.length ? Math.min(...last.map(p => p[1])) : null
   if (phase === 'after') return { phase, effort, s, active }
+  const left = (endOf(s) - Math.max(now, s.at)) / 60000, carry = SportLab.carry(sports, active, left), first = carry.rows[0] ? sports.find(x => x.id === carry.rows[0].id) : sports[0]
   // Insulin working now counts, even if less will be left at the start.
-  const c = SportLab.check({ phase, glucose: r.value, trend: r.trend, active: activeNow, lowest24, isf: clampNum(set.isf, 5, 300, 40), target: clampNum(set.targetGlucose, 40, 400, 100), increment: Number(set.doseIncrement) === 0.5 ? 0.5 : 1 })
-  const left = (endOf(s) - Math.max(now, s.at)) / 60000
-  return { phase, effort, s, r, c, active, activeNow, lowest24, carry: SportLab.carry(left, effort, active), early: s.at - now > 25 * 60000, far: s.at - now > 2 * 3600000 }
+  const c = SportLab.check({ phase, glucose: r.value, trend: r.trend, active: activeNow, lowest24, isf: clampNum(set.isf, 5, 300, 40), icr: clampNum(set.icr, 1, 150, 10), effort: first.effort, minutes: left, weights: sports.every(x => x.id === 'gym'), target: clampNum(set.targetGlucose, 40, 400, 100), increment: Number(set.doseIncrement) === 0.5 ? 0.5 : 1 })
+  return { phase, effort, s, r, c, active, activeNow, lowest24, carry, early: s.at - now > 25 * 60000, far: s.at - now > 2 * 3600000 }
 }
 const g2 = c => `${c[0]} to ${c[1]} g`
 function sportAdviceHTML(s) {
@@ -728,7 +728,9 @@ function sportAdviceHTML(s) {
     head = `Take ${g2(c.carbs)} of fast carbs, then wait`
     li.push(`${during ? 'Pause until' : 'Start once'} you are 90 or above with a level or rising arrow. Check in 15 minutes.`)
   } else if (c.action === 'eat') {
-    head = `Take ${g2(c.carbs)} of carbs ${during ? 'now' : when}, no insulin`
+    const later = a.carry.rows.reduce((t, x) => t + x.grams, 0)
+    head = `Take ${g2(c.carbs)} of carbs ${during ? 'now' : when}, then about ${later} g ${during ? 'over the rest' : 'as you play'}`
+    li.push('No insulin for these carbs.')
     li.push({ insulin: `About ${Math.round(a.activeNow * 10) / 10} u of insulin is still working, and sport makes it act harder.`, 'recent-low': `You were at ${a.lowest24} in the last 24 hours, which makes another low during sport more likely.`, dropping: `You are at ${r.value} but dropping.` }[c.why] || `${r.value} leaves little room for the drop that sport brings.`)
   } else if (c.action === 'high') {
     head = during ? 'High. No insulin while you play' : c.units ? `High. Consider ${c.units} u, half a usual correction` : 'High. No extra insulin'
@@ -736,13 +738,14 @@ function sportAdviceHTML(s) {
     li.push(during ? 'Drink water, keep it gentle and check again in 30 minutes.' : c.units ? 'No carbs. Sport will make this insulin act harder, so don\'t round it up. Log it if you take it.' : c.why === 'insulin' ? 'The insulin still working, plus the sport, should bring you down. No carbs.' : 'You are already coming down, or too close for half a correction. No carbs.')
   } else {
     head = during ? 'You are fine to carry on' : 'No carbs and no insulin needed'
-    li.push(c.why === 'rising' ? `You are at ${r.value} and rising. Check again in 15 to 20 minutes.` : during ? `You are at ${r.value}. Look again in 30 minutes.` : r.value > 180 ? 'Sport should bring this down, so don\'t correct it first.' : 'You are in a good place to start.')
+    li.push(c.why === 'weights' ? 'Weights often push glucose up, so you can start from here. Check again in 30 minutes.' : c.why === 'rising' ? `You are at ${r.value} and rising. Check again in 15 to 20 minutes.` : during ? `You are at ${r.value}. Look again in 30 minutes.` : r.value > 180 ? 'Sport should bring this down, so don\'t correct it first.' : 'You are in a good place to start.')
   }
   const needTrend = !a.far && r.value && r.typed && r.value >= 70
   if (a.far || (c.action !== 'ask' && c.action !== 'stop')) {
     if (!during && a.early && !a.far) li.push(`Check again at <b>${hhmm(s.at - 15 * 60000)}</b>. This updates with your reading.`)
-    if (during) li.push(`Have about <b>${a.carry.total} g</b> left for the rest.`)
-    else li.push(`Take <b>${a.carry.total} g of fast carbs</b> with you, about ${a.carry.perHour} g for each hour.`, 'While playing, look at your arrow every 20 to 30 minutes. Open this again for what to take.')
+    const parts = a.carry.rows.map(x => `<b>${x.grams} g</b> over ${span(x.minutes)} of ${SportLab.SPORTS[x.id].name.split(',')[0].toLowerCase()}`).join(', then ')
+    if (during) li.push(`For the rest, plan on about ${parts}.`)
+    else li.push(`While you play, plan on about ${parts}. Take <b>${a.carry.total} g of fast carbs</b> with you.`, 'That is a starting point. Look at your arrow every 20 to 30 minutes and open this again: skip the carbs if you are rising or above 180.')
     const own = ownNeed(s)
     if (own) li.push(`In your last ${own.n} sessions of this, you needed about <b>${own.g} g an hour</b> to stay level.`)
   }
@@ -770,7 +773,7 @@ function sportPaint() {
 // The form
 const draftSession = () => {
   const c = state.sport, mins = c.sports.reduce((t, s) => t + (parseFloat(s.minutes) || 0), 0)
-  return { at: startOf(c), amount: Math.max(1, mins), sports: c.sports.map(s => ({ id: s.id, minutes: parseFloat(s.minutes) || 0 })), level: c.level, draft: true }
+  return { at: startOf(c), amount: Math.max(1, mins), sports: c.sports.map(s => ({ id: s.id, minutes: parseFloat(s.minutes) || 0, effort: c.picked ? SportLab.EFFORTS.indexOf(c.level) : SportLab.SPORTS[s.id].effort })), level: c.level, draft: true }
 }
 function startOf(c) {
   const m = /^(\d\d):(\d\d)/.exec(c.time || ''), now = Date.now()
@@ -801,7 +804,7 @@ window.sportHTML = function () {
       <div class="seg" role="group" aria-label="How hard">${SportLab.EFFORTS.map(l => `<button class="${c.level === l ? 'on' : ''}" aria-pressed="${c.level === l}" onclick="state.sport.level='${l}';state.sport.picked=true;render()">${l}</button>`).join('')}</div>
       <div class="sp-adv" id="sportAdvice" aria-live="polite">${sportAdviceHTML(draftSession())}</div>
       <button class="btn-main" onclick="saveSport()">Save plan</button>
-      <details class="notes"><summary>Where this comes from</summary><p class="set-note">Glucose limits and carbs by arrow follow the EASD and ISPAD position statement on sensors and exercise (Moser, 2020). Carbs per hour and meal dose cuts follow the Lancet consensus on exercise in type 1 diabetes (Riddell, 2017). They are averages. Your own sessions show what fits you, so go through them with your diabetes team.</p></details>
+      <details class="notes"><summary>Where this comes from</summary><p class="set-note">Glucose limits and carbs by arrow follow the EASD and ISPAD position statement on sensors and exercise (Moser, 2020). Carbs per hour and meal dose cuts follow the Lancet consensus on exercise in type 1 diabetes (Riddell, 2017). CarbLens then adjusts the first amount for the sport, its length and your own carb ratio and correction factor, and keeps it between 10 and 35 g. These are averages. Your own sessions show what fits you, so go through them with your diabetes team.</p></details>
     </section>`
 }
 window.openSport = function () {
@@ -1024,7 +1027,7 @@ function whoopApply() {
     state.settings.profile = { ...p, weight: p.weight || b.weightKg, height: p.height || b.heightCm }
     save()
   }
-  if (changed) { queueDrive('snapshot'); glucoseRepaint(); sportPaint() }
+  if (changed) { queueDrive('snapshot'); glucoseRepaint(); sportPaint() } else dayPaint()
 }
 
 const shotButton = e => state.shot && state.shot.id === e.id ? (state.shot.busy ? '<p class="set-note" role="status">Reading the screenshot…</p>' : shotHTML(e))
@@ -1155,6 +1158,7 @@ function glucoseRepaint() {
   if (state.page === 'history' || state.page === 'stats') { render(); return }
   const el = document.getElementById('tracking')
   if (el) el.outerHTML = trackingHTML()
+  dayPaint()
 }
 
 // ── What each meal and dose did ──────────────────────────────
@@ -1242,8 +1246,65 @@ window.impactHTML = function (m) {
   </div>`
 }
 
+// ── Main screen: Libre and WHOOP on one time axis ────────────
+// Glucose on top with meals and doses, then insulin still working, then sleep and sport.
+// Three lanes that share the time axis, because their units don't mix.
+const DAY_SPANS = [6, 12, 24]
+window.setDaySpan = h => { try { localStorage.setItem('cl_day_span', h) } catch (e) {} state.daySpan = h; dayPaint() }
+const daySpan = () => state.daySpan || (DAY_SPANS.includes(+localStorage.getItem('cl_day_span')) ? +localStorage.getItem('cl_day_span') : 24)
+function dayPaint() { const el = document.getElementById('day'); if (el) el.outerHTML = dayHTML() }
+setInterval(() => { const el = document.getElementById('day'); if (el && !document.hidden && !el.matches(':hover')) dayPaint() }, 60000)
+
+function dayLanes(from, to) {
+  const pc = t => Math.max(0, Math.min(100, (t - from) / (to - from) * 100))
+  const doses = state.meals.flatMap(m => DoseMath.dosesOf(m)).filter(d => d.units > 0 && d.at <= to && d.at > from - 6 * 3600000)
+  const at = t => DoseMath.activeInsulin(doses.filter(d => d.at <= t), t), N = 96, v = Array.from({ length: N + 1 }, (_, i) => at(from + (to - from) * i / N))
+  const top = Math.max(1, ...v), H = 32, now = Math.round(v[N] * 10) / 10
+  const insulin = Math.max(...v) >= 0.05 ? `<div class="day-l"><span class="day-k">Insulin still working</span>
+      <div class="day-i" role="img" aria-label="Insulin still working, now ${now} units, highest ${Math.round(top * 10) / 10}"><svg viewBox="0 0 ${N} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="M0 ${H}${v.map((u, i) => `L${i} ${(H - u / top * (H - 2)).toFixed(1)}`).join('')}L${N} ${H}Z"/></svg><i style="top:4px">${Math.round(top * 10) / 10} u</i></div></div>` : '<div class="day-l" hidden></div>'
+  const blocks = []
+  for (const d of Ev.list) if (d.kind === 'body' && d.sleepMin) {
+    const a = d.sleepFrom || d.at, b = d.sleepTo || a + d.sleepMin * 60000       // without exact times: WHOOP's day starts when you fall asleep
+    if (b > from && a < to) blocks.push({ a, b, name: 'Sleep', cls: 'sl', full: `Slept ${span(d.sleepMin)}` })
+  }
+  for (const e of sessions()) if (endOf(e) > from && e.at < to) blocks.push({ a: e.at, b: Math.min(to, endOf(e)), name: evName(e).split(',')[0], cls: 'sp', full: `${evName(e)}, ${span(e.amount)}` })
+  const row = blocks.length ? `<div class="day-b">${blocks.map(b => { const w = pc(b.b) - pc(b.a); return `<span class="${b.cls}" style="left:${pc(b.a).toFixed(1)}%;width:${Math.max(1.5, w).toFixed(1)}%" title="${escapeHTML(b.full)}">${w > 13 ? escapeHTML(b.name) : ''}</span>` }).join('')}</div>` : ''
+  // A block too narrow for its name is named underneath.
+  const small = blocks.filter(b => pc(b.b) - pc(b.a) <= 13).sort((x, y) => x.a - y.a)
+  return { html: insulin + row, names: small.map(b => `${b.full} at ${hhmm(b.a)}`), now }
+}
+function dayOutlook(l) {
+  const now = Date.now(), last = sessions().find(e => endOf(e) <= now)
+  const fed = Math.max(0, ...foodMeals().filter(m => m.nutrition.carbs >= 5).map(eventAt), ...Ev.list.filter(e => e.kind === 'carbs' || e.kind === 'low').map(e => e.at))
+  const active = sportActive(now)
+  const o = GlucoseLab.outlook({ value: l && l.value, dir: l && l.trend ? l.trend.dir : null, active, isf: isfNow(), foodMin: (now - fed) / 60000, sport: last ? { agoMin: (now - endOf(last)) / 60000 } : null })
+  if (!o) return ''
+  const units = Math.round(active * 10) / 10
+  return {
+    low: ['You are low. Take 15 g of fast carbs and check again in 15 minutes.', 1],
+    'heading-low': [`${units} u is still working and you haven't logged food for 3 hours. That could take you under 70, so keep fast carbs close.`, 1],
+    falling: ['You are dropping. Look again in 15 minutes.', 1],
+    'after-sport': [last && `${evName(last).split(',')[0]} ended ${span((now - endOf(last)) / 60000)} ago. Lows are more likely until about ${hhmm(endOf(last) + 15 * 3600000)}.`, 0]
+  }[o.kind]
+}
+window.dayHTML = function () {
+  if (Glu.log.length < 2) return '<div id="day" hidden></div>'
+  const now = Date.now(), h = daySpan(), from = now - h * 3600000, lanes = dayLanes(from, now), l = libreFresh(), note = dayOutlook(l)
+  const chart = gluChart(from, now, `Glucose over the last ${h} hours`, null, lanes.html)
+  const s = GlucoseLab.summary(Glu.log, from, now), w = Ev.list.find(e => e.kind === 'body' && e.at > now - 36 * 3600000)
+  const fact = (k, v) => `<span>${k} <b>${v}</b></span>`
+  const facts = [s && fact('In range', Math.round((1 - s.low - s.high) * 100) + '%'), lanes.now >= .1 && fact('Insulin working', lanes.now + ' u'), w && w.recovery != null && fact('Recovery', w.recovery + '%'), w && w.sleepMin && fact('Slept', span(w.sleepMin)), w && w.strain != null && fact('Strain', w.strain)].filter(Boolean)
+  return `<section class="card day" id="day" aria-label="Your day">
+      <div class="day-h"><b>Last ${h} hours</b><div class="day-s" role="group" aria-label="Time shown">${DAY_SPANS.map(n => `<button class="${n === h ? 'on' : ''}" aria-pressed="${n === h}" onclick="setDaySpan(${n})">${n} h</button>`).join('')}</div></div>
+      ${note ? `<p class="day-n${note[1] ? ' bad' : ''}">${escapeHTML(note[0])}</p>` : ''}
+      ${chart || '<p class="set-note" style="margin:0">No Libre readings in this time yet.</p>'}
+      ${lanes.names.length ? `<p class="day-w">${escapeHTML(lanes.names.join('. '))}.</p>` : ''}
+      <div class="wh">${facts.join('')}</div>
+    </section>`
+}
+
 // ── Glucose chart: one line, the 70 to 180 band, and what was eaten or injected ──
-function gluChart(from, to, label, play) {
+function gluChart(from, to, label, play, lanes = '') {
   const pts = GlucoseLab.slice(Glu.log, from, to)
   if (pts.length < 2) return ''
   const W = 320, H = 110, max = Math.max(220, ...pts.map(p => p[1] + 15)), min = Math.min(50, ...pts.map(p => p[1] - 10))
@@ -1273,6 +1334,7 @@ function gluChart(from, to, label, play) {
       <path d="${path}" class="ln"/></svg>
       <i class="gc-y" style="top:${(y(180) / H * 100).toFixed(1)}%">180</i><i class="gc-y" style="top:${(y(70) / H * 100).toFixed(1)}%">70</i>
       <i class="gc-x" hidden></i><i class="gc-d" hidden></i><span class="gc-t" hidden></span></div>
+    ${lanes}
     <div class="gc-a"><span>${hhmm(from)}</span><span>${hhmm(to)}</span></div>
   </div>`
 }
@@ -1286,7 +1348,8 @@ function gluShow(el, t) {
   const left = (p[0] - from) / (to - from) * 100
   hair.style.left = dot.style.left = left + '%'
   dot.style.top = (max - p[1]) / (max - min) * 100 + '%'
-  tip.textContent = `${p[1]} at ${hhmm(p[0])}`
+  const units = el.querySelector('.day-l') ? Math.round(sportActive(p[0]) * 10) / 10 : 0
+  tip.textContent = `${p[1]} at ${hhmm(p[0])}${units ? `, ${units} u active` : ''}`
   tip.style.left = Math.min(82, Math.max(18, left)) + '%'
 }
 window.gluPoint = function (el, e) {
@@ -1703,6 +1766,13 @@ st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0
 .sp-adv{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}.sp-adv h4{margin:0;font-size:20px;line-height:1.25;font-weight:800;color:var(--text)}.sp-adv h4.bad{color:var(--danger)}
 .sp-adv ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}.sp-adv li{font-size:14px;line-height:1.45;color:var(--text)}.sp-adv li b{font-weight:700}
 .sp-src{font-size:13px;color:var(--muted)}
+.day{display:grid;gap:10px}.day-h{display:flex;justify-content:space-between;align-items:center;gap:12px}.day-h b{font-size:16px}
+.day-s{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--surface2)}.day-s button{min-height:38px;padding:0 11px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted)}.day-s button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.day-n{margin:0;font-size:15px;line-height:1.4;font-weight:600;color:var(--text)}.day-n.bad{color:var(--danger)}.day-w{margin:0;font-size:13px;line-height:1.4;color:var(--muted)}
+.day-l{margin:8px 28px 0 0}.day-l[hidden]{display:none}.day-k{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
+.day-i{position:relative;height:32px;border-bottom:1px solid var(--line)}.day-i svg{display:block;width:100%;height:100%}.day-i path{fill:var(--split);opacity:.75}.day-i i{position:absolute;left:calc(100% + 6px);transform:translateY(-50%);font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}
+.day-b{position:relative;height:22px;margin:8px 28px 0 0}.day-b span{position:absolute;top:0;bottom:0;border-radius:6px;padding:0 6px;font-size:12px;line-height:22px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;box-sizing:border-box}
+.day-b span:empty{padding:0}.day-b .sl{background:var(--surface2);color:var(--text)}.day-b .sp{background:var(--text);color:var(--surface)}
 .hr-c{margin-right:28px}.hr-p{position:relative;height:70px}.hr-p svg{display:block;width:100%;height:100%;overflow:visible}.hr-p path{fill:none;stroke:var(--text);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}.hr-p rect{fill:var(--muted);opacity:.14}.hr-p i{position:absolute;left:calc(100% + 6px);transform:translateY(-50%);font-style:normal;font-size:11px;color:var(--muted)}
 .wh{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--muted)}.wh b{color:var(--text)}
 .no-dictation #sttBtn{display:none}

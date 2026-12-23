@@ -354,6 +354,7 @@ function buildWhoop_(d) {
         sleepMin: g ? mins(g.total_light_sleep_time_milli + g.total_slow_wave_sleep_time_milli + g.total_rem_sleep_time_milli) : null,
         deepMin: g ? mins(g.total_slow_wave_sleep_time_milli) : null, remMin: g ? mins(g.total_rem_sleep_time_milli) : null,
         sleepScore: s ? round(s.score.sleep_performance_percentage) : null, breaths: s ? round(s.score.respiratory_rate) : null,
+        sleepFrom: s ? t(s.start) : null, sleepTo: s ? t(s.end) : null,
         debtMin: n ? mins(n.need_from_sleep_debt_milli) : null
       }
     })

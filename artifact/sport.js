@@ -29,11 +29,22 @@ const SportLab = (() => {
   const DURING = 126         // [M] lower end of the target during longer sport
   const HIGH = 270
   const num = v => typeof v === 'number' && isFinite(v)
-  // [M] grams at the threshold, by arrow
-  const BY_ARROW = { steady: [10, 15], falling: [15, 25], 'falling-fast': [20, 35] }
+  // Grams before starting, or while playing. [M] gives 10 to 15 g with a level arrow, 15 to 25
+  // falling and 20 to 35 falling fast, at one glucose level and whatever the sport. This starts
+  // from the same amounts and adds what it takes to reach the line (from the person's own carb
+  // ratio and correction factor) and half an hour of the sport. It stays within 10 to 35 g.
+  const ARROW_G = { steady: 0, falling: 7.5, 'falling-fast': 15 }
+  function grams(x, line) {
+    const perGram = x.isf > 0 && x.icr > 0 ? x.isf / x.icr : 5
+    const lift = Math.min(15, Math.max(0, line - x.glucose) / perGram)
+    const first = perHour(x.effort || 0, x.active || 0) * Math.min(60, x.minutes || 60) / 60 / 2
+    const g = Math.min(30, Math.max(10, Math.round((lift + first + (ARROW_G[x.trend] || 0)) / 5) * 5))
+    return [g, g + 5]
+  }
 
   // One look at the glucose, before or during sport.
-  //   x = { phase: 'before'|'during', glucose, trend, active, lowest24, isf, target, increment }
+  //   x = { phase: 'before'|'during', glucose, trend, active, lowest24, isf, icr, target, increment,
+  //         effort, minutes, weights }   effort: of the sport coming first. weights: only weight training
   // trend: falling-fast | falling | steady | rising | rising-fast
   // Returns { action, carbs: [from, to] | null, units, why }
   //   stop: no sport now   treat: low, fix it first   wait: eat and hold off   eat: eat and go
@@ -51,11 +62,13 @@ const SportLab = (() => {
     const line = during ? (much ? START : DURING) : much || recentLow ? START_RISKY : START
     if (g < line) {
       if (t === 'rising' || t === 'rising-fast') return out('go', null, 'rising')
-      return out('eat', BY_ARROW[t], much ? 'insulin' : recentLow && !during ? 'recent-low' : '')
+      // [R] table 1: from 90, weights can start without carbs. They tend to raise glucose.
+      if (x.weights && t === 'steady' && !much && !recentLow) return out('go', null, 'weights')
+      return out('eat', grams(x, line), much ? 'insulin' : recentLow && !during ? 'recent-low' : '')
     }
     // Above the line but dropping towards it: about 20 to 30 minutes away at these speeds.
-    if (t === 'falling-fast' && g < line + 60) return out('eat', BY_ARROW.falling, 'dropping')
-    if (t === 'falling' && g < line + 30) return out('eat', BY_ARROW.steady, 'dropping')
+    if (t === 'falling-fast' && g < line + 60) return out('eat', grams(x, line), 'dropping')
+    if (t === 'falling' && g < line + 30) return out('eat', grams(x, line), 'dropping')
     if (g > HIGH) {
       const r = out('high', null, much ? 'insulin' : '')
       // [M] half the usual correction. Only before sport, never with a falling arrow, and
@@ -69,11 +82,20 @@ const SportLab = (() => {
     return out('go')
   }
 
-  // Carbs to have with you. [R]: 15 to 20 g an hour can be enough with little insulin
-  // about, 30 to 60 g an hour when a dose is still working.
-  function carry(minutes, effort, active) {
-    const perHour = active >= WORKING ? (effort > 1 ? 60 : effort ? 45 : 30) : effort > 1 ? 30 : effort ? 20 : 15
-    return { perHour, total: Math.max(20, Math.ceil(perHour * minutes / 60 / 5) * 5) }
+  // Carbs an hour while playing. [R]: 15 to 20 g can be enough with little insulin about,
+  // 30 to 60 g when a dose is still working. Placed within that by effort.
+  const perHour = (effort, active) => active >= WORKING ? [30, 45, 60][effort] : [15, 20, 30][effort]
+  // What each sport is likely to need, and the total to have with you.
+  //   sports = [{ id, minutes, effort }], leftMin = only the last part still to play
+  function carry(sports, active, leftMin = Infinity) {
+    const rows = []
+    let left = leftMin
+    for (const s of [...sports].reverse()) {
+      const m = Math.min(s.minutes, left)
+      left -= m
+      if (m > 0) rows.unshift({ id: s.id, minutes: Math.max(1, Math.round(m)), grams: Math.max(5, Math.round(perHour(s.effort, active) * m / 60 / 5) * 5) })
+    }
+    return { rows, total: Math.max(20, rows.reduce((t, r) => t + r.grams, 0)) }
   }
 
   // [R] table 5: how much less insulin for a meal eaten within 90 minutes before sport.
@@ -116,7 +138,7 @@ const SportLab = (() => {
         zones: Array.isArray(w.zones) && w.zones.length === 6 && w.zones.every(z => num(z) && z >= 0) ? w.zones : null
       })),
       days: (Array.isArray(raw.days) ? raw.days : []).filter(d => d && id(d.id) && time(d.at)).map(d => {
-        const o = { id: d.id, at: d.at, end: time(d.end) ? d.end : null }
+        const o = { id: d.id, at: d.at, end: time(d.end) ? d.end : null, sleepFrom: time(d.sleepFrom) ? d.sleepFrom : null, sleepTo: time(d.sleepTo) ? d.sleepTo : null }
         for (const k in DAY) o[k] = opt(d[k], ...DAY[k])
         return o
       }),

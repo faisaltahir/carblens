@@ -131,7 +131,7 @@ const whoop = (url, o) => {
   if (url.includes('/v2/cycle')) return [200, { records: [{ id: 1, step_count: 9000, start: '2026-12-22T19:00:00.000Z', end: null, score_state: 'SCORED', score: { strain: 11.27, kilojoule: 8000.6, average_heart_rate: 70 } }, { id: 2, start: '2026-12-21T19:00:00.000Z', end: '2026-12-22T19:00:00.000Z', score_state: 'PENDING_SCORE' }] }]
   if (url.includes('/measurement/body')) return [200, { height_meter: 1.78, weight_kilogram: 80.04, max_heart_rate: 190 }]
   if (url.includes('/recovery')) return [200, { records: [{ cycle_id: 1, sleep_id: 's1', score_state: 'SCORED', created_at: '2026-12-23T03:00:00.000Z', score: { recovery_score: 66, resting_heart_rate: 55, hrv_rmssd_milli: 48.2 } }] }]
-  if (url.includes('/activity/sleep')) return [200, { records: [{ id: 's1', end: '2026-12-23T02:30:00.000Z', score: { sleep_performance_percentage: 88, respiratory_rate: 15.23, sleep_needed: { need_from_sleep_debt_milli: 1800000 }, stage_summary: { total_light_sleep_time_milli: 12000000, total_slow_wave_sleep_time_milli: 6000000, total_rem_sleep_time_milli: 6000000 } } }] }]
+  if (url.includes('/activity/sleep')) return [200, { records: [{ id: 's1', start: '2026-12-22T19:10:00.000Z', end: '2026-12-23T02:30:00.000Z', score: { sleep_performance_percentage: 88, respiratory_rate: 15.23, sleep_needed: { need_from_sleep_debt_milli: 1800000 }, stage_summary: { total_light_sleep_time_milli: 12000000, total_slow_wave_sleep_time_milli: 6000000, total_rem_sleep_time_milli: 6000000 } } }] }]
   return good(url)
 }
 test('WHOOP connects, saves workouts and days, and keeps its tokens out of the file', () => {
@@ -140,7 +140,7 @@ test('WHOOP connects, saves workouts and days, and keeps its tokens out of the f
   assert.match(r.box.whoopConnected({ parameter: { code: 'c' } }), /^WHOOP is connected. You/)
   const f = SportLab.parseWhoop(JSON.parse(r.file.text), NOW)
   assert.deepEqual(f.workouts, [{ id: 'w1', start: Date.UTC(2026, 11, 23, 14), end: Date.UTC(2026, 11, 23, 16), sport: 'golf', strain: 8.2, avg: 104, max: 131, kj: 1500, zones: [10, 1, 0, 0, 0, 0] }])
-  assert.deepEqual(f.days[0], { id: '1', at: Date.UTC(2026, 11, 22, 19), end: null, strain: 11.3, kj: 8001, avgHr: 70, steps: 9000, recovery: 66, hrv: 48, rhr: 55, spo2: null, skinTemp: null, sleepMin: 400, deepMin: 100, remMin: 100, sleepScore: 88, breaths: 15.2, debtMin: 30 })
+  assert.deepEqual(f.days[0], { id: '1', at: Date.UTC(2026, 11, 22, 19), end: null, sleepFrom: Date.UTC(2026, 11, 22, 19, 10), sleepTo: Date.UTC(2026, 11, 23, 2, 30), strain: 11.3, kj: 8001, avgHr: 70, steps: 9000, recovery: 66, hrv: 48, rhr: 55, spo2: null, skinTemp: null, sleepMin: 400, deepMin: 100, remMin: 100, sleepScore: 88, breaths: 15.2, debtMin: 30 })
   assert.equal(f.days[1].strain, null)
   assert.deepEqual(f.body, { heightCm: 178, weightKg: 80, maxHr: 190 })
   assert.ok(!r.calls.some(c => c.url.includes('/profile')))

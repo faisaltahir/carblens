@@ -2,7 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 const S = require('../artifact/sport.js')
 const G = require('../artifact/glucose.js')
-const base = { phase: 'before', trend: 'steady', active: 0, lowest24: 100, isf: 43, target: 120, increment: 1 }
+const base = { phase: 'before', trend: 'steady', active: 0, lowest24: 100, isf: 43, icr: 7.5, target: 120, increment: 1, effort: 0, minutes: 60 }
 const c = x => S.check({ ...base, ...x })
 const NOW = Date.UTC(2026, 11, 23, 12), M = 60000
 
@@ -15,9 +15,10 @@ test('a low comes before any sport, whatever the arrow says', () => {
   assert.deepEqual(c({ glucose: 85, active: 2 }).carbs, [20, 30])
 })
 test('carbs follow the arrow below the starting line', () => {
-  assert.deepEqual(c({ glucose: 120 }).carbs, [10, 15])
-  assert.deepEqual(c({ glucose: 120, trend: 'falling' }).carbs, [15, 25])
-  assert.deepEqual(c({ glucose: 120, trend: 'falling-fast' }).carbs, [20, 35])
+  // At the published level (126) an easy hour gives the published amounts.
+  assert.deepEqual(c({ glucose: 126 }).carbs, [10, 15])
+  assert.deepEqual(c({ glucose: 126, trend: 'falling' }).carbs, [20, 25])
+  assert.deepEqual(c({ glucose: 126, trend: 'falling-fast' }).carbs, [25, 30])
   assert.equal(c({ glucose: 120, trend: 'rising' }).carbs, null)
   assert.equal(c({ glucose: 150 }).action, 'go')
 })
@@ -44,8 +45,10 @@ test('never answers without a reading or an arrow', () => {
   assert.equal(c({ glucose: 150, trend: null }).why, 'trend')
 })
 test('carbs to carry and meal cuts', () => {
-  assert.deepEqual(S.carry(180, 1, 0), { perHour: 20, total: 60 })
-  assert.deepEqual(S.carry(60, 0, 2), { perHour: 30, total: 30 })
+  const day = [{ id: 'golf', minutes: 60, effort: 0 }, { id: 'cricket', minutes: 120, effort: 1 }]
+  assert.deepEqual(S.carry(day, 0), { rows: [{ id: 'golf', minutes: 60, grams: 15 }, { id: 'cricket', minutes: 120, grams: 40 }], total: 55 })
+  assert.equal(S.carry(day, 2).total, 120)
+  assert.deepEqual(S.carry(day, 0, 90).rows, [{ id: 'cricket', minutes: 90, grams: 30 }])
   assert.equal(S.cutBefore(30, 0), 0.25)
   assert.equal(S.cutBefore(180, 1), 0.75)
 })
@@ -84,4 +87,21 @@ test('compares days only with enough on each side', () => {
   assert.deepEqual(S.compare(d), { mid: 5, more: 130, less: 150, n: 10 })
   assert.equal(S.compare(d.slice(1)), null)
   assert.equal(S.compare(d.map(o => ({ ...o, x: 3 }))), null)
+})
+
+test('the first amount depends on the sport, its length and the glucose', () => {
+  const g = x => c({ glucose: 95, ...x }).carbs[0]
+  assert.deepEqual([g({}), g({ effort: 1, minutes: 120 }), g({ effort: 2 })], [15, 20, 25])
+  assert.ok(g({ minutes: 20 }) < g({}))
+  assert.ok(g({ effort: 1 }) > c({ glucose: 140, effort: 1 }).carbs[0])
+  for (let glucose = 90; glucose < 220; glucose++) for (const trend of ['steady', 'falling', 'falling-fast']) for (const effort of [0, 1, 2]) for (const active of [0, 4]) {
+    const r = c({ glucose, trend, effort, active, minutes: 240 }).carbs
+    if (r) assert.ok(r[0] >= 10 && r[1] <= 35)
+  }
+})
+test('weights can start from 90 without carbs, unless something else says otherwise', () => {
+  assert.equal(c({ glucose: 95, weights: true }).why, 'weights')
+  assert.equal(c({ glucose: 95, weights: true, active: 2 }).action, 'eat')
+  assert.equal(c({ glucose: 95, weights: true, trend: 'falling' }).action, 'eat')
+  assert.equal(c({ glucose: 85, weights: true }).action, 'wait')
 })

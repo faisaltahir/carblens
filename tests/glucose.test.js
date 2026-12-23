@@ -52,3 +52,15 @@ test('summary weighs time, not the number of readings, and joins one low', () =>
   assert.equal(s.lows.length, 2)
   assert.equal(s.lows[0].min, 60)
 })
+
+test('says the one thing that matters now', () => {
+  const o = x => (G.outlook({ value: 110, dir: 'steady', active: 0, isf: 43, foodMin: 300, sport: null, ...x }) || {}).kind
+  assert.equal(o({}), undefined)
+  assert.equal(o({ value: 65 }), 'low')
+  assert.equal(o({ active: 1 }), 'heading-low')                    // 110 - 43 = 67
+  assert.equal(o({ active: 1, foodMin: 60 }), undefined)          // food is still coming in
+  assert.equal(o({ dir: 'falling' }), 'falling')
+  assert.equal(o({ sport: { name: 'Golf', agoMin: 120 } }), 'after-sport')
+  assert.equal(o({ sport: { name: 'Golf', agoMin: 901 } }), undefined)
+  assert.equal(o({ value: null, active: 5 }), undefined)          // never from an old reading
+})
