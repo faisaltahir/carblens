@@ -892,7 +892,8 @@ body{overflow-x:clip!important}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--surface2)}
 .seg button{min-height:44px;border-radius:11px;font-size:15px;font-weight:600;color:var(--muted);transition:background-color .2s var(--ease),color .2s ease}
 .seg5{grid-template-columns:repeat(5,1fr)}.seg button:disabled{opacity:.35}
-.sc{display:grid;gap:12px}.sc #scResult{display:grid;gap:12px}.sc p{margin:0;font-size:15px;line-height:1.45}.sc .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sc .big{display:flex;align-items:center;gap:14px}.sc .big .n{font:900 64px/.95 var(--sans);font-stretch:122%;color:var(--split)}.sc .big .n small{font-size:.45em}.sc .big .w{font-weight:700}.sc .big .w span{display:block;font-weight:500;font-size:14px;color:var(--muted)}.sc .btn-sec{min-height:48px}.sc .row{justify-content:space-between;align-items:baseline;padding:8px 0;border-top:1px solid var(--border);font-size:15px}.sc .row .k{font-weight:600}.sc .row .k small{display:block;font-weight:400;font-size:13px;color:var(--muted)}.sc .row .v{font-weight:800;white-space:nowrap}.sc details .set-note{padding:8px 0 12px;font-size:13px}
+.sc{display:grid;gap:12px}.sc #scResult{display:grid;gap:12px}.sc p{margin:0;font-size:15px;line-height:1.45}.sc .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sc .big{display:flex;align-items:center;gap:14px}.sc .big .n{font:900 64px/.95 var(--sans);font-stretch:122%;color:var(--split)}.sc .big .n small{font-size:.45em}.sc .big .w{font-weight:700}.sc .big .w span{display:block;font-weight:500;font-size:14px;color:var(--muted)}.sc .btn-sec{min-height:48px}.sc .seg button{padding:6px 0;line-height:1.2}.sc-arr{display:block;font-size:19px;font-weight:700}.sc .row{justify-content:space-between;align-items:baseline;padding:8px 0;border-top:1px solid var(--border);font-size:15px}.sc .row .k{font-weight:600}.sc .row .k small{display:block;font-weight:400;font-size:13px;color:var(--muted)}.sc .row .v{font-weight:800;white-space:nowrap}.sc details .set-note{padding:8px 0 12px;font-size:13px}
+.io-time{display:flex;justify-content:space-between;align-items:center;font-weight:600}.io-time input{min-height:48px;padding:0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text);font:700 17px var(--sans)}
 .split-when{margin-top:12px}.split-when .lbl{margin-bottom:6px}.split-when p{margin:8px 0 0;font-size:14px;line-height:1.45;color:var(--muted)}
 .seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
 /* the dose label: the app's signature */
@@ -1117,7 +1118,6 @@ const DoseMath = (() => {
   const SPLIT_NOW_FRACTION = 0.6 // share of the FOOD insulin given up front in a split
   const SPLIT_DELAY_MIN = 120    // used when the meal's fat and protein are unknown
   const SPLIT_DELAYS = [60, 90, 120, 150, 180]
-  const STACKING_WINDOW_MIN = 120
 
   // Valid ranges. Settings screens validate against these too, so what you
   // can save is exactly what the maths accepts.
@@ -1234,7 +1234,7 @@ const DoseMath = (() => {
     if (!d) return []
     const at = new Date(meal.timestamp).getTime()
     const logged = typeof d.taken === 'number' && isFinite(d.taken)
-    if (!d.split && !d.parts) return [{ units: insulinGiven(d), at }]
+    if (!d.split && !d.parts) return [{ units: insulinGiven(d), at, assumed: !logged }]
     let first, second = 0
     if (d.parts) {
       second = d.takenLater > 0 ? d.takenLater : 0
@@ -1243,7 +1243,7 @@ const DoseMath = (() => {
       first = logged ? Math.min(d.taken, d.now) : d.now
       if (meal.splitTaken) second = logged ? Math.max(0, d.taken - first) : d.later
     }
-    const out = [{ units: first, at }]
+    const out = [{ units: first, at, assumed: !logged }]
     if (second > 0) out.push({ units: second, at: new Date(meal.splitTakenAt || meal.splitDueAt || meal.timestamp).getTime() })
     return out
   }
@@ -1274,9 +1274,18 @@ const DoseMath = (() => {
     return { ...base, units, action: units < planned ? 'less' : 'planned' }
   }
 
+  // Correction left after earlier insulin has done its share. A reading below
+  // target still reduces the dose in full.
+  function netCorrection(correction, active) {
+    return correction > 0 ? Math.max(0, correction - (active > 0 ? active : 0)) : correction
+  }
+
   // Main calculator.
   //   input = { carbs, fat, protein, glucose, isSplit, settings: {icr,isf,targetGlucose,maxBolus,doseIncrement},
-  //             lastDose: { units, minutesAgo } | null }
+  //             active, activeNoFood }
+  // active = units of earlier rapid insulin still working. It comes off a
+  // positive correction, never off the food dose. activeNoFood = the part of it
+  // that was injected without food, so has no carbs of its own to cover.
   // Returns the dose object stored on each meal. Field names are kept
   // compatible with meals saved by earlier versions.
   function calculate(input) {
@@ -1318,6 +1327,10 @@ const DoseMath = (() => {
       if (target.ok && isf.ok) corrExact = (gRead.value - target.value) / isf.value
       else warnings.push('Your ISF or target glucose setting is not valid, so no correction was applied. Fix it in Settings.')
     }
+    const corrFull = corrExact
+    const active = num(input.active) > 0 ? num(input.active) : 0
+    const loose = num(input.activeNoFood) > 0 ? Math.min(num(input.activeNoFood), active) : 0
+    corrExact = netCorrection(corrFull, active)
     const glucoseStatus = glucoseStatusFor(gRead.value, target.ok ? target.value : 100)
 
     // Total: add the EXACT parts, then round once. Rounding each part first
@@ -1333,14 +1346,15 @@ const DoseMath = (() => {
       warnings.push(`Calculated dose (${uncapped}u) exceeds your ${maxBolus}u max-bolus safety limit and has been capped at ${total}u. Verify manually before injecting.`)
     }
 
-    // Stacking: a correction on top of a recent bolus can double count.
-    const last = input.lastDose
-    if (corrExact > 0 && last && last.units > 0 && last.minutesAgo >= 0 && last.minutesAgo < STACKING_WINDOW_MIN) {
-      warnings.push(`You dosed ${last.units}u ${Math.round(last.minutesAgo)} min ago — that insulin is still active, so the +${r1(corrExact)}u correction may double-count it. Consider reducing or skipping the correction.`)
+    if (gRead.value === null && active >= 1) {
+      warnings.push(`About ${r1(active)}u of earlier insulin is still working. Enter your glucose so CarbLens can check whether this dose is safe on top of it.`)
+    } else if (loose - Math.max(0, corrFull) >= 0.5) {
+      warnings.push(`About ${r1(loose)}u of insulin you took without food is still working, more than your reading needs. It could take you low after this meal, so check your glucose again soon.`)
     }
 
     const base = {
       total, foodDose: r1(foodExact), correctionDose: r1(corrExact),
+      correctionFull: r1(corrFull), activeInsulin: r1(active),
       exactTotal: r2(foodExact + corrExact), uncappedTotal: uncapped, increment: inc,
       glucoseStatus, split: false, capped, warnings
     }
@@ -1381,7 +1395,7 @@ const DoseMath = (() => {
 
   return {
     HYPO_THRESHOLD, LOW_NORMAL, MAX_CARBS_PER_MEAL, SPLIT_DELAY_MIN, SPLIT_DELAYS, SPLIT_FAT_MIN, LIMITS, INCREMENTS,
-    shouldSplit, activeFraction, activeInsulin, dosesOf, secondDose,
+    shouldSplit, activeFraction, activeInsulin, dosesOf, secondDose, netCorrection,
     calculate, splitDelay, correctionUnits, readGlucose, checkSetting, roundToIncrement, insulinGiven, foodInsulin
   }
 })()
@@ -1605,25 +1619,22 @@ function calcCorrectionDose(currentGlucose) {
   return DoseMath.correctionUnits(currentGlucose, state.settings)
 }
 
-// Most recent logged dose, excluding the meal being (re)calculated, so a
-// rescale/refine never warns about its own dose.
-function lastDoseInfo(excludeId) {
-  let latest = null
-  for (const m of state.meals) {
-    if (m.id === excludeId) continue
-    for (const d of DoseMath.dosesOf(m)) {
-      if (d.units > 0 && isFinite(d.at) && (!latest || d.at > latest.at)) latest = d
-    }
-  }
-  return latest ? { units: latest.units, minutesAgo: (Date.now() - latest.at) / 60000 } : null
-}
+// Insulin injected without food is kept with the meals, so it is saved, synced
+// and backed up the same way. Anything about food must use foodMeals().
+function isInsulinOnly(m) { return m.kind === 'insulin' }
+function foodMeals() { return state.meals.filter(m => !isInsulinOnly(m)) }
 
 function calcDose(food, icr, currentGlucose, excludeId) {
-  return DoseMath.calculate({
+  // The meal being recalculated must not count its own dose.
+  const doses = recentDoses(excludeId), now = Date.now()
+  const dose = DoseMath.calculate({
     carbs: food.carbs, fat: food.fat, protein: food.protein, isSplit: DoseMath.shouldSplit(food), glucose: currentGlucose,
     settings: { ...state.settings, icr },
-    lastDose: lastDoseInfo(excludeId || null)
+    active: DoseMath.activeInsulin(doses, now),
+    activeNoFood: DoseMath.activeInsulin(doses.filter(d => d.noFood), now)
   })
+  if (dose.activeInsulin) dose.activeFrom = doseListText(doses)
+  return dose
 }
 
 // What the person already logged, to carry over when the suggestion is recalculated.
@@ -2168,7 +2179,7 @@ function renderInput() {
   // Quick picks: favourites first, then distinct recent meals
   const seen = new Set(state.favourites.map(f => (f.name || '').toLowerCase()))
   const recents = []
-  for (const m of state.meals) {
+  for (const m of foodMeals()) {
     const k = (m.nutrition?.mealDescription || m.description || '').toLowerCase()
     if (!k || seen.has(k) || recents.length >= 6) continue
     seen.add(k); recents.push(m)
@@ -2209,6 +2220,9 @@ function renderInput() {
       </div>
       <div class="lgs-right">${gs ? `<span class="state ${gs.cls}" id="gluState">${gs.txt}</span>` : '<span id="gluState"></span>'}<div id="gluCorr">${glucoseStripHTML(L.currentGlucose)}</div></div>
     </div>
+    ${window.libreLineHTML ? libreLineHTML() : ''}
+
+    ${insulinOnlyHTML()}
 
     <h1 class="pg-title" style="margin-top:6px">What are you eating?</h1>
 
@@ -2251,7 +2265,7 @@ function renderInput() {
         <div class="today-row" onclick="openLastMeal('${m.id}')" style="cursor:pointer">
           ${m.imageB64 ? `<img src="data:${m.imageMime || 'image/jpeg'};base64,${m.imageB64}" alt="">` : (m.hasImage && !m._noPhoto) ? '<div class="ph loading" aria-label="Photo loading"></div>' : '<div class="ph typed" title="Typed, no photo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg></div>'}
           <div style="min-width:0"><div class="nm">${escapeHTML(m.description || m.nutrition.mealDescription)}</div><div class="tm">${fmtTime(m.timestamp)}${m.preGlucose ? ` · ${m.preGlucose.value}${m.postGlucose ? ` → ${m.postGlucose.value}` : ''} mg/dL` : ''}</div></div>
-          <div class="vals"><div class="carb">${m.nutrition.carbs} g</div><div class="ins">${DoseMath.insulinGiven(m.dose)} u</div></div>
+          <div class="vals">${isInsulinOnly(m) ? '' : `<div class="carb">${m.nutrition.carbs} g</div>`}<div class="ins">${DoseMath.insulinGiven(m.dose)} u</div></div>
         </div>`).join('')}
       </div>
     </div>` : ''}
@@ -2266,6 +2280,59 @@ function reuseMeal(id) {
   state.favourites.push(fav)
   useFavourite('_tmp')
   state.favourites = state.favourites.filter(f => f.id !== '_tmp')
+}
+
+// ── INSULIN WITHOUT FOOD ─────────────────────────────────────
+// Only records what was injected, so later doses can count it. It never suggests one.
+const hhmm = ms => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+function openInsulinOnly() {
+  state.insulinOnly = { units: '', time: hhmm(Date.now()), touched: false }
+  render()
+  document.getElementById('ioUnits')?.focus()
+}
+function closeInsulinOnly() { state.insulinOnly = null; render() }
+function stepInsulinOnly(delta) {
+  const c = state.insulinOnly, inc = Number(state.settings.doseIncrement) === 0.5 ? 0.5 : 1
+  c.units = Math.max(0, Math.round(((parseFloat(c.units) || 0) + delta * inc) * 10) / 10)
+  document.getElementById('ioUnits').value = c.units
+}
+function insulinOnlyHTML() {
+  const c = state.insulinOnly
+  if (!c) return `<button class="btn-sec" style="min-height:48px" onclick="openInsulinOnly()">Log insulin without food</button>`
+  return `<section class="card sc enter" aria-label="Log insulin without food">
+      <div class="ins-row-h" style="margin:0"><b>Insulin without food</b><button class="btn-link" onclick="closeInsulinOnly()">Close</button></div>
+      <p class="set-note">Rapid insulin you have already taken, such as a correction. Don't log long-acting insulin here.</p>
+      <div class="took">
+        <button class="step-btn" onclick="stepInsulinOnly(-1)" aria-label="One step less">−</button>
+        <input id="ioUnits" aria-label="Units taken" type="number" inputmode="decimal" min="0" max="100" placeholder="0" value="${escapeHTML(String(c.units))}" oninput="state.insulinOnly.units=this.value">
+        <button class="step-btn" onclick="stepInsulinOnly(1)" aria-label="One step more">+</button>
+      </div>
+      <label class="io-time"><span>Taken at</span><input id="ioTime" type="time" value="${escapeHTML(c.time)}" oninput="state.insulinOnly.time=this.value;state.insulinOnly.touched=true"></label>
+      <button class="btn-main" onclick="saveInsulinOnly()">Log insulin</button>
+    </section>`
+}
+function saveInsulinOnly() {
+  const c = state.insulinOnly, units = Math.round(parseFloat(c.units) * 10) / 10, now = Date.now()
+  if (!(units > 0) || units > 100) { notify('Enter the units you took.', 'err'); return }
+  let at = now
+  if (c.touched) {
+    const t = /^(\d\d):(\d\d)/.exec(c.time || '')
+    if (!t) { notify('Enter the time you took it.', 'err'); return }
+    const d = new Date(now); d.setHours(+t[1], +t[2], 0, 0)
+    if (d.getTime() > now + 60000) d.setDate(d.getDate() - 1)   // a later clock time means yesterday
+    at = Math.min(now, d.getTime())
+  }
+  const g = DoseMath.readGlucose(state.log.currentGlucose).value, ts = new Date(at).toISOString()
+  state.meals.push({
+    id: crypto.randomUUID(), kind: 'insulin', timestamp: ts, description: 'Insulin without food',
+    nutrition: { calories: 0, carbs: 0, protein: 0, fat: 0, fiber: 0, sugar: 0, notes: [], mealDescription: 'Insulin without food' },
+    dose: { total: units, taken: units, foodDose: 0, correctionDose: units, split: false },
+    preGlucose: g && now - at < 10 * 60000 ? { value: g, ts } : null, postGlucose: null
+  })
+  state.meals.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+  state.insulinOnly = null
+  save(); render()
+  notify(`Logged ${units}u at ${fmtTime(ts)}`, 'ok')
 }
 
 function stepTaken(delta) {
@@ -2329,7 +2396,12 @@ function renderResult() {
       <div class="rule-m"></div>
       <div class="row"><span class="k">Carbs</span><span class="v carb">${n.carbs} g</span></div>
       <div class="row"><span class="k">Food<small>${n.carbs} g ÷ ${s.icr}</small></span><span class="v">${d.foodDose} u</span></div>
-      ${(d.correctionDose || 0) !== 0 ? `<div class="row"><span class="k">${d.correctionDose > 0 ? 'Correction' : 'Reduction'}<small>(${L.currentGlucose} − ${s.targetGlucose}) ÷ ${s.isf}</small></span><span class="v">${d.correctionDose > 0 ? '+' : ''}${d.correctionDose} u</span></div>` : ''}
+      ${(() => {
+        const full = d.correctionFull ?? d.correctionDose ?? 0, act = d.activeInsulin || 0
+        const used = Math.round((full - d.correctionDose) * 10) / 10
+        return (full !== 0 ? `<div class="row"><span class="k">${full > 0 ? 'Correction' : 'Reduction'}<small>(${L.currentGlucose} − ${s.targetGlucose}) ÷ ${s.isf}</small></span><span class="v">${full > 0 ? '+' : ''}${full} u</span></div>` : '')
+          + (act ? `<div class="row"><span class="k">Earlier insulin<small>about ${act} u still working${d.activeFrom ? ` (${escapeHTML(d.activeFrom)})` : ''}${full > 0 ? '' : ', no correction to take it off'}</small></span><span class="v">${used > 0 ? '−' + used : 0} u</span></div>` : '')
+      })()}
       ${d.exactTotal != null && d.exactTotal !== d.total && !d.capped ? `<div class="row"><span class="k">Rounded<small>${d.exactTotal < 0 ? 'nothing to give' : 'to your pen'}</small></span><span class="v">${Math.max(0, d.exactTotal)} → ${d.uncappedTotal} u</span></div>` : ''}
       ${d.capped ? `<div class="row"><span class="k" style="color:var(--danger)">Capped<small>max ${s.maxBolus} u</small></span><span class="v" style="color:var(--danger)">−${Math.round((d.uncappedTotal - d.total) * 10) / 10} u</span></div>` : ''}
       ${d.split ? `<div class="foot">Split because this meal has ${n.fat} g of fat. CarbLens splits from ${DoseMath.SPLIT_FAT_MIN} g, about the level most studies looked at.</div>` : ''}
@@ -2609,7 +2681,21 @@ function saveFeedback(id, sid) {
   notify(m.feedback ? 'Thanks. Claude will use this next time.' : 'Feedback removed', 'ok')
 }
 
+// Insulin without food: time, units and delete. No food, ratio or 2-hour reading.
+function insulinCardHTML(m) {
+  return `
+  <div class="hcard ${m._expanded ? 'exp' : ''}">
+    <div class="hcard-hdr" onclick="toggleHistory('${m.id}')">
+      <div class="hcard-l"><div class="h-info"><span class="h-name">Insulin without food</span><span class="h-time">${fmtTime(m.timestamp)}${m.preGlucose ? ` · ${m.preGlucose.value} mg/dL` : ''}</span></div></div>
+      <div class="hcard-r"><span class="h-dose">${DoseMath.insulinGiven(m.dose)}u</span></div>
+    </div>
+    ${m._expanded ? `<div class="hcard-body"><p class="set-note" style="margin:0 0 10px">Counts as insulin still working for 6 hours after ${fmtTime(m.timestamp)}. Logged wrongly? Delete it and log it again.</p>
+      <div class="h-actions" onclick="event.stopPropagation()"><button class="h-act-btn h-act-del" onclick="deleteMeal('${m.id}')">🗑 Delete</button></div></div>` : ''}
+  </div>`
+}
+
 function renderHistoryCard(m) {
+  if (isInsulinOnly(m)) return insulinCardHTML(m)
   const isExp = m._expanded
   const n = m.nutrition
   const d = m.dose
@@ -2666,6 +2752,7 @@ function renderHistoryCard(m) {
               : `<button class="h-gluco-add" onclick="event.stopPropagation();editHistoryGluco('${m.id}','pre')">+ Add</button>`
           }
         </div>
+        ${window.libreMealHTML ? libreMealHTML(m, 'pre') : ''}
 
         <!-- Post-meal -->
         <div class="h-gluco-row">
@@ -2684,6 +2771,7 @@ function renderHistoryCard(m) {
               : `<button class="h-gluco-add" onclick="event.stopPropagation();editHistoryGluco('${m.id}','post')">+ Add</button>`
           }
         </div>
+        ${window.libreMealHTML ? libreMealHTML(m, 'post') : ''}
 
         <!-- Effective ICR -->
         ${m.effectiveICR && ratioReadingOk(m) ? `
@@ -2746,7 +2834,7 @@ function renderHistoryCard(m) {
 
 // ── STATS ─────────────────────────────────────────────────────
 function renderStats() {
-  const meals = state.meals
+  const meals = foodMeals()
   if (!meals.length) return `<div class="pg"><div class="pg-title">Insights</div><div class="card"><b>Nothing to show yet</b><p class="pg-sub" style="margin-top:4px">Log a few meals and your patterns will appear here.</p></div></div>`
 
   const avg = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0
@@ -2813,8 +2901,8 @@ function renderStats() {
   const days = []
   for (let i = 13; i >= 0; i--) {
     const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i)
-    const ms = meals.filter(m => new Date(m.timestamp).toDateString() === d.toDateString())
-    days.push({ d, carbs: ms.reduce((a, m) => a + (m.nutrition.carbs || 0), 0), units: ms.reduce((a, m) => a + DoseMath.insulinGiven(m.dose), 0), n: ms.length })
+    const all = state.meals.filter(m => new Date(m.timestamp).toDateString() === d.toDateString()), ms = all.filter(m => !isInsulinOnly(m))
+    days.push({ d, carbs: ms.reduce((a, m) => a + (m.nutrition.carbs || 0), 0), units: all.reduce((a, m) => a + DoseMath.insulinGiven(m.dose), 0), n: ms.length })
   }
   const logged = days.filter(d => d.n)
   const maxC = Math.max(...days.map(d => d.carbs), 1)
@@ -2958,7 +3046,7 @@ function renderSettings() {
 
     <div class="set-sec">
       <div class="set-ttl">Glucose readings</div>
-      <div class="group pad"><p class="set-note" style="margin:0">Type your reading from your sensor app when you log a meal. Add the 2-hour reading when CarbLens reminds you, or from the meal in History.</p></div>
+      <div class="group pad">${window.libreSettingsHTML ? libreSettingsHTML() : ''}<p class="set-note" style="margin:0">${window.libreOn && libreOn() ? 'Current readings fill in when you log a meal. You can always type over them.' : 'Type your reading from your sensor app when you log a meal.'} Add the 2-hour reading when CarbLens reminds you, or from the meal in History.</p></div>
     </div>
 
     <div class="set-sec">
@@ -3139,6 +3227,11 @@ function cancelHistoryGluco(id, type) {
 // part has had 2 hours to work. Earlier than that the full dose would be counted
 // before it has acted, and the ratio would wrongly ask for more insulin.
 function ratioReadingOk(meal) {
+  if (meal.postGlucose && meal.postGlucose.ts) {
+    // Insulin taken without food between the meal and its reading would skew the ratio.
+    const from = new Date(meal.timestamp).getTime(), to = new Date(meal.postGlucose.ts).getTime()
+    if (state.meals.some(m => isInsulinOnly(m) && new Date(m.timestamp).getTime() >= from && new Date(m.timestamp).getTime() < to)) return false
+  }
   if (!meal.dose || !meal.dose.split) return true
   if (!meal.postGlucose || !meal.postGlucose.ts) return false
   if (meal.splitTaken && meal.dose.parts && !(meal.dose.takenLater > 0)) return true   // no second injection
@@ -3254,9 +3347,12 @@ function glucoseStripHTML(glu) {
   if (read.problem === 'mmol') return `<div class="lgs-alert">mmol/L? Enter mg/dL<br>(× 18)</div>`
   if (read.problem === 'range') return `<div class="lgs-alert">Above meter range</div>`
   if (read.value === null) return ''
-  const c = Math.round(calcCorrectionDose(read.value) * 10) / 10
+  const full = calcCorrectionDose(read.value), active = DoseMath.activeInsulin(recentDoses(), Date.now())
+  const c = Math.round(DoseMath.netCorrection(full, active) * 10) / 10
+  const cut = full >= 0.05 && active >= 0.05
   return `
-    ${c > 0 ? `<div class="lgs-corr"><span class="lgs-corr-val">+${c}u</span><span class="lgs-corr-lbl">correction</span></div>` : ''}
+    ${c > 0 ? `<div class="lgs-corr"><span class="lgs-corr-val">+${c}u</span><span class="lgs-corr-lbl">${cut ? 'correction, after insulin still working' : 'correction'}</span></div>` : ''}
+    ${c === 0 && cut ? `<div class="lgs-corr"><span class="lgs-corr-lbl">No correction: earlier insulin is still working</span></div>` : ''}
     ${c < 0 ? `<div class="lgs-corr"><span class="lgs-corr-val" style="color:var(--split)">${c}u</span><span class="lgs-corr-lbl">reduction</span></div>` : ''}
     ${read.value < DoseMath.HYPO_THRESHOLD ? `<div class="lgs-alert">⚠ Low — treat first</div>` : ''}`
 }
@@ -3313,11 +3409,11 @@ function deleteFavourite(id) {
 
 // ── NARRATIVE ─────────────────────────────────────────────────
 async function generateNarrative() {
-  if (state.meals.length < 3) { notify('Log at least 3 meals to generate insights.'); return }
+  if (foodMeals().length < 3) { notify('Log at least 3 meals to generate insights.'); return }
   state.narrative.loading = true
   render()
   try {
-    const summary = state.meals.slice(0, 30).map(m => ({
+    const summary = foodMeals().slice(0, 30).map(m => ({
       meal: m.nutrition.mealDescription,
       carbs: m.nutrition.carbs,
       fat: m.nutrition.fat,
@@ -3342,7 +3438,7 @@ async function generateNarrative() {
 
 // ── PDF EXPORT ────────────────────────────────────────────────
 function exportPDF() {
-  const meals = state.meals
+  const meals = foodMeals()
   if (!meals.length) { notify('No meals to export.'); return }
 
   const now = new Date()
@@ -3780,7 +3876,7 @@ function findSimilarMeal(description, excludeId) {
   const q = tokenize(description)
   if (q.size < 1) return null
   let best = null, bestScore = 0
-  for (const m of state.meals) {
+  for (const m of foodMeals()) {
     if (m.id === excludeId) continue
     const t = tokenize(m.description || m.nutrition?.mealDescription)
     if (!t.size) continue
@@ -3962,7 +4058,7 @@ function activeSplit() {
 
 function pendingNudges() {
   const now = Date.now()
-  return state.meals.filter(m => {
+  return foodMeals().filter(m => {
     if (m.postGlucose || m.nudgeDismissed) return false
     const age = (now - new Date(m.timestamp).getTime()) / 60000
     return age >= NUDGE_AFTER_MIN && age <= NUDGE_EXPIRE_MIN
@@ -4012,6 +4108,14 @@ function unconfirmDoseTaken() {
 const SPLIT_CHECK_FRESH_MIN = 10   // a reading older than this must be entered again
 const SPLIT_SNOOZE_MIN = 30
 
+// A reading filled in from a sensor (c.sensorAt) goes stale along with its arrow.
+function dropOldSensorReading() {
+  const c = state.splitCheck
+  if (!c || !c.sensorAt || Date.now() - c.sensorAt <= SPLIT_CHECK_FRESH_MIN * 60000) return false
+  c.glucose = ''; c.at = null; c.sensorAt = null
+  if (!c.trendPicked) c.trend = null
+  return true
+}
 function openSplitCheck(id) {
   state.splitCheck = { id, glucose: '', trend: null, at: null }
   render()
@@ -4020,24 +4124,26 @@ function openSplitCheck(id) {
 function closeSplitCheck() { state.splitCheck = null; render() }
 function pickSplitTrend(t) {
   const c = state.splitCheck
+  c.trendPicked = true
   c.trend = c.trend === t ? null : t
   c.at = null
   render()
 }
 function editSplitGlucose(v) {
   const c = state.splitCheck, had = c.at
-  c.glucose = v; c.at = null
+  c.glucose = v; c.at = null; c.sensorAt = null   // typed by hand: no longer the sensor's reading
   // The old advice no longer matches the reading: swap it for the button, keeping focus in the box.
   const old = had && document.getElementById('scResult')
   if (old) old.outerHTML = '<button class="btn-main" onclick="runSplitCheck()">Check</button>'
 }
 function runSplitCheck() {
+  if (dropOldSensorReading()) { notify('That sensor reading is now too old. Enter your glucose again.', 'err'); render(); return }
   const c = state.splitCheck, read = DoseMath.readGlucose(c.glucose)
   if (read.value === null) {
     notify(read.problem === 'mmol' ? 'That looks like mmol/L. Enter mg/dL (multiply by 18).' : read.problem === 'range' ? 'That is above any meter range. Check the reading.' : 'Enter your glucose first.', 'err')
     return
   }
-  c.at = Date.now()
+  c.at = c.sensorAt || Date.now()   // a sensor reading ages from when it was taken
   const meal = state.meals.find(m => m.id === c.id)
   const r = splitAdvice(meal)
   if (r.action !== 'invalid') {
@@ -4046,19 +4152,22 @@ function runSplitCheck() {
   }
   render()
 }
-function recentDoses() {
+function recentDoses(excludeId) {
   const now = Date.now(), out = []
-  for (const m of state.meals) for (const d of DoseMath.dosesOf(m)) {
-    if (d.units > 0 && now - d.at < 360 * 60000) out.push(d)
+  for (const m of state.meals) {
+    if (excludeId && m.id === excludeId) continue
+    for (const d of DoseMath.dosesOf(m)) if (d.units > 0 && now - d.at < 360 * 60000) out.push({ ...d, noFood: isInsulinOnly(m) })
   }
   return out.sort((a, b) => a.at - b.at)
 }
+const doseListText = doses => doses.map(d => `${d.units} u at ${fmtTime(new Date(d.at).toISOString())}${d.assumed ? ', not confirmed' : ''}`).join('; ')
 function splitAdvice(meal) {
   const c = state.splitCheck
   return DoseMath.secondDose({ glucose: c.glucose, trend: c.trend, planned: meal.dose.later, active: DoseMath.activeInsulin(recentDoses(), Date.now()), settings: state.settings })
 }
 function splitCheckHTML(meal) {
   const c = state.splitCheck, s = state.settings
+  dropOldSensorReading()
   if (c.at && Date.now() - c.at > SPLIT_CHECK_FRESH_MIN * 60000) { c.at = null; c.glucose = '' }
   const r = c.at ? splitAdvice(meal) : null
   const doses = recentDoses()
@@ -4074,10 +4183,11 @@ function splitCheckHTML(meal) {
   return `<section class="card sc enter" aria-label="Check before the second dose">
       <div class="ins-row-h" style="margin:0"><b>Check before the second dose</b><button class="btn-link" onclick="closeSplitCheck()">Close</button></div>
       <div class="glu-in"><input id="scGlu" aria-label="Glucose now" type="number" inputmode="numeric" min="20" max="600" placeholder="—" value="${escapeHTML(String(c.glucose || ''))}" oninput="editSplitGlucose(this.value)"><span class="glu-unit">mg/dL now</span></div>
+      ${window.libreSplitHTML ? libreSplitHTML() : ''}
       <div class="seg" role="group" aria-label="Which way is it going?">
-        ${[['falling', 'Falling'], ['steady', 'Steady'], ['rising', 'Rising']].map(([k, t]) => `<button class="${c.trend === k ? 'on' : ''}" aria-pressed="${c.trend === k}" onclick="pickSplitTrend('${k}')">${t}</button>`).join('')}
+        ${[['falling', 'Falling', '↘ ↓'], ['steady', 'Steady', '→'], ['rising', 'Rising', '↗ ↑']].map(([k, t, a]) => `<button class="${c.trend === k ? 'on' : ''}" aria-pressed="${c.trend === k}" onclick="pickSplitTrend('${k}')"><span class="sc-arr" aria-hidden="true">${a}</span>${t}</button>`).join('')}
       </div>
-      ${!r ? `<p class="set-note" style="margin:0">Leave the direction blank if you don't know it.</p>
+      ${!r ? `<p class="set-note" style="margin:0">Pick the arrow your sensor shows. Leave it blank if there is none.</p>
       <button class="btn-main" onclick="runSplitCheck()">Check</button>` : `
       <div id="scResult" role="status">
         ${dosing ? `<div class="big"><span class="n">${r.units}<small>u</small></span><span class="w">Suggested now<span>at most</span></span></div><p>${text}</p>` : `<div class="${r.action === 'low' ? 'hypo' : 'warn'}"><b>${title}</b><p>${text}</p></div>`}
@@ -4085,9 +4195,9 @@ function splitCheckHTML(meal) {
         ${r.action !== 'invalid' ? `<details class="notes"><summary>How this was worked out</summary>
           <div class="row"><span class="k">Planned second dose</span><span class="v">${r.planned} u</span></div>
           <div class="row"><span class="k">${r.correction >= 0 ? 'Above' : 'Below'} target<small>(${r.glucose} − ${s.targetGlucose}) ÷ ${s.isf}</small></span><span class="v">${r.correction >= 0 ? '+' : ''}${r.correction} u</span></div>
-          <div class="row"><span class="k">Still working<small>${doses.map(d => `${d.units} u at ${fmtTime(new Date(d.at).toISOString())}`).join(', ') || 'no recent doses'}</small></span><span class="v">−${r.active} u</span></div>
+          <div class="row"><span class="k">Still working<small>${doseListText(doses) || 'no recent doses'}</small></span><span class="v">−${r.active} u</span></div>
           <div class="row"><span class="k">Result<small>rounded down, never above the plan</small></span><span class="v">${r.exact} → ${r.units} u</span></div>
-          <p class="set-note">Still-working insulin is an estimate that assumes rapid-acting insulin lasts 6 hours. It counts only doses in CarbLens, so add any others yourself.</p>
+          <p class="set-note">Still-working insulin is an estimate that assumes rapid-acting insulin lasts 6 hours. It counts only doses logged in CarbLens.</p>
         </details>` : ''}
         ${dosing ? `<label class="lbl" for="scUnits">What did you take?</label>
         <div class="took">

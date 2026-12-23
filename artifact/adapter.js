@@ -488,6 +488,193 @@ window.testPhoneReminder = async function () {
   btn.disabled = false
 }
 
+// ── FreeStyle Libre readings, from the feed file in Drive ────
+// libre/Code.gs writes the file every 5 minutes. A reading only ever fills a glucose
+// box, with its age beside it. It never runs a check or logs anything by itself.
+const LIBRE_FILE = 'CarbLens Libre feed.json'
+const LS_LIBRE = 'cl_libre_file'
+const Libre = { fileId: localStorage.getItem(LS_LIBRE) || '', feed: null, busy: false, triedAt: 0, error: '' }
+window.Libre = Libre
+
+function toolFileText(res) {
+  let b64 = ''
+  for (const c of (res.content || [])) {
+    const r = c.resource || c
+    if (typeof r.blob === 'string') { b64 = r.blob; break }
+    if (typeof r.data === 'string' && c.type !== 'text') { b64 = r.data; break }
+  }
+  if (!b64 || b64 === '(file sent separately)') { const p = payloadOf(res); b64 = p && (p.content || p.base64Content) }
+  if (!b64) throw new Error('Drive returned no content')
+  const bin = atob(b64), bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  return new TextDecoder().decode(bytes)
+}
+async function libreFetch() {
+  if (Libre.busy) return
+  Libre.busy = true; Libre.triedAt = Date.now()
+  try {
+    const mcp = await cap('mcp')
+    if (!mcp) throw new Error('Google Drive is not connected to Claude.')
+    if (!Libre.fileId) {
+      const r = payloadOf(await mcp.callTool(DRIVE, 'search_files', { query: `title = '${LIBRE_FILE}' and owner = 'me' and trashed = false`, orderBy: 'modifiedTime desc', excludeContentSnippets: true, pageSize: 1 }, { cache: false }))
+      Libre.fileId = (r && r.files && r.files[0] && r.files[0].id) || ''
+      if (!Libre.fileId) { Libre.error = ''; return }
+    }
+    let text
+    try { text = toolFileText(await mcp.callTool(DRIVE, 'download_file_content', { fileId: Libre.fileId }, { cache: false })) }
+    catch (e) { if (e && e.code === 'tool_error') { Libre.fileId = ''; localStorage.removeItem(LS_LIBRE) } throw e }   // look it up again next time
+    const feed = LibreFeed.parse(JSON.parse(text), Date.now())
+    if (!feed) throw new Error('The Libre file could not be read.')
+    Libre.feed = feed; Libre.error = ''
+    try { localStorage.setItem(LS_LIBRE, Libre.fileId) } catch (e) {}
+  } catch (e) {
+    console.error('CarbLens: Libre feed failed', e)
+    Libre.error = 'CarbLens could not get your Libre reading from Google Drive.'
+  } finally {
+    Libre.busy = false
+    libreApply()
+    if (state.page === 'settings') { const el = document.getElementById('libreSet'); if (el) el.innerHTML = libreSetBody() }
+  }
+}
+const libreOn = window.libreOn = () => !!Libre.fileId
+const libreFresh = () => { const l = Libre.feed && Libre.feed.latest; return l && LibreFeed.isFresh(l.at, Date.now()) ? l : null }
+const libreAge = at => { const m = Math.max(0, Math.round((Date.now() - at) / 60000)); return m < 1 ? 'just now' : `${m} min ago` }
+// Bring the open boxes in line with the feed. A number the person typed is never replaced.
+function libreApply() {
+  const L = state.log, l = libreFresh()
+  if ((L.phase === 'input' || L.phase === 'clarifying') && !L.loading && (L.libreAt || !L.currentGlucose)) {
+    const inp = document.getElementById('currentGluInput')
+    const typing = inp && document.activeElement === inp
+    const use = l
+    if (!typing || (L.libreAt && !use)) {
+      const v = use ? use.value : null
+      if (v !== L.currentGlucose) { _setGlucose(v); if (inp) inp.value = v || '' }
+      L.libreAt = use ? use.at : null
+    }
+  }
+  const line = document.getElementById('libreLine')
+  if (line) line.innerHTML = libreLine()
+  const c = state.splitCheck
+  if (c && !c.at && !c.typed) {
+    const was = c.glucose + '|' + c.trend + '|' + c.sensorAt
+    libreFillSplit(c)
+    const f = document.activeElement, busy = f && /^(INPUT|TEXTAREA)$/.test(f.tagName) && f.id !== 'scGlu'
+    if (was !== c.glucose + '|' + c.trend + '|' + c.sensorAt && state.page === 'log' && !busy) render()
+  }
+}
+function libreFillSplit(c) {
+  const l = libreFresh()
+  c.glucose = l ? String(l.value) : ''
+  c.sensorAt = l ? l.at : null
+  if (!c.trendPicked) c.trend = l && l.trend ? l.trend.dir : null
+}
+const _setGlucose = window.setCurrentGlucose
+window.setCurrentGlucose = function (v) {
+  state.log.libreAt = null
+  _setGlucose(v)
+  const line = document.getElementById('libreLine')
+  if (line) line.innerHTML = libreLine()
+}
+const _openSplit = window.openSplitCheck
+window.openSplitCheck = function (id) {
+  _openSplit(id)
+  if (!libreOn()) return
+  libreFillSplit(state.splitCheck)
+  if (state.splitCheck.sensorAt) render()
+  libreFetch()
+}
+const _editSplit = window.editSplitGlucose
+window.editSplitGlucose = function (v) {
+  state.splitCheck.typed = true
+  _editSplit(v)
+  const el = document.getElementById('libreSplit')
+  if (el) el.remove()
+}
+// A new meal starts from a new reading, not the last meal's.
+const _reset = window.resetLog
+window.resetLog = function () {
+  _reset()
+  if (!libreOn()) return
+  state.log.currentGlucose = null
+  libreApply(); render()
+}
+// Never dose on a sensor reading that went stale while the page was open.
+for (const fn of ['doAnalyze', 'useFavourite']) {
+  const orig = window[fn]
+  window[fn] = function (...a) {
+    const L = state.log
+    if (L.libreAt && !LibreFeed.isFresh(L.libreAt, Date.now())) {
+      libreApply(); libreFetch()
+      if (!L.libreAt) { notify('Your Libre reading is too old now. Check your glucose, then try again.', 'err'); return }
+    }
+    return orig.apply(this, a)
+  }
+}
+
+const libreTrend = l => l.trend ? ` <span aria-hidden="true">${l.trend.arrow}</span> ${l.trend.text}` : ''
+function libreLine() {
+  if (!libreOn()) return ''
+  const L = state.log, l = libreFresh(), last = Libre.feed && Libre.feed.latest
+  if (!l) {
+    if (!Libre.feed && !Libre.error) return 'Getting your Libre reading…'
+    const why = (Libre.feed && Libre.feed.problem) || Libre.error
+    return `<b>No current Libre reading.</b> ${last ? `The last was ${last.value} at ${localStamp(new Date(last.at).toISOString()).slice(0, 10) === today() ? '' : 'an earlier day, '}${fmtTime(new Date(last.at).toISOString())}. ` : ''}${escapeHTML(why)} Enter your glucose yourself. <button class="btn-link" onclick="libreRefresh()">Try again</button>`
+  }
+  if (L.libreAt) return `From your Libre, ${libreAge(l.at)}${libreTrend(l)}.`
+  return `Libre: <strong>${l.value}</strong>${libreTrend(l)}, ${libreAge(l.at)}. <button class="btn-link" onclick="libreUse()">Use it</button>`
+}
+window.libreLineHTML = () => `<div class="libre-line" id="libreLine" role="status">${libreLine()}</div>`
+window.libreSplitHTML = () => {
+  const c = state.splitCheck, l = Libre.feed && Libre.feed.latest
+  return c && c.sensorAt && l ? `<p class="set-note" id="libreSplit" style="margin:0">From your Libre, ${libreAge(c.sensorAt)}. Check it matches your Libre app.</p>` : ''
+}
+window.libreRefresh = () => libreFetch()
+window.libreUse = function () {
+  const l = libreFresh(), L = state.log
+  if (!l) { libreApply(); return }
+  L.currentGlucose = null
+  if (document.activeElement) document.activeElement.blur()
+  libreApply()
+}
+
+// History: offer the sensor's own reading from the right moment. One tap, never automatic,
+// because these readings feed the suggested carb ratio.
+function libreForMeal(m, type) {
+  if (!Libre.feed) return null
+  const at = new Date(m.timestamp).getTime()
+  if (type === 'pre') return LibreFeed.nearest(Libre.feed.readings, at, 15, 5)
+  const from = m.splitTakenAt ? new Date(m.splitTakenAt).getTime() : at
+  return LibreFeed.nearest(Libre.feed.readings, from + 120 * 60000, 10, 20)
+}
+window.libreMealHTML = (m, type) => {
+  const r = !m[type + 'Glucose'] && libreForMeal(m, type)
+  return r ? `<div class="libre-line" onclick="event.stopPropagation()">Libre at ${fmtTime(new Date(r.at).toISOString())}: <strong>${r.value}</strong> <button class="btn-link" onclick="libreSaveMeal('${escapeHTML(m.id)}','${type}')">Use it</button></div>` : ''
+}
+window.libreSaveMeal = function (id, type) {
+  const m = state.meals.find(x => x.id === id), r = m && libreForMeal(m, type)
+  if (!r) return
+  m[type + 'Glucose'] = { value: r.value, ts: new Date(r.at).toISOString(), source: 'libre' }
+  if (type === 'pre') m._editingPre = false; else m._editingPost = false
+  computeEffectiveICR(m)
+  save(); render()
+}
+function libreSetBody() {
+  const l = Libre.feed && Libre.feed.latest
+  const txt = !libreOn() ? 'Not connected yet. CarbLens looks for the Libre file in your Google Drive.'
+    : (Libre.feed && Libre.feed.problem) || Libre.error || (l ? `Connected. Last reading ${l.value} mg/dL, ${libreFresh() ? libreAge(l.at) : 'at ' + localStamp(new Date(l.at).toISOString()).replace(/(\d\d)(\d\d)$/, '$1:$2')}.` : 'Connected, waiting for a first reading.')
+  return `<p class="set-note" style="margin:0"><b>FreeStyle Libre.</b> ${escapeHTML(txt)}</p><button class="btn-sec" onclick="this.disabled=true;libreRefresh()">Check for a reading</button>`
+}
+window.libreSettingsHTML = () => `<div id="libreSet" style="display:grid;gap:10px">${libreSetBody()}</div>`
+
+function libreTick(back) {
+  if (document.hidden) return
+  const l = Libre.feed && Libre.feed.latest, since = Date.now() - Libre.triedAt
+  // Not set up: look only when the app is opened. Set up: ask when a newer reading should exist.
+  if (back ? since > 20000 : libreOn() && since > 60000 && (!l || Date.now() - l.at > 5 * 60000)) libreFetch()
+  libreApply()
+}
+setInterval(libreTick, 20000)
+
 // Header button: save now
 window.syncToDrive = function () {
   if (!Cloud.drive.pending.length) queueDrive('snapshot')
@@ -556,19 +743,7 @@ window.importFromDrive = async function () {
     if (!(await askConfirm(`Import "${f.title}" ${mb ? '(' + mb + ')' : ''}? Meals already here are kept; new ones are added.`, 'Import'))) { set('Import history from Drive'); return }
     set('Downloading… this can take a minute')
     const mcp = await cap('mcp')
-    const res = await mcp.callTool(DRIVE, 'download_file_content', { fileId: f.id })
-    let b64 = ''
-    for (const c of (res.content || [])) {
-      const r = c.resource || c
-      if (typeof r.blob === 'string') { b64 = r.blob; break }
-      if (typeof r.data === 'string' && c.type !== 'text') { b64 = r.data; break }
-    }
-    if (!b64) { const p = payloadOf(res); b64 = p && (p.content || p.base64Content) }
-    if (b64 === '(file sent separately)') b64 = ''
-    if (!b64) throw new Error('Drive returned no content')
-    const bin = atob(b64), bytes = new Uint8Array(bin.length)
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
-    const json = JSON.parse(new TextDecoder().decode(bytes))
+    const json = JSON.parse(toolFileText(await mcp.callTool(DRIVE, 'download_file_content', { fileId: f.id })))
     await mergeBackup(json, true)
   } catch (e) {
     console.error(e)
@@ -680,6 +855,9 @@ st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0
 .cl-modal-row{display:flex;gap:10px}.cl-modal-row .btn-main{flex:1}
 .cal-line{font-size:14px;line-height:1.45;color:var(--muted);margin-top:6px}
 .cal-line:empty{display:none}.cal-line b{color:var(--danger)}.cal-line .btn-link{display:block}
+.libre-line{font-size:14px;line-height:1.45;color:var(--muted);margin-top:-4px}
+.libre-line:empty{display:none}.libre-line strong{color:var(--text)}.libre-line b{color:var(--danger)}
+.libre-line .btn-link{min-height:40px;padding:0 6px}
 .no-dictation #sttBtn{display:none}
 .hdr{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 .sync-btn{min-width:44px;min-height:40px}
@@ -690,5 +868,6 @@ document.head.appendChild(st)
 // ── Start ────────────────────────────────────────────────────
 setStatus('Connecting…', '')
 initCloud()
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { pumpDrive(); calReturn() } })
+libreFetch()
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { pumpDrive(); calReturn(); libreTick(true) } })
 }

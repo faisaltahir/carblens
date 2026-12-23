@@ -16,13 +16,17 @@
   off, and is removed when the second dose is logged or skipped, 0 units are logged, or the meal is deleted. Events are
   found again by a ref in their description. Settings has a test button. The artifact must declare the
   Google Calendar tools `list_events`, `create_event`, `update_event` and `delete_event`.
+- **FreeStyle Libre**: reads `CarbLens Libre feed.json` from Drive, written by `../libre/Code.gs`. A reading
+  under 10 minutes old fills the glucose box and the second dose check, with its age shown. Typed numbers are
+  never replaced. A reading above target within 3 hours of a dose is offered, not filled in. The app runs no
+  check and logs nothing by itself. `libre-feed.js` holds the rules that don't need the page.
 - Downloads, confirm dialogs and dictation go through artifact capabilities, since the frame blocks
   the browser versions. There is no service worker.
 
 ## Build and publish
 
 ```
-python3 artifact/build.py   # ../index.html + adapter.js -> artifact/index.html
+python3 artifact/build.py   # ../index.html + libre-feed.js + adapter.js -> artifact/index.html
 ```
 
 Then publish `artifact/index.html` to the CarbLens artifact. Dose maths, UI and prompts live in
