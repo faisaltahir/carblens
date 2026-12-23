@@ -60,6 +60,22 @@ window.askConfirm = function (msg, okLabel) {
     document.body.appendChild(wrap)
   })
 }
+// A question with more than one answer. Resolves the value picked, or null on Cancel.
+window.askChoice = function (msg, choices) {
+  return new Promise(resolve => {
+    const wrap = document.createElement('div')
+    wrap.className = 'cl-modal'
+    wrap.innerHTML = `<div class="cl-modal-box" role="dialog" aria-modal="true"><p></p><div class="cl-modal-row" style="flex-direction:column">${choices.map(([v, , cls]) => `<button class="${cls}" style="width:100%;min-height:48px" data-v="${v}"></button>`).join('')}<button class="btn-sec" style="width:100%;min-height:48px" data-v="">Cancel</button></div></div>`
+    wrap.querySelector('p').textContent = msg
+    choices.forEach(([v, label]) => { wrap.querySelector(`[data-v="${v}"]`).textContent = label })
+    wrap.addEventListener('click', e => {
+      const v = e.target.getAttribute && e.target.getAttribute('data-v')
+      if (v === null && e.target !== wrap) return
+      wrap.remove(); resolve(v || null)
+    })
+    document.body.appendChild(wrap)
+  })
+}
 window.confirm = () => false   // never block; callers use askConfirm
 window.alert = msg => notify(String(msg), 'err')
 
@@ -744,13 +760,21 @@ function sportAdviceHTML(s) {
     li.push(c.why === 'weights' ? 'Weights often push glucose up, so you can start from here. Check again in 30 minutes.' : c.why === 'rising' ? `You are at ${r.value} and rising. Check again in 15 to 20 minutes.` : during ? `You are at ${r.value}. Look again in 30 minutes.` : r.value > 180 ? 'Sport should bring this down, so don\'t correct it first.' : 'You are in a good place to start.')
   }
   const needTrend = !a.far && r.value && r.typed && r.value >= 70
+  // What to eat for it. Playing can run on a banana or dates. A low or a quick drop needs sugar that acts in minutes.
+  const foods = (g, list) => SportLab.portions(g, list).map(o => `${o.text} (${o.grams} g)`).join(', ').replace(/, ([^,]*)$/, ' or $1')
+  const low = c.action === 'stop' || c.action === 'treat' || c.action === 'wait', quick = low || c.why === 'dropping' || r.trend === 'falling-fast'
+  const food = []
+  if (c.carbs && !a.far && c.action !== 'ask') food.push(quick ? `<b>Fast sugar only:</b> ${foods((c.carbs[0] + c.carbs[1]) / 2, SportLab.FAST)}. A banana or a bar acts too slowly ${low ? 'for a low' : 'when you are dropping'}.` : `<b>Now:</b> ${foods((c.carbs[0] + c.carbs[1]) / 2, SportLab.FUEL)}.`)
   let nums = ''
   if (a.far || (c.action !== 'ask' && c.action !== 'stop')) {
     if (!during && a.early && !a.far) li.push(`Check again at <b>${hhmm(s.at - 15 * 60000)}</b>. This updates with your reading.`)
     const parts = a.carry.rows.map(x => `<b>${x.grams} g</b> over ${span(x.minutes)} of ${SportLab.SPORTS[x.id].name.split(',')[0].toLowerCase()}`).join(', then ')
     const mins = a.carry.rows.reduce((t, x) => t + x.minutes, 0), cell = (k, v, sub) => `<div><span>${k}</span><b>${v}</b><small>${sub}</small></div>`
     // The three numbers to act on. The reasons sit underneath for when they are wanted.
-    if (a.carry.total > 0 && c.action !== 'treat') nums = `<div class="imp-n sp-n">${a.far ? '' : cell('Now', c.carbs ? `${c.carbs[0]}–${c.carbs[1]} g` : '0 g', c.carbs ? 'of carbs' : 'no carbs needed')}${mins >= 20 ? cell('Each hour', `${Math.round(a.carry.total / (mins / 60) / 5) * 5} g`, during ? 'for the rest' : 'while you play') : ''}${cell(during ? 'Still to take' : 'Take with you', `${a.carry.total} g`, 'of fast carbs')}</div>`
+    const hourly = mins >= 20 ? Math.round(a.carry.rows.reduce((t, x) => t + x.grams, 0) / (mins / 60) / 5) * 5 : 0
+    if (hourly >= 10 && c.action !== 'treat') food.push(`<b>Each hour:</b> ${foods(hourly, SportLab.FUEL)}.`)
+    if (a.carry.total > 0) why.push(`To carry ${a.carry.total} g: ${foods(a.carry.total, SportLab.FUEL)}. Keep glucose tablets or juice on you as well, because for a low only fast sugar acts in time.`, 'The grams are typical values. Check the label on drinks and bars.')
+    if (a.carry.total > 0 && c.action !== 'treat') nums = `<div class="imp-n sp-n">${a.far ? '' : cell('Now', c.carbs ? `${c.carbs[0]}–${c.carbs[1]} g` : '0 g', c.carbs ? 'of carbs' : 'no carbs needed')}${mins >= 20 ? cell('Each hour', `${hourly} g`, during ? 'for the rest' : 'while you play') : ''}${cell(during ? 'Still to take' : 'Take with you', `${a.carry.total} g`, 'of fast carbs')}</div>`
     why.push(during ? `For the rest, plan on about ${parts}.` : `While you play, plan on about ${parts}.`, 'That is a starting point. Look at your arrow every 20 to 30 minutes and open this again: skip the carbs if you are rising or above 180.')
     const own = ownNeed(s)
     if (own) why.push(`In your last ${own.n} sessions of this, you needed about <b>${own.g} g an hour</b> to stay level.`)
@@ -758,7 +782,7 @@ function sportAdviceHTML(s) {
   return `${needTrend ? `<div class="seg" role="group" aria-label="Arrow">${[['falling', '↘ ↓'], ['steady', '→'], ['rising', '↗ ↑']].map(([k, t]) => `<button class="${state.sportTrend === k ? 'on' : ''}" aria-pressed="${state.sportTrend === k}" aria-label="${k}" onclick="pickSportTrend('${k}')">${t}</button>`).join('')}</div>` : ''}
     <h4${bad ? ' class="bad"' : ''}>${head}</h4>
     ${nums}
-    ${li.length ? `<ul>${li.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+    ${li.length || food.length ? `<ul>${[...li, ...food].map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
     ${why.length ? `<details class="notes"><summary>Why, and what to watch</summary><ul style="padding-bottom:12px">${why.map(x => `<li>${x}</li>`).join('')}</ul></details>` : ''}
     ${r.value ? `<span class="sp-src">${r.value} mg/dL${r.trend ? ', ' + r.trend.replace('-', ' ') : ''}${r.at ? ', ' + libreAge(r.at) : ', typed'}</span>` : ''}
     ${c.carbs && !s.draft && !(a.far && r.value >= 70) ? `<button class="btn-sec" onclick="logSportCarbs(${c.carbs[0]})">Log carbs taken</button>` : ''}`
@@ -767,7 +791,7 @@ function afterHTML(s, a) {
   const since = (Date.now() - endOf(s)) / 60000, li = []
   if (since < SportLab.NEAR_MIN) li.push(`For a meal before <b>${hhmm(endOf(s) + SportLab.NEAR_MIN * 60000)}</b>, guidance is to take about half the usual dose.`)
   li.push(`Lows can come 6 to 15 hours later. Set your Libre low alarm to <b>80</b> tonight.`)
-  return `${sessionResultHTML(s)}<ul>${li.map(x => `<li>${x}</li>`).join('')}</ul>${shotButton(s)}`
+  return `${sessionResultHTML(s)}<ul>${li.map(x => `<li>${x}</li>`).join('')}</ul>`
 }
 window.pickSportTrend = k => { state.sportTrend = k; sportPaint() }
 window.logSportCarbs = g => { openEvent('carbs'); state.ev.amount = g; render(); const el = document.getElementById('evAmount'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus() } }
@@ -917,7 +941,7 @@ function hrChart(e, from, to, play) {
   if (pts.length < 4) return ''
   const W = 320, H = 70, vs = pts.map(p => p[1]), hi = Math.ceil((Math.max(...vs) + 5) / 10) * 10, lo = Math.floor((Math.min(...vs) - 5) / 10) * 10
   const x = t => (t - from) / (to - from) * W, y = v => H - (v - lo) / (hi - lo) * H
-  return `<div class="hr-c"><div class="lbl" style="margin-bottom:6px">Heart rate, read from your screenshot</div>
+  return `<div class="hr-c"><div class="lbl" style="margin-bottom:6px">Heart rate, from a WHOOP screenshot</div>
     <div class="hr-p" role="img" aria-label="Heart rate from ${Math.min(...vs)} to ${Math.max(...vs)} beats a minute"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><rect x="${x(play[0]).toFixed(1)}" width="${(x(play[1]) - x(play[0])).toFixed(1)}" y="0" height="${H}"/><path d="${pts.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('')}"/></svg><i style="top:0">${hi}</i><i style="top:100%">${lo}</i></div></div>`
 }
 // Insights: the latest WHOOP day, and what glucose does on days with more or less sleep,
@@ -940,7 +964,7 @@ function sportInsightsHTML() {
   const done = sessions().filter(e => e.sports && endOf(e) < Date.now()).slice(0, 8)
   if (!done.length) return ''
   return `<div class="card"><div class="ins-row-h"><b>Sport</b><span class="lbl">last ${done.length}</span></div>
-      ${done.map(e => { const r = sessionOutcome(e); return `<details class="notes"><summary>${escapeHTML(evName(e))}, ${new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${r ? `: ${r.start} to ${r.end}` : ''}</summary><div style="display:grid;gap:10px;padding:10px 0">${sportPicker(e)}${sessionResultHTML(e)}${shotButton(e)}</div></details>` }).join('')}</div>`
+      ${done.map(e => { const r = sessionOutcome(e); return `<details class="notes"><summary>${escapeHTML(evName(e))}, ${new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${r ? `: ${r.start} to ${r.end}` : ''}</summary><div style="display:grid;gap:10px;padding:10px 0">${sportPicker(e)}${sessionResultHTML(e)}</div></details>` }).join('')}</div>`
 }
 
 // ── A meal close to sport ──
@@ -966,7 +990,7 @@ window.useSportDose = function (u) {
   el.scrollIntoView({ block: 'center', behavior: 'smooth' })
 }
 
-// ── WHOOP: the file libre/Code.gs writes, and screenshots ────
+// ── WHOOP: the file libre/Code.gs writes ────
 async function whoopFetch() {
   if (Whoop.busy) return
   Whoop.busy = true; Whoop.triedAt = Date.now()
@@ -983,7 +1007,7 @@ async function whoopFetch() {
   } catch (e) { console.error('CarbLens: WHOOP file failed', e); if (e && e.code === 'tool_error') Whoop.fileId = '' } finally { Whoop.busy = false }
 }
 window.whoopRefresh = whoopFetch
-const whoopStatus = () => !Whoop.feed ? 'Not connected. Setup steps are in libre/README.md. Until then you can add screenshots to a session.' : Whoop.feed.problem || `Connected. ${Whoop.feed.workouts.length} workouts in the last 30 days.`
+const whoopStatus = () => !Whoop.feed ? 'Not connected. Setup steps are in libre/README.md.' : Whoop.feed.problem || `Connected. ${Whoop.feed.workouts.length} workouts in the last 30 days.`
 // WHOOP's own name for a sport can be wrong or vague, so the person can say what it is.
 // The answer is kept in the settings and used for every workout with that name.
 const whoopSport = name => { const own = (state.settings.whoopSports || {})[String(name).toLowerCase()]; return SportLab.SPORTS[own] ? own : SportLab.sportOf(name) }
@@ -1049,72 +1073,6 @@ function whoopApply() {
     save()
   }
   if (changed) { queueDrive('snapshot'); glucoseRepaint(); sportPaint() } else dayPaint()
-}
-
-const shotButton = e => state.shot && state.shot.id === e.id ? (state.shot.busy ? '<p class="set-note" role="status">Reading the screenshot…</p>' : shotHTML(e))
-  : `<label class="btn-sec photo-btn-wrap" style="display:flex;align-items:center;justify-content:center;min-height:48px">${e.hr ? 'Replace the WHOOP screenshot' : 'Add a WHOOP screenshot'}<input type="file" accept="image/*" class="ph-file-inp" onchange="readShot('${escapeHTML(e.id)}',this)"></label>`
-const SHOT_PROMPT = `This should be a screenshot of one workout in the WHOOP app, with a heart rate chart.
-Return JSON only: {"sport":"","start":"HH:MM","end":"HH:MM","minutes":0,"strain":0,"avg":0,"max":0,"hr":[[0.0,90],[0.05,104]]}
-start and end are 24-hour clock times. hr traces the heart rate line from left to right with 20 to 40 points, each [share of the time axis from 0 to 1, beats per minute read against the axis labels]. Include the clear peaks and dips.
-Use null for anything the picture does not show, and [] for hr if there is no chart or its scale can't be read. Never guess a number. If it isn't a workout screenshot, return {}.`
-window.readShot = async function (id, input) {
-  const f = input.files && input.files[0]
-  if (!f) return
-  state.shot = { id, busy: true }; render()
-  try {
-    const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f) })
-    const small = await shotImage(url)
-    const got = SportLab.parseShot(JSON.parse(await callGemini([{ inline_data: { mime_type: 'image/jpeg', data: small } }, { text: SHOT_PROMPT }])))
-    if (!got) throw new Error('No workout found in that picture. Use the WHOOP screen with the heart rate chart.')
-    state.shot = { id, got }
-  } catch (e) {
-    state.shot = null
-    notify(e instanceof SyntaxError ? 'Claude could not read that screenshot. Try again.' : e.message || 'Could not read that picture.', 'err')
-  }
-  render()
-}
-// Phone screenshots are tall, so keep more detail than for a meal photo.
-function shotImage(url) {
-  return new Promise((ok, no) => {
-    const img = new Image()
-    img.onload = () => {
-      const k = Math.min(1, 1568 / Math.max(img.width, img.height)), c = document.createElement('canvas')
-      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
-      const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height)
-      ok(c.toDataURL('image/jpeg', 0.9).split(',')[1])
-    }
-    img.onerror = () => no(new Error('Could not open that picture.'))
-    img.src = url
-  })
-}
-// Clock times from the picture, on the session's day. Without them the session's own times stand.
-function shotTimes(e, g) {
-  const on = (hm, near) => { const d = new Date(near); d.setHours(+hm.slice(0, 2), +hm.slice(3), 0, 0); const t = d.getTime(); return [t - 86400000, t, t + 86400000].reduce((b, x) => Math.abs(x - near) < Math.abs(b - near) ? x : b) }
-  const at = g.start ? on(g.start, e.at) : e.at
-  let end = g.end ? on(g.end, at + e.amount * 60000) : g.minutes ? at + g.minutes * 60000 : at + e.amount * 60000
-  if (end <= at) end = at + e.amount * 60000
-  return [at, end]
-}
-function shotHTML(e) {
-  const g = state.shot.got, [at, end] = shotTimes(e, g), off = Math.abs(at - e.at) > 3 * 3600000
-  return `<div class="sp-adv"><b>Is this right?</b>
-      <div class="wh"><span>${escapeHTML(g.sport || 'Workout')} <b>${hhmm(at)} to ${hhmm(end)}</b></span>${g.strain ? `<span>Strain <b>${g.strain}</b></span>` : ''}${g.avg ? `<span>Average <b>${g.avg} bpm</b></span>` : ''}${g.max ? `<span>Highest <b>${g.max} bpm</b></span>` : ''}<span>${g.hr.length ? `<b>${g.hr.length}</b> points on the heart rate line` : 'No heart rate line found'}</span></div>
-      ${off ? '<p class="imp-w" style="margin:0">These times are hours away from this session. Check it is the right screenshot.</p>' : ''}
-      <div class="row2"><button class="btn-sec" onclick="state.shot=null;render()">Discard</button><button class="btn-main" onclick="saveShot()">Save</button></div></div>`
-}
-window.saveShot = function () {
-  const { id, got: g } = state.shot, e = Ev.list.find(x => x.id === id)
-  state.shot = null
-  if (!e) { render(); return }
-  const [at, end] = shotTimes(e, g), x = {}
-  if (g.hr.length) x.hr = g.hr.map(p => [Math.round(at + p[0] * (end - at)), Math.round(p[1])])
-  // Numbers pulled from WHOOP itself win over ones read from a picture.
-  if (!(e.whoop || []).some(w => w.id !== 'shot')) {
-    x.whoop = [{ id: 'shot', start: at, end, sport: g.sport, strain: g.strain, avg: g.avg, max: g.max, kj: null, zones: null }]
-    if ((e.sports || []).length < 2) { x.at = at; x.amount = Math.round((end - at) / 60000); x.active = Math.round(sportActive(at) * 10) / 10 }
-  }
-  changeSession(e, x).then(ok => { if (ok) notify('Screenshot added', 'ok') })
-  render()
 }
 
 const GLU_DAYS = 90            // how far back the app loads
@@ -1497,26 +1455,46 @@ function stampContext() {
 const evName = e => e.kind === 'exercise' && e.sports ? e.sports.map(s => s.id === 'other' && e.note && e.whoop ? e.note[0].toUpperCase() + e.note.slice(1).replace(/-/g, ' ') : (SportLab.SPORTS[s.id] || {}).name || 'Sport').join(' + ') : EVENT_KINDS[e.kind].name
 const evAmount = e => [e.amount != null ? `${e.amount}${EVENT_KINDS[e.kind].unit ? ' ' + EVENT_KINDS[e.kind].unit : ''}` : '', e.level || '', e.note || ''].filter(Boolean).join(', ')
 const evRow = e => `<div class="ev-row"><span><b>${escapeHTML(evName(e))}</b><small>${localStamp(new Date(e.at).toISOString()).slice(0, 10) === today() ? '' : new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', '}${hhmm(e.at)}${evAmount(e) ? ' · ' + escapeHTML(evAmount(e)) : ''}</small></span><button class="btn-link" onclick="removeEvent('${escapeHTML(e.id)}')" aria-label="Remove ${EVENT_KINDS[e.kind].name}">Remove</button></div>`
-const evWhen = e => e.kind === 'exercise' ? `${hhmm(e.at)}, ${span(e.amount)}${e.at > Date.now() ? ', planned' : ''}` : hhmm(e.at) + (e.note ? ' · ' + e.note : '')
-const evShort = e => e.kind === 'exercise' ? '' : e.amount == null ? '' : `${e.amount} ${EVENT_KINDS[e.kind].unit}`.trim()
 const mineToo = e => !EVENT_KINDS[e.kind].auto
+// A picture for each entry, so sport and the rest read like the food rows with their photo.
+const SPORT_PIC = { golf: '⛳', golfcart: '⛳', cricket: '🏏', walk: '🚶', gym: '🏋️', run: '🏃', cycle: '🚴', swim: '🏊', football: '⚽', tennis: '🎾', padel: '🎾', badminton: '🏸', other: '🏅' }
+const KIND_PIC = { low: ['🩸', 'lo'], carbs: ['🍌', 'cb'], basal: ['💉', 'in'], unwell: ['🤒', ''], alcohol: ['🍷', ''], note: ['📝', ''] }
+const evPic = e => e.kind === 'exercise' ? [SPORT_PIC[((e.sports || [])[0] || {}).id] || '🏅', 'sp'] : KIND_PIC[e.kind] || ['📝', '']
+// The two numbers on the right: [main, under it, colour]. Sport shows how long, then glucose from start to end.
+function evNums(e) {
+  if (e.kind === 'exercise') {
+    const past = e.at < Date.now(), r = past && sessionOutcome(e), w = (e.whoop || []).find(x => x.strain)
+    return [span(e.amount), r ? `${r.start} → ${r.end}` : !past ? '' : w ? `strain ${w.strain}` : (e.level || '').toLowerCase(), '']
+  }
+  if (e.kind === 'low') { const pts = GlucoseLab.slice(Glu.log, e.at - 45 * 60000, e.at + 15 * 60000), min = pts.length ? Math.min(...pts.map(p => p[1])) : null; return [`${e.amount}g`, min != null && min < 80 ? `down to ${min}` : 'fast carbs', 'carb'] }
+  if (e.kind === 'carbs') return [`${e.amount}g`, 'for sport', 'carb']
+  if (e.kind === 'basal') return [`${e.amount}u`, 'long-acting', 'ins']
+  if (e.kind === 'alcohol') return [String(e.amount), e.amount === 1 ? 'drink' : 'drinks', '']
+  return ['', '', '']
+}
+// Under the name: the time, then what WHOOP measured or the note.
+function evSub(e) {
+  const w = e.kind === 'exercise' && (e.whoop || []).find(x => x.strain || x.avg)
+  // Strain sits on the right when there is no glucose to show there.
+  return [hhmm(e.at), e.kind === 'exercise' && e.at > Date.now() ? 'planned' : '', w && w.strain && evNums(e)[1].includes('→') ? `strain ${w.strain}` : '', w && w.avg ? `${w.avg} bpm` : '', e.kind !== 'exercise' && e.note ? e.note : ''].filter(Boolean).join(' · ')
+}
 window.todayEvents = () => Ev.list.filter(e => mineToo(e) && isToday(new Date(e.at).toISOString())).map(e => ({ at: e.at, html: `
         <div class="today-row${justSaved(e.id)}" onclick="openEntry('${escapeHTML(e.id)}')" style="cursor:pointer">
-          <div class="ph typed">${e.kind === 'exercise' ? ICONS.sport : e.kind === 'basal' ? ICONS.insulin : ICONS.more}</div>
-          <div style="min-width:0"><div class="nm">${escapeHTML(evName(e))}</div><div class="tm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHTML(evWhen(e))}</div></div>
-          <div class="vals">${escapeHTML(evShort(e))}</div>
+          <div class="ph pic ${evPic(e)[1]}" aria-hidden="true">${evPic(e)[0]}</div>
+          <div style="min-width:0"><div class="nm">${escapeHTML(evName(e))}</div><div class="tm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHTML(evSub(e))}</div></div>
+          <div class="vals"><div class="${evNums(e)[2]}">${escapeHTML(evNums(e)[0].replace(/(\d)([gu])$/, '$1 $2'))}</div></div>
         </div>` }))
 // History cards. Carbs for sport sit with sport, long-acting insulin with insulin.
 window.historyEvents = () => Ev.list.filter(mineToo).map(e => ({ at: e.at, kind: e.kind === 'exercise' || e.kind === 'carbs' ? 'sport' : e.kind === 'basal' ? 'insulin' : 'other', text: evName(e) + ' ' + (e.note || ''), html: () => eventCardHTML(e) }))
 function eventCardHTML(e) {
-  const open = state.openEntry === e.id, id = escapeHTML(e.id), r = e.kind === 'exercise' && sessionOutcome(e)
+  const open = state.openEntry === e.id, id = escapeHTML(e.id), [pic, tint] = evPic(e), [main, under, colour] = evNums(e)
   return `
   <div class="hcard ${open ? 'exp' : ''}">
     <div class="hcard-hdr" onclick="toggleEntry('${id}')">
-      <div class="hcard-l"><div class="h-info"><span class="h-name">${escapeHTML(evName(e))}</span><span class="h-time">${escapeHTML(evWhen(e))}</span></div></div>
-      <div class="hcard-r"><span class="h-dose" style="color:var(--text)">${r ? `${r.start} → ${r.end}` : escapeHTML(evShort(e))}</span></div>
+      <div class="hcard-l"><div class="h-thumb h-pic ${tint}" aria-hidden="true">${pic}</div><div class="h-info"><span class="h-name">${escapeHTML(evName(e))}</span><span class="h-time">${escapeHTML(evSub(e))}</span></div></div>
+      <div class="hcard-r">${main ? `<span class="h-num ${colour}">${escapeHTML(main)}</span>` : ''}${under ? `<span class="h-dose">${escapeHTML(under)}</span>` : ''}</div>
     </div>
-    ${open ? `<div class="hcard-body" style="display:grid;gap:10px">${e.kind === 'exercise' && e.sports ? sportPicker(e) + (e.at < Date.now() ? sessionResultHTML(e) + shotButton(e) : '') : e.level || e.note ? `<p class="set-note" style="margin:0">${escapeHTML([e.level, e.note].filter(Boolean).join(', '))}</p>` : ''}
+    ${open ? `<div class="hcard-body" style="display:grid;gap:10px">${e.kind === 'exercise' && e.sports ? sportPicker(e) + (e.at < Date.now() ? sessionResultHTML(e) : '') : e.level || e.note ? `<p class="set-note" style="margin:0">${escapeHTML([e.level, e.note].filter(Boolean).join(', '))}</p>` : ''}
       <div class="h-actions" style="border:0;padding:0;margin:0">${canEdit(e) ? `<button class="h-act-btn" onclick="editEvent('${id}')">Edit</button>` : ''}<button class="h-act-btn h-act-del" onclick="removeEvent('${id}')">Remove</button></div></div>` : ''}
   </div>`
 }
@@ -1674,13 +1652,18 @@ HTMLAnchorElement.prototype.click = function () {
 window.open = () => null   // exportPDF falls back to an HTML file download
 
 // ── Delete with an in-page confirm ───────────────────────────
+// Insulin already injected has to stay counted, so a meal with a logged dose asks what to do with it.
 window.deleteMeal = async function (id) {
   const m = state.meals.find(x => x.id === id)
   if (!m) return
-  if (!(await askConfirm('Delete this meal permanently? Its Drive copy is moved to the Drive bin.', 'Delete'))) return
-  try { ImageStore.del(id).catch(() => {}) } catch (e) {}
-  state.meals = state.meals.filter(x => x.id !== id)
-  save(); render(); notify('Meal deleted', 'ok')
+  const { confirmed, assumed } = mealInsulin(m), sum = a => Math.round(a.reduce((t, d) => t + d.units, 0) * 10) / 10
+  if (confirmed.length) {
+    const pick = await askChoice(`You logged ${sum(confirmed)} u as taken for this meal. If you injected it, keep it so it still counts as insulin working.`, [['keep', `Delete meal, keep the ${sum(confirmed)} u`, 'btn-main'], ['all', 'I did not inject. Delete both', 'btn-sec danger-t']])
+    if (pick) removeMeal(id, pick === 'keep')
+    return
+  }
+  const note = assumed.length ? ` Its ${sum(assumed)} u will stop counting as insulin working. If you already injected, cancel and log what you took first.` : isInsulinOnly(m) ? '' : ' Its Drive copy is moved to the Drive bin.'
+  if (await askConfirm(`Delete this ${isInsulinOnly(m) ? 'entry' : 'meal'} permanently?${note}`, 'Delete')) removeMeal(id, false)
 }
 
 // ── Import history: old CarbLens backups in Drive, or a JSON file ──

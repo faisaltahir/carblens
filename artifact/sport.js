@@ -180,16 +180,34 @@ const SportLab = (() => {
     return best
   }
 
-  // Claude's reading of a WHOOP screenshot. hr = [[share of the time axis 0..1, bpm], ...]
-  function parseShot(j) {
-    if (!j || typeof j !== 'object') return null
-    const n = (v, lo, hi) => { v = Number(v); return v >= lo && v <= hi ? v : null }
-    const clock = v => /^([01]?\d|2[0-3]):[0-5]\d$/.test(v || '') ? v.padStart(5, '0') : null
-    const hr = (Array.isArray(j.hr) ? j.hr : []).filter(p => Array.isArray(p) && num(p[0]) && num(p[1]) && p[0] >= 0 && p[0] <= 1 && p[1] >= 30 && p[1] <= 240).sort((a, b) => a[0] - b[0]).slice(0, 80)
-    const out = { sport: String(j.sport || '').slice(0, 40), start: clock(j.start), end: clock(j.end), minutes: n(j.minutes, 1, 1440), strain: n(j.strain, 0.1, 21), avg: n(j.avg, 30, 240), max: n(j.max, 30, 250), hr: hr.length >= 4 ? hr : [] }
-    return out.hr.length || out.strain || out.avg ? out : null
+  // Foods for the carbs, with the grams of carbohydrate in a usual portion (standard food-table values:
+  // a 118 g banana 27 g, a 24 g Medjool date 18 g, a 7 g date 5 g; sports drink about 6 g and juice about 10 g per 100 ml).
+  // FUEL is for playing: easy to carry and eat. FAST is for a low or a quick drop, where only sugar that acts in minutes will do.
+  const FUEL = [
+    { one: 'medium banana', many: 'medium bananas', g: 27, step: 0.5 },
+    { one: 'Medjool date', many: 'Medjool dates', g: 18, step: 1 },
+    { ml: 'sports drink', per100: 6 },
+    { one: 'small date', many: 'small dates', g: 5, step: 1 },
+    { one: 'cereal bar', many: 'cereal bars', g: 20, step: 1 }
+  ]
+  const FAST = [
+    { one: 'glucose tablet', many: 'glucose tablets', g: 4, step: 1 },
+    { ml: 'fruit juice', per100: 10 },
+    { ml: 'regular soft drink, not diet', per100: 10.5 }
+  ]
+  // Up to three portions that come within 30% of the grams asked for. Each says what it really holds.
+  function portions(grams, list, max = 3) {
+    if (!(grams > 0)) return []
+    const all = list.map(f => {
+      if (f.ml) { const v = Math.max(100, Math.round(grams / f.per100 * 100 / 50) * 50); return { text: `${v} ml of ${f.ml}`, grams: Math.round(v * f.per100 / 100), ok: v <= 750 } }
+      const n = Math.max(f.step, Math.round(grams / f.g / f.step) * f.step), whole = Math.floor(n)
+      const count = n === 0.5 ? 'half a' : whole + (n > whole ? '½' : '')
+      return { text: `${count} ${n > 1 ? f.many : f.one}`, grams: Math.round(n * f.g), ok: n <= 6 }
+    })
+    const fit = all.filter(x => x.ok && Math.abs(x.grams - grams) <= grams * 0.3)
+    return (fit.length ? fit : all.filter(x => x.ok).sort((a, b) => Math.abs(a.grams - grams) - Math.abs(b.grams - grams)).slice(0, 1)).slice(0, max)
   }
 
-  return { SPORTS, EFFORTS, WORKING, NEAR_MIN, CUT_AFTER, check, carry, cutBefore, result, neededPerHour, parseWhoop, sportOf, effortOf, compare, SIDE, match, parseShot }
+  return { SPORTS, EFFORTS, WORKING, NEAR_MIN, CUT_AFTER, FUEL, FAST, portions, check, carry, cutBefore, result, neededPerHour, parseWhoop, sportOf, effortOf, compare, SIDE, match }
 })()
 if (typeof module !== 'undefined') module.exports = SportLab

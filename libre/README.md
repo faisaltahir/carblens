@@ -23,8 +23,7 @@ A new reading arrives about every 5 minutes.
 
 WHOOP's official API is free with a membership. It gives each workout's times, strain, average and highest heart rate and
 minutes in each zone, plus daily recovery, sleep, strain, and your height, weight and maximum heart rate. The script
-does not read your WHOOP name or email. It has no minute-by-minute heart rate: for that, add a screenshot of the
-workout in CarbLens.
+does not read your WHOOP name or email. It has no minute-by-minute heart rate.
 
 1. Paste the current [Code.gs](Code.gs) over the old one and save. Your Libre setup stays as it is.
 2. Choose `connectWhoop` and press **Run**. It stops with a message that holds your **redirect URL**. Copy it.

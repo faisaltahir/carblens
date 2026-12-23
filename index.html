@@ -1068,6 +1068,9 @@ html:not([data-theme="light"]) .toast.info i{background:#2a57c2}
 /* history, stats, settings: lighter touch on existing parts */
 .hcard,.stat-card,.integ-card,.about-card,.narrative-card,.tod-card,.sum-cell{border-radius:var(--r)!important}
 .h-name{font-weight:700}.h-carbs{color:var(--carb)!important;font-weight:800}
+.h-pic,.today-row .ph.pic{display:grid;place-items:center;font-size:22px;line-height:1;background:var(--surface2);border:0}
+.h-pic.sp,.today-row .ph.pic.sp{background:var(--accent-d)}.h-pic.in,.today-row .ph.pic.in{background:var(--split-d)}.h-pic.lo,.today-row .ph.pic.lo{background:var(--danger-d)}.h-pic.cb,.today-row .ph.pic.cb{background:var(--carb-d)}
+.h-num{font-size:13px;font-weight:800;font-family:var(--mono);color:var(--text);white-space:nowrap}.h-num.ins{color:var(--split)}.h-num.carb{color:var(--carb)}
 .stat-v,.sv,.sum-v,.iv-num{font-family:var(--sans)!important;font-stretch:112%;font-weight:800}
 .nm-carb .nut-val,.nm-carb .stat-v{color:var(--carb)!important}
 .nut-cell,.stat-card{background:var(--surface)!important;border-color:var(--border)!important}
@@ -2228,7 +2231,7 @@ function justSaved(id) { return state.just && state.just.id === id && Date.now()
 function todayMealHTML(m) {
   return `
         <div class="today-row${justSaved(m.id)}" onclick="openLastMeal('${m.id}')" style="cursor:pointer">
-          ${m.imageB64 ? `<img src="data:${m.imageMime || 'image/jpeg'};base64,${m.imageB64}" alt="">` : (m.hasImage && !m._noPhoto) ? '<div class="ph loading" aria-label="Photo loading"></div>' : `<div class="ph typed">${isInsulinOnly(m) ? ICONS.insulin : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>'}</div>`}
+          ${m.imageB64 ? `<img src="data:${m.imageMime || 'image/jpeg'};base64,${m.imageB64}" alt="">` : (m.hasImage && !m._noPhoto) ? '<div class="ph loading" aria-label="Photo loading"></div>' : isInsulinOnly(m) ? '<div class="ph pic in" aria-hidden="true">💉</div>' : '<div class="ph pic" aria-hidden="true">🍽️</div>'}
           <div style="min-width:0"><div class="nm">${escapeHTML(m.description || m.nutrition.mealDescription)}</div><div class="tm">${fmtTime(m.timestamp)}${m.preGlucose ? ` · ${m.preGlucose.value}${m.postGlucose ? ` → ${m.postGlucose.value}` : ''} mg/dL` : ''}</div></div>
           <div class="vals">${isInsulinOnly(m) ? '' : `<div class="carb">${m.nutrition.carbs} g</div>`}<div class="ins">${DoseMath.insulinGiven(m.dose)} u</div></div>
         </div>`
@@ -2520,6 +2523,7 @@ function renderResult() {
       ${state.favourites.find(f => f.name === n.mealDescription) ? `<button class="btn-sec" disabled>★ Favourite</button>` : `<button class="btn-sec" onclick="saveAsFavourite()">☆ Favourite</button>`}
     </div>
     <button class="btn-sec" style="width:100%" onclick="resetLog()">Log another meal</button>
+    ${meal ? `<button class="btn-link danger-t" style="align-self:center" onclick="deleteMeal('${meal.id}')">Delete this meal</button>` : ''}
   </div>`
 }
 
@@ -2759,8 +2763,8 @@ function insulinCardHTML(m) {
   return `
   <div class="hcard ${m._expanded ? 'exp' : ''}">
     <div class="hcard-hdr" onclick="toggleHistory('${m.id}')">
-      <div class="hcard-l"><div class="h-info"><span class="h-name">Insulin without food</span><span class="h-time">${fmtTime(m.timestamp)}${m.preGlucose ? ` · ${m.preGlucose.value} mg/dL` : ''}</span></div></div>
-      <div class="hcard-r"><span class="h-dose">${DoseMath.insulinGiven(m.dose)}u</span></div>
+      <div class="hcard-l"><div class="h-thumb h-pic in" aria-hidden="true">💉</div><div class="h-info"><span class="h-name">Insulin without food</span><span class="h-time">${fmtTime(m.timestamp)}${m.preGlucose ? ` · ${m.preGlucose.value} mg/dL` : ''}</span></div></div>
+      <div class="hcard-r"><span class="h-num ins">${DoseMath.insulinGiven(m.dose)}u</span><span class="h-dose">rapid</span></div>
     </div>
     ${m._expanded ? `<div class="hcard-body">${window.impactHTML && sensorResult(m) ? `<div class="h-gluco-card" style="margin-bottom:10px">${impactHTML(m)}</div>` : ''}<p class="set-note" style="margin:0 0 10px">Counts as insulin still working for 6 hours after ${fmtTime(m.timestamp)}. Logged wrongly? Delete it and log it again.</p>
       <div class="h-actions" onclick="event.stopPropagation()"><button class="h-act-btn h-act-del" onclick="deleteMeal('${m.id}')">🗑 Delete</button></div></div>` : ''}
@@ -2783,7 +2787,7 @@ function renderHistoryCard(m) {
   <div class="hcard ${isExp ? 'exp' : ''} ${window._openingCard === m.id ? 'opening' : ''}">
     <div class="hcard-hdr" onclick="toggleHistory('${m.id}')">
       <div class="hcard-l">
-        ${m.imageB64 ? `<img class="h-thumb" src="data:${m.imageMime||'image/jpeg'};base64,${m.imageB64}" alt="" loading="lazy">` : ''}
+        ${m.imageB64 ? `<img class="h-thumb" src="data:${m.imageMime||'image/jpeg'};base64,${m.imageB64}" alt="" loading="lazy">` : '<div class="h-thumb h-pic" aria-hidden="true">🍽️</div>'}
         <div class="h-info">
           <span class="h-name">${escapeHTML(m.description || n.mealDescription)}</span>
           <span class="h-time">${new Date(m.timestamp).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span>
@@ -4139,15 +4143,41 @@ function saveMealEdit(id, sid) {
   render()
   notify('Meal updated ✓', 'ok')
 }
+// Insulin from this meal that is still inside its 6 hours. Deleting the meal must not hide insulin that was injected.
+function mealInsulin(m) {
+  if (!m || isInsulinOnly(m)) return { confirmed: [], assumed: [] }
+  const now = Date.now(), live = DoseMath.dosesOf(m).filter(d => d.units > 0 && d.at <= now && now - d.at < 360 * 60000)
+  return { confirmed: live.filter(d => !d.assumed), assumed: live.filter(d => d.assumed) }
+}
+// Takes the meal out. With keep, each dose logged as taken stays as "insulin without food" at its own time.
+function removeMeal(id, keep) {
+  const m = state.meals.find(x => x.id === id)
+  if (!m) return
+  const kept = keep ? mealInsulin(m).confirmed : []
+  try { ImageStore.del(id).catch(()=>{}) } catch(e) {}
+  state.meals = state.meals.filter(x => x.id !== id)
+  for (const d of kept) {
+    const ts = new Date(d.at).toISOString()
+    state.meals.push({
+      id: crypto.randomUUID(), kind: 'insulin', timestamp: ts, description: 'Insulin without food',
+      nutrition: { calories: 0, carbs: 0, protein: 0, fat: 0, fiber: 0, sugar: 0, notes: [], mealDescription: 'Insulin without food' },
+      dose: { total: d.units, taken: d.units, foodDose: 0, correctionDose: d.units, split: false },
+      preGlucose: m.preGlucose && Math.abs(new Date(m.preGlucose.ts || m.timestamp).getTime() - d.at) < 10 * 60000 ? m.preGlucose : null, postGlucose: null
+    })
+  }
+  state.meals.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+  const onResult = state.log.currentMealId === id
+  if (state.splitCheck && state.splitCheck.id === id) state.splitCheck = null
+  save()
+  if (onResult) { resetLog(); nav('now') } else render()
+  notify(kept.length ? `Meal deleted. ${Math.round(kept.reduce((t, d) => t + d.units, 0) * 10) / 10} u kept as insulin` : 'Meal deleted', 'ok')
+}
 function deleteMeal(id) {
   const m = state.meals.find(x => x.id === id)
   if (!m) return
   if (!confirm('Delete this meal permanently? This cannot be undone.')) return
-  try { ImageStore.del(id).catch(()=>{}) } catch(e) {}
-  state.meals = state.meals.filter(x => x.id !== id)
-  save()
-  render()
-  notify('Meal deleted', 'ok')
+  const taken = mealInsulin(m).confirmed.reduce((t, d) => t + d.units, 0)
+  removeMeal(id, taken > 0 && confirm(`You logged ${Math.round(taken * 10) / 10} u as taken for this meal. Press OK to keep that insulin in your log, or Cancel to delete it as well.`))
 }
 
 // ── REMINDERS: SPLIT-DOSE TIMER + POST-MEAL NUDGE ────────────

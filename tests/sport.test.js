@@ -71,10 +71,18 @@ test('WHOOP data is read strictly and matched to the session', () => {
   assert.equal(S.sportOf('ultimate'), 'cricket')
   assert.equal(S.sportOf('table-tennis'), 'other')
 })
-test('a screenshot reading keeps only believable numbers', () => {
-  const s = S.parseShot({ sport: 'Golf', start: '9:05', end: 'x', strain: 99, avg: '104', hr: [[0, 90], [.5, 900], [.2, 100], [.4, 110], [1, 95]] })
-  assert.deepEqual([s.start, s.end, s.strain, s.avg, s.hr.length], ['09:05', null, null, 104, 4])
-  assert.equal(S.parseShot({ sport: 'Golf' }), null)
+test('foods for sport carbs land near the grams asked for', () => {
+  const names = (g, list) => S.portions(g, list).map(x => `${x.text} (${x.grams} g)`)
+  assert.deepEqual(names(22.5, S.FUEL), ['1 medium banana (27 g)', '1 Medjool date (18 g)', '400 ml of sports drink (24 g)'])
+  assert.deepEqual(names(12, S.FUEL), ['half a medium banana (14 g)', '200 ml of sports drink (12 g)', '2 small dates (10 g)'])
+  assert.deepEqual(names(55, S.FUEL), ['2 medium bananas (54 g)', '3 Medjool dates (54 g)', '3 cereal bars (60 g)'])
+  for (const g of [10, 15, 20, 30, 45, 70]) for (const x of S.portions(g, S.FUEL)) assert.ok(Math.abs(x.grams - g) <= g * 0.3, `${g}: ${x.text}`)
+  assert.deepEqual(S.portions(0, S.FUEL), [])
+})
+test('a low gets fast sugar only', () => {
+  const t = S.portions(17.5, S.FAST).map(x => x.text).join(', ')
+  assert.equal(t, '4 glucose tablets, 200 ml of fruit juice, 150 ml of regular soft drink, not diet')
+  assert.ok(!/banana|date|bar/.test(S.FAST.map(f => f.one || f.ml).join(' ')))
 })
 
 test('effort follows heart rate, then strain, then the sport', () => {
