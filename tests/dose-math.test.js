@@ -137,6 +137,22 @@ test('split: correction goes up front, 60% of food now', () => {
   assert.equal(d.delay, 90)
 })
 
+test('split: second dose comes later for fattier, higher-protein meals', () => {
+  const delay = (fat, protein) => calc({ carbs: 60, fat, protein, isSplit: true }).delay
+  assert.equal(delay(15, 10), 60)    // naan, 175 kcal
+  assert.equal(delay(31, 25), 90)    // latte and croissant, 379
+  assert.equal(delay(48, 45), 120)   // kebab and rice, 612
+  assert.equal(delay(55, 50), 150)   // 695
+  assert.equal(delay(70, 60), 180)   // 870
+  assert.equal(delay(undefined, 30), 90)
+  let last = 0
+  for (let f = 0; f <= 150; f += 5) {
+    const d = D.splitDelay(f, 30)
+    assert.ok(d >= last && D.SPLIT_DELAYS.includes(d))
+    last = d
+  }
+})
+
 test('split skipped with a reason when it cannot work', () => {
   const small = calc({ carbs: 5, isSplit: true })
   assert.equal(small.split, false)
