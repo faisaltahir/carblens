@@ -2065,6 +2065,7 @@ function renderInput() {
         <div class="rem-txt">
           <div class="rem-title">${overdue ? `Second dose due: ${sp.dose.later}u` : `Second dose ${sp.dose.later}u in <span id="splitTimerVal">${fmtCountdown(due - Date.now())}</span>`}</div>
           <div class="rem-sub">${escapeHTML((sp.description || 'meal').slice(0, 48))}</div>
+          ${window.phoneReminderHTML ? phoneReminderHTML(sp) : ''}
         </div>
         <button class="rem-act" onclick="markSplitTaken('${sp.id}')">Taken</button>
       </div>` })() : ''}
@@ -2202,7 +2203,8 @@ function renderResult() {
       <div class="parts">
         <div><div class="n">${d.now}<small>u</small></div><div class="t">Now<span>with the meal</span></div></div>
         <div><div class="n">${d.later}<small>u</small></div><div class="t">Later<span>${escapeHTML(dueAt)}</span></div></div>
-      </div>` : `
+      </div>
+      ${meal && window.phoneReminderHTML ? phoneReminderHTML(meal) : ''}` : `
       <div class="big"><span class="n">${d.total}<small>u</small></span><span class="w">Take now<span>${d.increment === 0.5 ? 'half-unit pen' : 'whole units'}</span></span></div>`}
       <div class="rule-m"></div>
       <div class="row"><span class="k">Carbs</span><span class="v carb">${n.carbs} g</span></div>
@@ -3796,9 +3798,10 @@ function deleteMeal(id) {
 
 // ── REMINDERS: SPLIT-DOSE TIMER + POST-MEAL NUDGE ────────────
 function activeSplit() {
-  // Most recent split meal whose second dose is not yet taken, within 4h
+  // Most recent split meal whose second dose is not yet taken, within 4h.
+  // Logging 0 units taken means the dose was skipped, so nothing is due later.
   const cutoff = Date.now() - 4 * 60 * 60 * 1000
-  return state.meals.find(m => m.splitDueAt && !m.splitTaken && new Date(m.timestamp).getTime() > cutoff) || null
+  return state.meals.find(m => m.splitDueAt && !m.splitTaken && m.dose?.taken !== 0 && new Date(m.timestamp).getTime() > cutoff) || null
 }
 
 function pendingNudges() {

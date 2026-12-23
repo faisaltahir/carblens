@@ -4,6 +4,8 @@
 //   • Meal analysis uses Claude Sonnet on the viewer's own Claude plan (no API key).
 //   • Every meal is stored in the artifact database (survives phone changes)
 //     and written to Google Drive through the viewer's Drive connector.
+//   • A split dose puts its second part in the viewer's Google Calendar, whose
+//     app alerts the phone when it is due.
 //   • Browser-only features the artifact frame blocks (downloads, confirm(),
 //     speech recognition, service worker) are routed through artifact capabilities.
 // It runs after the main script, so it overrides functions by reassigning them.
@@ -219,6 +221,7 @@ window._saveNow = function () {
     Cloud.db.doc('config/main').set({ json: cfg }).catch(e => console.error('config write failed', e))
     queueDrive('snapshot')
   }
+  calSync()
 }
 
 // ── Google Drive: append-only files in "CarbLens/CarbLens Live" ──
@@ -326,6 +329,164 @@ async function pumpDrive() {
   }
 }
 window.pumpDrive = pumpDrive
+
+// ── Second dose reminder: an event in the viewer's Google Calendar ──
+// The page can't notify the phone once it is closed, so the Calendar app does.
+// Each event carries a ref made from the meal id. Every change looks that ref up
+// first, so repeating a failed or half-finished call never leaves two reminders.
+const CALENDAR = 'Google Calendar'
+const LS_CAL = 'cl_calendar_state'
+const CAL_TEST = 'test'
+const CAL_NEEDS_PERSON = ['no_mcp', 'needs_reauth', 'server_not_connected', 'server_not_found', 'selection_required', 'not_in_manifest',
+  'blocked_by_policy', 'approval_required', 'consent_required', 'not_granted', 'capability_disabled', 'held_export']
+const Cal = {
+  // meal id -> { key, due }: what the calendar holds now. key '' means no event.
+  done: (() => { try { return JSON.parse(localStorage.getItem(LS_CAL)) || {} } catch (e) { return {} } })(),
+  errors: {}, busy: false, again: false, retries: 0, timer: null
+}
+const calRef = id => 'cl' + id.replace(/[^a-z0-9]/gi, '')
+const calWanted = m => !!(m.dose && m.dose.split && m.splitDueAt && !m.splitTaken && m.dose.taken !== 0)
+const calKey = m => calWanted(m) ? JSON.stringify([m.splitDueAt, m.dose.later, m.description || '']) : ''
+const calWall = ms => {
+  const d = new Date(ms), p = n => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00`
+}
+const calMinute = ms => Math.ceil(ms / 60000) * 60000   // events start on a whole minute, never early
+const calZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
+
+async function calCall(tool, input) {
+  const mcp = await cap('mcp')
+  if (!mcp) throw Object.assign(new Error('Google Calendar is not available here.'), { code: 'no_mcp' })
+  return payloadOf(await mcp.callTool(CALENDAR, tool, input, { cache: false }))
+}
+async function calFind(id, due) {
+  const r = await calCall('list_events', { startTime: calWall(due - 6 * 3600000), endTime: calWall(due + 6 * 3600000), timeZone: calZone(), fullText: calRef(id), pageSize: 10 })
+  return ((r && r.events) || []).filter(e => e.id && e.status !== 'cancelled' && String(e.description || '').includes(calRef(id)))
+}
+async function calPut(id, due, summary, text) {
+  const start = calMinute(due)
+  const ev = {
+    summary, description: `${text} CarbLens ref ${calRef(id)}`,
+    startTime: calWall(start), endTime: calWall(start + 15 * 60000), timeZone: calZone(),
+    overrideReminders: [{ method: 'popup', minutes: 0 }], availability: 'AVAILABILITY_FREE', visibility: 'private'
+  }
+  const [old, ...extra] = await calFind(id, due)
+  if (old) await calCall('update_event', { eventId: old.id, ...ev })
+  else await calCall('create_event', ev)
+  for (const e of extra) await calCall('delete_event', { eventId: e.id })
+}
+async function calRemove(id, due) {
+  for (const e of await calFind(id, due)) await calCall('delete_event', { eventId: e.id })
+}
+function calSave() { try { localStorage.setItem(LS_CAL, JSON.stringify(Cal.done)) } catch (e) {} }
+
+// The next change the calendar needs, or null when it matches the meals.
+function calNext() {
+  const now = Date.now()
+  for (const m of state.meals) {
+    if (!m.splitDueAt) continue
+    const due = new Date(m.splitDueAt).getTime(), key = calKey(m), was = Cal.done[m.id]
+    if (now >= calMinute(due) || (was && was.key === key) || (Cal.errors[m.id] && Cal.errors[m.id].key === key)) continue
+    // A changed due time leaves the old event outside the search window: clear it first.
+    if (was && was.key && was.due !== due && Math.abs(was.due - due) > 5 * 3600000) return { id: m.id, key: '', due: was.due }
+    return { id: m.id, key, due, meal: key ? m : null }
+  }
+  for (const id in Cal.done) {
+    const was = Cal.done[id], m = state.meals.find(x => x.id === id)
+    if (id === CAL_TEST) { if (now > was.due + 600000 && !Cal.errors[id]) return { id, key: '', due: was.due, drop: true }; continue }
+    if (now > was.due + 86400000) { delete Cal.done[id]; calSave(); continue }
+    if (was.key && !(m && calWanted(m)) && !(Cal.errors[id] && Cal.errors[id].key === '')) return { id, key: '', due: was.due }
+  }
+  return null
+}
+
+async function calSync() {
+  if (!Cloud.ready) return
+  if (Cal.busy) { Cal.again = true; return }
+  Cal.busy = true
+  try {
+    for (let job; (job = calNext());) {
+      try {
+        if (job.meal) {
+          calPaint(job.id)
+          const name = String(job.meal.description || 'your meal').replace(/[<>&]/g, ' ').slice(0, 80)
+          await calPut(job.id, job.due, `Second dose due: ${job.meal.dose.later}u`,
+            `${job.meal.dose.later}u planned for: ${name}. Check your glucose first, and skip this if you already took it.`)
+        } else await calRemove(job.id, job.due)
+        if (job.drop) delete Cal.done[job.id]
+        else Cal.done[job.id] = { key: job.key, due: job.due }
+        delete Cal.errors[job.id]
+        Cal.retries = 0
+        calSave()
+      } catch (e) {
+        console.error('CarbLens: calendar reminder failed', e)
+        Cal.errors[job.id] = { key: job.key, code: (e && e.code) || '', message: (e && e.message) || String(e) }
+        if (!job.meal && job.id !== CAL_TEST) notify('Could not remove the second dose reminder from Google Calendar. It may still go off.', 'err')
+        if (!CAL_NEEDS_PERSON.includes(e && e.code) && Cal.retries < 5) {
+          clearTimeout(Cal.timer)
+          Cal.timer = setTimeout(calRetry, 15000 * 2 ** Cal.retries++)
+        }
+      }
+      calPaint(job.id)
+    }
+  } finally {
+    Cal.busy = false
+    if (Cal.again) { Cal.again = false; calSync() }
+  }
+}
+function calRetry() { Cal.errors = {}; calSync(); document.querySelectorAll('[data-cal]').forEach(el => calPaint(el.dataset.cal)) }
+// Back in the app: try again, except where the person already said no to the connector.
+function calReturn() {
+  for (const id in Cal.errors) if (!['approval_required', 'consent_required', 'not_in_manifest'].includes(Cal.errors[id].code)) delete Cal.errors[id]
+  Cal.retries = 0
+  calSync()
+}
+window.retryPhoneReminder = () => { Cal.retries = 0; calRetry() }
+
+function calWhy(err) {
+  switch (err.code) {
+    case 'needs_reauth': return 'Reconnect Google Calendar in Claude settings, under Connectors.'
+    case 'server_not_connected': case 'server_not_found': return 'Add Google Calendar in Claude settings, under Connectors.'
+    case 'selection_required': return 'Choose which Google Calendar to use when Claude asks.'
+    case 'approval_required': case 'consent_required': case 'not_in_manifest': case 'not_granted': return 'Allow CarbLens to use Google Calendar.'
+    case 'no_mcp': case 'capability_disabled': case 'held_export': return 'Open CarbLens inside Claude while signed in.'
+    case 'blocked_by_policy': return 'Google Calendar is not available to CarbLens.'
+    default: return 'Google Calendar did not answer.'
+  }
+}
+function calLine(m) {
+  if (!calWanted(m)) return ''
+  const due = new Date(m.splitDueAt).getTime(), was = Cal.done[m.id], err = Cal.errors[m.id], key = calKey(m)
+  if (was && was.key === key) return Date.now() < due ? `Phone reminder set for ${fmtTime(new Date(calMinute(due)).toISOString())}` : ''
+  if (Date.now() >= due) return ''
+  if (err && err.key === key) return `<b>${was && was.key ? 'Phone reminder not updated.' : 'No phone reminder.'}</b> ${escapeHTML(calWhy(err))} <button class="btn-link" onclick="retryPhoneReminder()">Try again</button>`
+  if (!Cloud.ready && Cloud.statusKind === 'err') return '<b>No phone reminder yet.</b> CarbLens could not reach its storage. Reopen it to try again.'
+  return 'Setting phone reminder…'
+}
+function calPaint(id) {
+  const m = state.meals.find(x => x.id === id)
+  document.querySelectorAll('[data-cal]').forEach(el => { if (el.dataset.cal === id) el.innerHTML = m ? calLine(m) : '' })
+}
+window.phoneReminderHTML = m => `<div class="cal-line" role="status" data-cal="${escapeHTML(m.id)}">${calLine(m)}</div>`
+
+window.testPhoneReminder = async function () {
+  const btn = document.getElementById('calTestBtn'), out = document.getElementById('calTestOut')
+  btn.disabled = true
+  out.textContent = 'Setting a test…'
+  const due = calMinute(Date.now() + 120000)
+  try {
+    if (Cal.done[CAL_TEST]) await calRemove(CAL_TEST, Cal.done[CAL_TEST].due)
+    await calPut(CAL_TEST, due, 'CarbLens test reminder', 'Test only, no dose is due.')
+    Cal.done[CAL_TEST] = { key: CAL_TEST, due }
+    delete Cal.errors[CAL_TEST]
+    calSave()
+    out.textContent = `Test set for ${fmtTime(new Date(due).toISOString())}. Close CarbLens and lock your phone to check that it goes off.`
+  } catch (e) {
+    console.error('CarbLens: test reminder failed', e)
+    out.textContent = 'Test not set. ' + calWhy({ code: e && e.code })
+  }
+  btn.disabled = false
+}
 
 // Header button: save now
 window.syncToDrive = function () {
@@ -495,6 +656,14 @@ window.cloudSettingsHTML = function () {
       </div>
     </div>
     <div class="set-sec">
+      <div class="set-ttl">Second dose reminder</div>
+      <div class="group pad">
+        <p class="set-note" style="margin:0">When a dose is split, CarbLens adds the second part to your Google Calendar and your phone alerts you when it is due, even with CarbLens closed. Marking it taken removes it.</p>
+        <button class="btn-sec" id="calTestBtn" onclick="testPhoneReminder()">Send a test reminder</button>
+        <p class="set-note" style="margin:0" id="calTestOut" role="status"></p>
+      </div>
+    </div>
+    <div class="set-sec">
       <div class="set-ttl">Meal analysis</div>
       <div class="group pad"><p class="set-note" style="margin:0">Claude Sonnet reads your photos and descriptions using your Claude plan. No API key needed.</p></div>
     </div>`
@@ -509,6 +678,8 @@ st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0
 @media (prefers-reduced-motion:reduce){.cl-modal-box{animation:fade .2s ease both}}
 .cl-modal-box p{margin:0 0 14px;font-size:16px;line-height:1.45;color:var(--text)}
 .cl-modal-row{display:flex;gap:10px}.cl-modal-row .btn-main{flex:1}
+.cal-line{font-size:14px;line-height:1.45;color:var(--muted);margin-top:6px}
+.cal-line:empty{display:none}.cal-line b{color:var(--danger)}.cal-line .btn-link{display:block}
 .no-dictation #sttBtn{display:none}
 .hdr{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 .sync-btn{min-width:44px;min-height:40px}
@@ -519,5 +690,5 @@ document.head.appendChild(st)
 // ── Start ────────────────────────────────────────────────────
 setStatus('Connecting…', '')
 initCloud()
-document.addEventListener('visibilitychange', () => { if (!document.hidden) pumpDrive() })
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { pumpDrive(); calReturn() } })
 }
