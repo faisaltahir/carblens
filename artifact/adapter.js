@@ -563,6 +563,7 @@ function libreApply() {
   }
   const line = document.getElementById('libreLine')
   if (line) line.innerHTML = libreLine()
+  sportPaint()
   const c = state.splitCheck
   if (c && !c.at && !c.typed) {
     const was = c.glucose + '|' + c.trend + '|' + c.sensorAt
@@ -580,7 +581,9 @@ function libreFillSplit(c) {
 const _setGlucose = window.setCurrentGlucose
 window.setCurrentGlucose = function (v) {
   state.log.libreAt = null
+  state.log.typedAt = Date.now()
   _setGlucose(v)
+  sportPaint()
   const line = document.getElementById('libreLine')
   if (line) line.innerHTML = libreLine()
 }
@@ -652,11 +655,12 @@ function libreSetBody() {
     : (Libre.feed && Libre.feed.problem) || Libre.error || (l ? `Connected. Last reading ${l.value} mg/dL, ${libreFresh() ? libreAge(l.at) : 'at ' + localStamp(new Date(l.at).toISOString()).replace(/(\d\d)(\d\d)$/, '$1:$2')}.` : 'Connected, waiting for a first reading.')
   return `<p class="set-note" style="margin:0"><b>FreeStyle Libre.</b> ${escapeHTML(txt)}</p><button class="btn-sec" onclick="this.disabled=true;libreRefresh()">Check for a reading</button>`
 }
-window.libreSettingsHTML = () => `<div id="libreSet" style="display:grid;gap:10px">${libreSetBody()}</div>`
+window.libreSettingsHTML = () => `<div id="libreSet" style="display:grid;gap:10px">${libreSetBody()}</div><p class="set-note" style="margin:0"><b>WHOOP.</b> ${escapeHTML(whoopStatus())}</p>`
 
 function libreTick(back) {
   if (document.hidden) return
   const l = Libre.feed && Libre.feed.latest, since = Date.now() - Libre.triedAt
+  if (Date.now() - Whoop.triedAt > (back || Whoop.fileId ? 10 : 600) * 60000) whoopFetch()
   // Not set up: look only when the app is opened. Set up: ask when a newer reading should exist.
   if (back ? since > 20000 : libreOn() && since > 60000 && (!l || Date.now() - l.at > 5 * 60000)) libreFetch()
   libreApply()
@@ -666,6 +670,381 @@ setInterval(libreTick, 20000)
 // ── Glucose log: every sensor reading, kept for good ─────────
 // One database document per UTC day under glucose/. Drive gets it in the daily snapshot,
 // and libre/Code.gs keeps monthly files there that fill any days the app wasn't opened.
+// ── Sport: plan it, check on it, see what it did ─────────────
+// A session is an `exercise` event: { at, amount (minutes), sports: [{id, minutes}], level,
+// active, whoop: [...], hr: [[ms, bpm]] }. The advice comes from SportLab.check. It is shown,
+// never acted on: carbs and insulin count only once the person logs them.
+const Whoop = { fileId: '', feed: null, busy: false, triedAt: 0 }
+const sportSelect = (v, on) => `<select aria-label="Sport" onchange="${on}">${Object.entries(SportLab.SPORTS).map(([k, s]) => `<option value="${k}"${k === v ? ' selected' : ''}>${s.name}</option>`).join('')}</select>`
+const sportActive = t => DoseMath.activeInsulin(state.meals.flatMap(m => DoseMath.dosesOf(m)).filter(d => d.units > 0 && d.at <= t), t)
+const sessions = () => Ev.list.filter(e => e.kind === 'exercise')
+const endOf = e => e.at + e.amount * 60000
+// The session to show on the log page: running or next first, then one that just ended.
+const currentSession = () => {
+  const now = Date.now(), all = sessions()
+  return all.filter(e => endOf(e) > now).sort((a, b) => a.at - b.at)[0] || all.filter(e => now - endOf(e) < 12 * 3600000)[0] || null
+}
+
+// The glucose to judge by: a fresh sensor reading, or a number typed in the last 10 minutes.
+function sportReading() {
+  const L = state.log, l = libreFresh(), now = Date.now()
+  if (L.currentGlucose && !L.libreAt && L.typedAt && now - L.typedAt < 10 * 60000) return { value: Number(L.currentGlucose), trend: state.sportTrend || null, typed: true }
+  if (l) return { value: l.value, trend: trendKey(l) || state.sportTrend || null, at: l.at, typed: !l.trend }
+  return { value: null, trend: null, typed: true }
+}
+const trendKey = l => l.trend ? l.trend.text.replace(' ', '-') : null
+
+function sportAdvice(s) {
+  const now = Date.now(), r = sportReading(), set = state.settings
+  const phase = now < s.at ? 'before' : now < endOf(s) ? 'during' : 'after'
+  const effort = Math.max(0, SportLab.EFFORTS.indexOf(s.level)), active = sportActive(Math.max(now, s.at)), activeNow = sportActive(now)
+  const last = GlucoseLab.slice(Glu.log, now - 86400000, now)
+  const lowest24 = last.length ? Math.min(...last.map(p => p[1])) : null
+  if (phase === 'after') return { phase, effort, s, active }
+  // Insulin working now counts, even if less will be left at the start.
+  const c = SportLab.check({ phase, glucose: r.value, trend: r.trend, active: activeNow, lowest24, isf: clampNum(set.isf, 5, 300, 40), target: clampNum(set.targetGlucose, 40, 400, 100), increment: Number(set.doseIncrement) === 0.5 ? 0.5 : 1 })
+  const left = (endOf(s) - Math.max(now, s.at)) / 60000
+  return { phase, effort, s, r, c, active, activeNow, lowest24, carry: SportLab.carry(left, effort, active), early: s.at - now > 25 * 60000, far: s.at - now > 2 * 3600000 }
+}
+const g2 = c => `${c[0]} to ${c[1]} g`
+function sportAdviceHTML(s) {
+  const a = sportAdvice(s)
+  if (a.phase === 'after') return afterHTML(s, a)
+  const { c, r } = a, during = a.phase === 'during', li = []
+  let head = '', bad = false
+  const when = a.early ? 'just before you start' : 'now'
+  if (a.far && !(r.value && r.value < 70)) {
+    head = `Check here from ${hhmm(s.at - 45 * 60000)}`
+    li.push('It is too early to say what you will need. A normal meal more than 90 minutes before the start leaves less insulin working while you play.')
+  } else if (c.action === 'ask') {
+    head = c.why === 'glucose' ? 'Enter your glucose above' : 'Which way is your arrow?'
+  } else if (c.action === 'stop') {
+    head = during ? 'Stop. You are very low' : 'Treat the low. Skip this one'; bad = true
+    li.push(`Take <b>${g2(c.carbs)} of fast carbs</b> now and check again in 15 minutes. Repeat if you are still under 70.`, 'After a reading under 54, guidance is not to go back to sport in this session.')
+  } else if (c.action === 'treat') {
+    head = during ? 'Stop and treat the low' : 'Treat the low first'; bad = true
+    li.push(`Take <b>${g2(c.carbs)} of fast carbs</b> now and check again in 15 minutes.`, `${during ? 'Go back' : 'Start'} only once you are 90 or above with a level or rising arrow.`)
+  } else if (c.action === 'wait') {
+    head = `Take ${g2(c.carbs)} of fast carbs, then wait`
+    li.push(`${during ? 'Pause until' : 'Start once'} you are 90 or above with a level or rising arrow. Check in 15 minutes.`)
+  } else if (c.action === 'eat') {
+    head = `Take ${g2(c.carbs)} of carbs ${during ? 'now' : when}, no insulin`
+    li.push({ insulin: `About ${Math.round(a.activeNow * 10) / 10} u of insulin is still working, and sport makes it act harder.`, 'recent-low': `You were at ${a.lowest24} in the last 24 hours, which makes another low during sport more likely.`, dropping: `You are at ${r.value} but dropping.` }[c.why] || `${r.value} leaves little room for the drop that sport brings.`)
+  } else if (c.action === 'high') {
+    head = during ? 'High. No insulin while you play' : c.units ? `High. Consider ${c.units} u, half a usual correction` : 'High. No extra insulin'
+    li.push(during ? 'Drink water, keep it gentle and check again in 30 minutes.' : c.units ? 'No carbs. Sport will make this insulin act harder, so don\'t round it up. Log it if you take it.' : c.why === 'insulin' ? 'The insulin still working, plus the sport, should bring you down. No carbs.' : 'You are already coming down, or too close for half a correction. No carbs.')
+    li.push('If you feel unwell or can\'t explain the high, check your ketones. At 1.5 or above, don\'t play.')
+  } else {
+    head = during ? 'You are fine to carry on' : 'No carbs and no insulin needed'
+    li.push(c.why === 'rising' ? `You are at ${r.value} and rising. Check again in 15 to 20 minutes.` : during ? `You are at ${r.value}. Look again in 30 minutes.` : r.value > 180 ? 'Sport should bring this down, so don\'t correct it first.' : 'You are in a good place to start.')
+  }
+  const needTrend = !a.far && r.value && r.typed && r.value >= 70
+  if (a.far || (c.action !== 'ask' && c.action !== 'stop')) {
+    if (!during && a.early && !a.far) li.push(`Check again at <b>${hhmm(s.at - 15 * 60000)}</b>. This updates with your reading.`)
+    if (during) li.push(`Have about <b>${a.carry.total} g</b> left for the rest.`)
+    else li.push(`Take <b>${a.carry.total} g of fast carbs</b> with you, about ${a.carry.perHour} g for each hour.`, 'While playing, look at your arrow every 20 to 30 minutes. Open this again for what to take.')
+    const own = ownNeed(s)
+    if (own) li.push(`In your last ${own.n} sessions of this, you needed about <b>${own.g} g an hour</b> to stay level.`)
+  }
+  return `${needTrend ? `<div class="seg" role="group" aria-label="Arrow">${[['falling', '↘ ↓'], ['steady', '→'], ['rising', '↗ ↑']].map(([k, t]) => `<button class="${state.sportTrend === k ? 'on' : ''}" aria-pressed="${state.sportTrend === k}" aria-label="${k}" onclick="pickSportTrend('${k}')">${t}</button>`).join('')}</div>` : ''}
+    <h4${bad ? ' class="bad"' : ''}>${head}</h4>
+    ${li.length ? `<ul>${li.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+    ${r.value ? `<span class="sp-src">${r.value} mg/dL${r.trend ? ', ' + r.trend.replace('-', ' ') : ''}${r.at ? ', ' + libreAge(r.at) : ', typed'}</span>` : ''}
+    ${c.carbs && !s.draft && !(a.far && r.value >= 70) ? `<button class="btn-sec" onclick="logSportCarbs(${c.carbs[0]})">Log carbs taken</button>` : ''}`
+}
+function afterHTML(s, a) {
+  const since = (Date.now() - endOf(s)) / 60000, li = []
+  if (since < SportLab.NEAR_MIN) li.push(`For a meal before <b>${hhmm(endOf(s) + SportLab.NEAR_MIN * 60000)}</b>, guidance is to take about half the usual dose.`)
+  li.push(`Lows can come 6 to 15 hours later. Set your Libre low alarm to <b>80</b> tonight.`)
+  return `${sessionResultHTML(s)}<ul>${li.map(x => `<li>${x}</li>`).join('')}</ul>${shotButton(s)}`
+}
+window.pickSportTrend = k => { state.sportTrend = k; sportPaint() }
+window.logSportCarbs = g => { openEvent('carbs'); state.ev.amount = g; render(); const el = document.getElementById('evAmount'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus() } }
+
+// Repaint the advice only, so a form being filled in is never disturbed.
+function sportPaint() {
+  const el = document.getElementById('sportAdvice'), s = state.sport ? draftSession() : currentSession()
+  if (el && s) el.innerHTML = sportAdviceHTML(s)
+}
+
+// The form
+const draftSession = () => {
+  const c = state.sport, mins = c.sports.reduce((t, s) => t + (parseFloat(s.minutes) || 0), 0)
+  return { at: startOf(c), amount: Math.max(1, mins), sports: c.sports.map(s => ({ id: s.id, minutes: parseFloat(s.minutes) || 0 })), level: c.level, draft: true }
+}
+function startOf(c) {
+  const m = /^(\d\d):(\d\d)/.exec(c.time || ''), now = Date.now()
+  if (!m || !c.touched) return now + 60000
+  const d = new Date(now); d.setHours(+m[1], +m[2], 0, 0)
+  if (d.getTime() < now - 3 * 3600000) d.setDate(d.getDate() + 1)      // well past: they mean tomorrow
+  return d.getTime()
+}
+const usualEffort = c => SportLab.EFFORTS[Math.max(...c.sports.map(s => SportLab.SPORTS[s.id].effort))]
+window.sportHTML = function () {
+  const c = state.sport
+  if (!c) {
+    const s = currentSession()
+    const open = `<button class="btn-sec" style="min-height:48px" onclick="openSport()">Plan sport</button>`
+    if (!s) return open
+    const now = Date.now(), phase = now < s.at ? 'before' : now < endOf(s) ? 'during' : 'after'
+    return `<section class="card sc" aria-label="Sport">
+        <div class="ins-row-h" style="margin:0"><b>${escapeHTML(evName(s))}</b><span class="lbl">${phase === 'before' ? 'at ' + hhmm(s.at) : phase === 'during' ? 'until ' + hhmm(endOf(s)) : 'ended ' + hhmm(endOf(s))}</span></div>
+        <div class="sp-adv" id="sportAdvice">${sportAdviceHTML(s)}</div>
+        <div class="row2">${phase === 'before' ? `<button class="btn-sec" onclick="moveSession('${escapeHTML(s.id)}','start')">Starting now</button>` : phase === 'during' ? `<button class="btn-sec" onclick="moveSession('${escapeHTML(s.id)}','end')">Finished</button>` : `<button class="btn-sec" onclick="openSport()">Plan another</button>`}<button class="btn-sec" onclick="removeEvent('${escapeHTML(s.id)}')">Remove</button></div>
+      </section>`
+  }
+  return `<section class="card sc enter" aria-label="Plan sport">
+      <div class="ins-row-h" style="margin:0"><b>Plan sport</b><button class="btn-link" onclick="closeSport()">Close</button></div>
+      <div class="sp-list">${c.sports.map((s, i) => `<div class="sp-row">${sportSelect(s.id, `setSport(${i},this.value)`)}<span class="sp-unit"><input type="number" inputmode="numeric" min="5" max="600" aria-label="Minutes" value="${escapeHTML(String(s.minutes))}" oninput="state.sport.sports[${i}].minutes=this.value;sportPaint()"><i>min</i></span>${c.sports.length > 1 ? `<button class="btn-link" onclick="dropSport(${i})" aria-label="Remove this sport">✕</button>` : '<span></span>'}</div>`).join('')}</div>
+      <button class="btn-link" style="justify-self:start" onclick="addSport()">Add another sport</button>
+      <label class="io-time"><span>Starts at</span><input id="spTime" type="time" value="${escapeHTML(c.time)}" oninput="state.sport.time=this.value;state.sport.touched=true;sportPaint()"></label>
+      <div class="seg" role="group" aria-label="How hard">${SportLab.EFFORTS.map(l => `<button class="${c.level === l ? 'on' : ''}" aria-pressed="${c.level === l}" onclick="state.sport.level='${l}';state.sport.picked=true;render()">${l}</button>`).join('')}</div>
+      <div class="sp-adv" id="sportAdvice" aria-live="polite">${sportAdviceHTML(draftSession())}</div>
+      <button class="btn-main" onclick="saveSport()">Save plan</button>
+      <details class="notes"><summary>Where this comes from</summary><p class="set-note">Glucose limits and carbs by arrow follow the EASD and ISPAD position statement on sensors and exercise (Moser, 2020). Carbs per hour and meal dose cuts follow the Lancet consensus on exercise in type 1 diabetes (Riddell, 2017). They are averages. Your own sessions show what fits you, so go through them with your diabetes team.</p></details>
+    </section>`
+}
+window.openSport = function () {
+  const last = sessions().find(e => e.sports && !String(e.id).startsWith('whoop-'))
+  state.sport = { sports: last ? last.sports.map(s => ({ ...s })) : [{ id: 'golf', minutes: 60 }], time: hhmm(Date.now()), touched: false, level: last ? last.level : null }
+  if (!state.sport.level) state.sport.level = usualEffort(state.sport)
+  render(); libreFetch()
+}
+window.closeSport = () => { state.sport = null; render() }
+const sportChanged = () => { if (!state.sport.picked) state.sport.level = usualEffort(state.sport); render() }
+window.setSport = (i, id) => { state.sport.sports[i].id = id; sportChanged() }
+window.addSport = () => { state.sport.sports.push({ id: 'cricket', minutes: 60 }); sportChanged() }
+window.dropSport = i => { state.sport.sports.splice(i, 1); sportChanged() }
+window.saveSport = function () {
+  const c = state.sport, d = draftSession()
+  if (d.sports.some(s => !(s.minutes >= 5 && s.minutes <= 600))) { notify('Enter how many minutes for each sport.', 'err'); return }
+  const a = sportAdvice(d), now = Date.now()
+  const at = c.touched ? d.at : now
+  const e = {
+    id: crypto.randomUUID(), kind: 'exercise', at, amount: d.amount, sports: d.sports, level: d.level, loggedAt: new Date(now).toISOString(),
+    active: Math.round(sportActive(Math.min(at, now)) * 10) / 10,
+    plan: { at, minutes: d.amount, glucose: a.r ? a.r.value : null, trend: a.r ? a.r.trend : null, action: a.c ? a.c.action : null, carbs: a.c ? a.c.carbs : null, units: a.c ? a.c.units : 0 }
+  }
+  state.sport = null
+  putEvent(e).then(() => { queueDrive('snapshot'); notify('Sport saved', 'ok') }, err => {
+    console.error('sport write failed', err)
+    Ev.list = Ev.list.filter(x => x.id !== e.id); Ev.rev++
+    if (!state.sport) state.sport = c
+    render(); notify('Not saved. Check your connection and try again.', 'err')
+  })
+  render()
+}
+function changeSession(e, x) {
+  const next = { ...e, ...x }
+  return putEvent(next).then(() => { queueDrive('snapshot'); return next }, err => {
+    console.error('session write failed', err)
+    Ev.list = Ev.list.map(o => o.id === e.id ? e : o); Ev.rev++
+    render(); notify('Not saved. Check your connection and try again.', 'err'); return null
+  })
+}
+window.moveSession = function (id, what) {
+  const e = Ev.list.find(x => x.id === id), now = Date.now()
+  if (!e) return
+  changeSession(e, what === 'start' ? { at: now, active: Math.round(sportActive(now) * 10) / 10 } : { amount: Math.max(1, Math.round((now - e.at) / 60000)) })
+  render()
+}
+
+// ── How a session went ──
+function sessionOutcome(e) {
+  if (!Glu.log.length) return null
+  const from = e.at - 30 * 60000, end = endOf(e)
+  const carbs = Ev.list.reduce((t, x) => t + ((x.kind === 'carbs' || x.kind === 'low') && x.at >= from && x.at <= end ? x.amount || 0 : 0), 0)
+  return SportLab.result(Glu.log, { at: e.at, until: end, carbs }, Date.now(), GlucoseLab.near, GlucoseLab.slice)
+}
+// What this mix of sports has needed before. A meal or injection close to it would hide the answer.
+function ownNeed(s) {
+  const key = e => (e.sports || []).map(x => x.id).sort().join('+'), all = []
+  for (const e of sessions()) {
+    if (e.id === s.id || key(e) !== key(s) || endOf(e) > Date.now()) continue
+    if (state.meals.some(m => eventAt(m) > e.at - 2 * 3600000 && eventAt(m) < endOf(e))) continue
+    const g = SportLab.neededPerHour(sessionOutcome(e), e.amount, isfNow(), clampNum(state.settings.icr, 1, 150, 10))
+    if (g != null) all.push(g)
+    if (all.length === 6) break
+  }
+  return all.length >= 3 ? { n: all.length, g: Math.max(0, Math.round(GlucoseLab.median(all))) } : null
+}
+function sessionResultHTML(e) {
+  const r = sessionOutcome(e), w = e.whoop || []
+  const cell = (k, v, sub, low) => `<div><span>${k}</span><b${low ? ' class="lo"' : ''}>${v}</b><small>${sub}</small></div>`
+  const from = e.at - 30 * 60000, to = Math.max(endOf(e) + 30 * 60000, Math.min(Date.now(), endOf(e) + 2 * 3600000)), play = [e.at, endOf(e)]
+  const strain = w.length ? Math.max(...w.map(x => x.strain || 0)) : 0, avgs = w.filter(x => x.avg), hardest = Math.max(0, ...w.map(x => x.max || 0))
+  const mins = avgs.reduce((t, x) => t + x.end - x.start, 0), avg = mins ? Math.round(avgs.reduce((t, x) => t + x.avg * (x.end - x.start), 0) / mins) : 0
+  const hard = w.reduce((t, x) => t + (x.zones ? x.zones[3] + x.zones[4] + x.zones[5] : 0), 0)
+  return `<div class="imp">
+      ${r ? `<div class="imp-n">${cell('Start', r.start, 'mg/dL', r.start < 70)}${cell('End', r.end, 'after ' + span(e.amount), r.end < 70)}${cell('Lowest', r.low, 'at ' + hhmm(r.lowAt), r.low < 70)}${cell('Since', r.after == null ? '–' : r.after, r.after == null ? 'no readings' : 'lowest', r.after != null && r.after < 70)}</div>` : '<p>No sensor readings for this one yet.</p>'}
+      ${gluChart(from, to, 'Glucose around this session', play)}
+      ${hrChart(e, from, to, play)}
+      ${w.length ? `<div class="wh">${strain ? `<span>Strain <b>${strain}</b></span>` : ''}${avg ? `<span>Average <b>${avg} bpm</b></span>` : ''}${hardest ? `<span>Highest <b>${hardest} bpm</b></span>` : ''}${w.some(x => x.zones) ? `<span>Zones 3 to 5 <b>${Math.round(hard)} min</b></span>` : ''}</div>` : ''}
+      ${r && r.done ? `<p>${sessionText(e, r)}</p>` : ''}
+    </div>`
+}
+function sessionText(e, r) {
+  const d = r.start - r.end
+  return `${Math.abs(d) <= 20 ? 'You stayed level' : d > 0 ? `You dropped ${d}` : `You rose ${-d}`} over ${span(e.amount)}${r.carbs ? ` with ${r.carbs} g of carbs` : ', with no carbs logged'}${e.active >= SportLab.WORKING ? ` and about ${e.active} u of insulin still working at the start` : ''}.`
+}
+// Heart rate under the glucose chart on the same time axis. Two charts, because the scales differ.
+function hrChart(e, from, to, play) {
+  const pts = (e.hr || []).filter(p => p[0] >= from && p[0] <= to)
+  if (pts.length < 4) return ''
+  const W = 320, H = 70, vs = pts.map(p => p[1]), hi = Math.ceil((Math.max(...vs) + 5) / 10) * 10, lo = Math.floor((Math.min(...vs) - 5) / 10) * 10
+  const x = t => (t - from) / (to - from) * W, y = v => H - (v - lo) / (hi - lo) * H
+  return `<div class="hr-c"><div class="lbl" style="margin-bottom:6px">Heart rate, read from your screenshot</div>
+    <div class="hr-p" role="img" aria-label="Heart rate from ${Math.min(...vs)} to ${Math.max(...vs)} beats a minute"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><rect x="${x(play[0]).toFixed(1)}" width="${(x(play[1]) - x(play[0])).toFixed(1)}" y="0" height="${H}"/><path d="${pts.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('')}"/></svg><i style="top:0">${hi}</i><i style="top:100%">${lo}</i></div></div>`
+}
+function sportInsightsHTML() {
+  const done = sessions().filter(e => e.sports && endOf(e) < Date.now()).slice(0, 8)
+  if (!done.length) return ''
+  return `<div class="card"><div class="ins-row-h"><b>Sport</b><span class="lbl">last ${done.length}</span></div>
+      ${done.map(e => { const r = sessionOutcome(e); return `<details class="notes"><summary>${escapeHTML(evName(e))}, ${new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${r ? `: ${r.start} to ${r.end}` : ''}</summary><div style="display:grid;gap:10px;padding:10px 0">${sessionResultHTML(e)}${shotButton(e)}</div></details>` }).join('')}</div>`
+}
+
+// ── A meal close to sport ──
+// Shown beside the dose. The suggested dose and the dose maths stay as they are.
+window.sportDoseHTML = function (m) {
+  const at = eventAt(m), d = m.dose
+  if (!d || !(d.total > 0) || typeof d.taken === 'number' || Date.now() - at > 30 * 60000) return ''
+  const near = SportLab.NEAR_MIN * 60000, all = sessions()
+  const next = all.filter(e => endOf(e) > at && e.at - at < near).sort((a, b) => a.at - b.at)[0], last = !next && all.find(e => at >= endOf(e) && at - endOf(e) < near)
+  const s = next || last
+  if (!s) return ''
+  const cut = next ? SportLab.cutBefore(s.amount, Math.max(0, SportLab.EFFORTS.indexOf(s.level))) : SportLab.CUT_AFTER
+  const inc = d.increment === 0.5 ? 0.5 : 1, base = d.split ? d.now : d.total, units = Math.floor(base * (1 - cut) / inc + 1e-9) * inc
+  const start = Math.round((s.at - at) / 60000)
+  return `<div class="card sc"><b>${escapeHTML(evName(s))} ${next ? (start > 1 ? `starts in ${span(start)}` : 'has started') : `ended ${span(Math.max(1, (at - endOf(s)) / 60000))} ago`}</b>
+      <p>For a meal this close to sport, guidance is to take about ${Math.round(cut * 100)}% less. That would be <b>${units} u</b> instead of ${base} u${d.split ? ' for the first part' : ''}.${next && cut > .5 ? ' That is a big cut. If your glucose tends to run high in sport like this, take a little more.' : ''}</p>
+      <button class="btn-sec" onclick="useSportDose(${units})">Fill in ${units} u</button></div>`
+}
+window.useSportDose = function (u) {
+  const el = document.getElementById('takenInput')
+  if (!el) return
+  el.value = u; el.dispatchEvent(new Event('input'))
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}
+
+// ── WHOOP: the file libre/Code.gs writes, and screenshots ────
+async function whoopFetch() {
+  if (Whoop.busy) return
+  Whoop.busy = true; Whoop.triedAt = Date.now()
+  try {
+    const mcp = await cap('mcp')
+    if (!mcp) return
+    if (!Whoop.fileId) {
+      const r = payloadOf(await mcp.callTool(DRIVE, 'search_files', { query: `title = 'CarbLens WHOOP feed.json' and owner = 'me' and trashed = false`, orderBy: 'modifiedTime desc', excludeContentSnippets: true, pageSize: 1 }, { cache: false }))
+      Whoop.fileId = (r && r.files && r.files[0] && r.files[0].title === 'CarbLens WHOOP feed.json' && r.files[0].id) || ''
+      if (!Whoop.fileId) return
+    }
+    Whoop.feed = SportLab.parseWhoop(JSON.parse(toolFileText(await mcp.callTool(DRIVE, 'download_file_content', { fileId: Whoop.fileId }, { cache: false }))), Date.now())
+    whoopApply()
+  } catch (e) { console.error('CarbLens: WHOOP file failed', e); if (e && e.code === 'tool_error') Whoop.fileId = '' } finally { Whoop.busy = false }
+}
+window.whoopRefresh = whoopFetch
+const whoopStatus = () => !Whoop.feed ? 'Not connected. Setup steps are in libre/README.md. Until then you can add screenshots to a session.' : Whoop.feed.problem || `Connected. ${Whoop.feed.workouts.length} workouts in the last 30 days.`
+// Add each workout to the session it belongs to, or keep it as a session of its own.
+function whoopApply() {
+  if (!Whoop.feed || !Ev.ready || !Cloud.ready) return
+  const put = e => putEvent(e).catch(err => console.error('WHOOP event not saved', err))
+  let changed = false
+  for (const w of Whoop.feed.workouts) {
+    const own = 'whoop-' + w.id
+    if (Ev.hidden.has(own) || w.end - w.start < 10 * 60000) continue
+    const had = sessions().find(e => (e.whoop || []).some(x => x.id === w.id))
+    if (had) {
+      const was = had.whoop.find(x => x.id === w.id)
+      if (JSON.stringify(was) !== JSON.stringify(w)) { put({ ...had, whoop: had.whoop.map(x => x.id === w.id ? w : x) }); changed = true }
+      continue
+    }
+    const s = SportLab.match(w, sessions().filter(e => !String(e.id).startsWith('whoop-')))
+    changed = true
+    if (s) {
+      // WHOOP knows when it really started and ended.
+      const whoop = [...(s.whoop || []).filter(x => x.id !== 'shot'), w], at = Math.min(...whoop.map(x => x.start)), end = Math.max(...whoop.map(x => x.end))
+      const covers = whoop.length >= (s.sports || []).length
+      put({ ...s, whoop, ...(covers ? { at, amount: Math.round((end - at) / 60000), active: Math.round(sportActive(at) * 10) / 10 } : {}) })
+    } else {
+      const id = SportLab.sportOf(w.sport), minutes = Math.round((w.end - w.start) / 60000)
+      put({ id: own, kind: 'exercise', at: w.start, amount: minutes, sports: [{ id, minutes }], level: SportLab.EFFORTS[w.strain == null ? SportLab.SPORTS[id].effort : w.strain < 8 ? 0 : w.strain < 14 ? 1 : 2], ...(id === 'other' ? { note: w.sport } : {}), active: Math.round(sportActive(w.start) * 10) / 10, whoop: [w], loggedAt: new Date().toISOString() })
+    }
+  }
+  for (const d of Whoop.feed.days) {
+    const id = 'whoop-day-' + d.id, x = { recovery: d.recovery, hrv: d.hrv, rhr: d.rhr, sleepMin: d.sleepMin }
+    const was = Ev.list.find(e => e.id === id)
+    if (was && Object.keys(x).every(k => was[k] === x[k])) continue
+    put({ id, kind: 'body', at: d.at, ...x })
+  }
+  if (changed) { queueDrive('snapshot'); glucoseRepaint(); sportPaint() }
+}
+
+const shotButton = e => state.shot && state.shot.id === e.id ? (state.shot.busy ? '<p class="set-note" role="status">Reading the screenshot…</p>' : shotHTML(e))
+  : `<label class="btn-sec photo-btn-wrap" style="display:flex;align-items:center;justify-content:center;min-height:48px">${e.hr ? 'Replace the WHOOP screenshot' : 'Add a WHOOP screenshot'}<input type="file" accept="image/*" class="ph-file-inp" onchange="readShot('${escapeHTML(e.id)}',this)"></label>`
+const SHOT_PROMPT = `This should be a screenshot of one workout in the WHOOP app, with a heart rate chart.
+Return JSON only: {"sport":"","start":"HH:MM","end":"HH:MM","minutes":0,"strain":0,"avg":0,"max":0,"hr":[[0.0,90],[0.05,104]]}
+start and end are 24-hour clock times. hr traces the heart rate line from left to right with 20 to 40 points, each [share of the time axis from 0 to 1, beats per minute read against the axis labels]. Include the clear peaks and dips.
+Use null for anything the picture does not show, and [] for hr if there is no chart or its scale can't be read. Never guess a number. If it isn't a workout screenshot, return {}.`
+window.readShot = async function (id, input) {
+  const f = input.files && input.files[0]
+  if (!f) return
+  state.shot = { id, busy: true }; render()
+  try {
+    const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f) })
+    const small = await shotImage(url)
+    const got = SportLab.parseShot(JSON.parse(await callGemini([{ inline_data: { mime_type: 'image/jpeg', data: small } }, { text: SHOT_PROMPT }])))
+    if (!got) throw new Error('No workout found in that picture. Use the WHOOP screen with the heart rate chart.')
+    state.shot = { id, got }
+  } catch (e) {
+    state.shot = null
+    notify(e instanceof SyntaxError ? 'Claude could not read that screenshot. Try again.' : e.message || 'Could not read that picture.', 'err')
+  }
+  render()
+}
+// Phone screenshots are tall, so keep more detail than for a meal photo.
+function shotImage(url) {
+  return new Promise((ok, no) => {
+    const img = new Image()
+    img.onload = () => {
+      const k = Math.min(1, 1568 / Math.max(img.width, img.height)), c = document.createElement('canvas')
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
+      const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height)
+      ok(c.toDataURL('image/jpeg', 0.9).split(',')[1])
+    }
+    img.onerror = () => no(new Error('Could not open that picture.'))
+    img.src = url
+  })
+}
+// Clock times from the picture, on the session's day. Without them the session's own times stand.
+function shotTimes(e, g) {
+  const on = (hm, near) => { const d = new Date(near); d.setHours(+hm.slice(0, 2), +hm.slice(3), 0, 0); const t = d.getTime(); return [t - 86400000, t, t + 86400000].reduce((b, x) => Math.abs(x - near) < Math.abs(b - near) ? x : b) }
+  const at = g.start ? on(g.start, e.at) : e.at
+  let end = g.end ? on(g.end, at + e.amount * 60000) : g.minutes ? at + g.minutes * 60000 : at + e.amount * 60000
+  if (end <= at) end = at + e.amount * 60000
+  return [at, end]
+}
+function shotHTML(e) {
+  const g = state.shot.got, [at, end] = shotTimes(e, g), off = Math.abs(at - e.at) > 3 * 3600000
+  return `<div class="sp-adv"><b>Is this right?</b>
+      <div class="wh"><span>${escapeHTML(g.sport || 'Workout')} <b>${hhmm(at)} to ${hhmm(end)}</b></span>${g.strain ? `<span>Strain <b>${g.strain}</b></span>` : ''}${g.avg ? `<span>Average <b>${g.avg} bpm</b></span>` : ''}${g.max ? `<span>Highest <b>${g.max} bpm</b></span>` : ''}<span>${g.hr.length ? `<b>${g.hr.length}</b> points on the heart rate line` : 'No heart rate line found'}</span></div>
+      ${off ? '<p class="imp-w" style="margin:0">These times are hours away from this session. Check it is the right screenshot.</p>' : ''}
+      <div class="row2"><button class="btn-sec" onclick="state.shot=null;render()">Discard</button><button class="btn-main" onclick="saveShot()">Save</button></div></div>`
+}
+window.saveShot = function () {
+  const { id, got: g } = state.shot, e = Ev.list.find(x => x.id === id)
+  state.shot = null
+  if (!e) { render(); return }
+  const [at, end] = shotTimes(e, g), x = {}
+  if (g.hr.length) x.hr = g.hr.map(p => [Math.round(at + p[0] * (end - at)), Math.round(p[1])])
+  // Numbers pulled from WHOOP itself win over ones read from a picture.
+  if (!(e.whoop || []).some(w => w.id !== 'shot')) {
+    x.whoop = [{ id: 'shot', start: at, end, sport: g.sport, strain: g.strain, avg: g.avg, max: g.max, kj: null, zones: null }]
+    if ((e.sports || []).length < 2) { x.at = at; x.amount = Math.round((end - at) / 60000); x.active = Math.round(sportActive(at) * 10) / 10 }
+  }
+  changeSession(e, x).then(ok => { if (ok) notify('Screenshot added', 'ok') })
+  render()
+}
+
 const GLU_DAYS = 90            // how far back the app loads
 const Glu = { log: [], ready: false, saved: {}, caught: false, cache: new Map() }
 window.Glu = Glu
@@ -736,7 +1115,7 @@ function followEvent(m) {
   const at = eventAt(m), doses = DoseMath.dosesOf(m)
   let nextAt = null
   const before = []
-  for (const e of Ev.list) if (e.kind === 'low' && e.at > at && (!nextAt || e.at < nextAt)) nextAt = e.at   // sugar for a low ends the comparison
+  for (const e of Ev.list) if ((e.kind === 'low' || e.kind === 'carbs') && e.at > at && (!nextAt || e.at < nextAt)) nextAt = e.at   // carbs without insulin end the comparison
   for (const o of state.meals) {
     if (o.id === m.id) continue
     const t = eventAt(o), given = DoseMath.dosesOf(o)
@@ -747,7 +1126,7 @@ function followEvent(m) {
   return {
     at, doses, nextAt,
     confirmed: typeof (m.dose && m.dose.taken) === 'number' && !(m.dose.split && !m.splitTaken && Date.now() - at < 6 * 3600000),
-    disturbed: Ev.list.some(e => (e.kind === 'exercise' && e.at > at - 12 * 3600000 && e.at < at + 4 * 3600000) || (e.kind === 'alcohol' && e.at > at - 12 * 3600000 && e.at < at + 4 * 3600000) || (e.kind === 'unwell' && Math.abs(e.at - at) < 24 * 3600000)),
+    disturbed: Ev.list.some(e => (e.kind === 'exercise' && e.at + e.amount * 60000 > at - 12 * 3600000 && e.at < at + 4 * 3600000) || (e.kind === 'alcohol' && e.at > at - 12 * 3600000 && e.at < at + 4 * 3600000) || (e.kind === 'unwell' && Math.abs(e.at - at) < 24 * 3600000)),
     activeBefore: DoseMath.activeInsulin(before, at),
     foodBefore: isInsulinOnly(m) && state.meals.some(o => !isInsulinOnly(o) && at - eventAt(o) >= 0 && at - eventAt(o) < 4 * 3600000)
   }
@@ -816,7 +1195,7 @@ window.impactHTML = function (m) {
 }
 
 // ── Glucose chart: one line, the 70 to 180 band, and what was eaten or injected ──
-function gluChart(from, to, label) {
+function gluChart(from, to, label, play) {
   const pts = GlucoseLab.slice(Glu.log, from, to)
   if (pts.length < 2) return ''
   const W = 320, H = 110, max = Math.max(220, ...pts.map(p => p[1] + 15)), min = Math.min(50, ...pts.map(p => p[1] - 10))
@@ -828,7 +1207,7 @@ function gluChart(from, to, label) {
     if (!isInsulinOnly(o) && eventAt(o) >= from && eventAt(o) <= to) marks.push({ t: eventAt(o), carbs: Math.round(o.nutrition.carbs) })
     for (const d of DoseMath.dosesOf(o)) if (d.units > 0 && d.at >= from && d.at <= to) marks.push({ t: d.at, units: d.units })
   }
-  for (const e of Ev.list) if (e.kind === 'low' && e.at >= from && e.at <= to) marks.push({ t: e.at, carbs: e.amount || 0 })
+  for (const e of Ev.list) if ((e.kind === 'low' || e.kind === 'carbs') && e.at >= from && e.at <= to) marks.push({ t: e.at, carbs: e.amount || 0 })
   // Labels that would touch share one line of text.
   const groups = []
   for (const k of marks.sort((a, b) => a.t - b.t)) {
@@ -841,6 +1220,7 @@ function gluChart(from, to, label) {
     <div class="gc-m">${groups.map(g => `<span style="${mx(g.t)}">${[g.carbs ? g.carbs + ' g' : '', g.units ? Math.round(g.units * 10) / 10 + ' u' : ''].filter(Boolean).join(' · ')}</span>`).join('')}</div>
     <div class="gc-p"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
       <rect x="0" width="${W}" y="${y(180).toFixed(1)}" height="${(y(70) - y(180)).toFixed(1)}" class="band"/>
+      ${play ? `<rect x="${x(play[0]).toFixed(1)}" width="${(x(play[1]) - x(play[0])).toFixed(1)}" y="0" height="${H}" class="play"/>` : ''}
       ${marks.map(k => `<line x1="${x(k.t).toFixed(1)}" x2="${x(k.t).toFixed(1)}" y1="0" y2="${H}" class="mk"/>`).join('')}
       <path d="${path}" class="ln"/></svg>
       <i class="gc-y" style="top:${(y(180) / H * 100).toFixed(1)}%">180</i><i class="gc-y" style="top:${(y(70) / H * 100).toFixed(1)}%">70</i>
@@ -894,25 +1274,28 @@ window.lastTimeHTML = function (prev) {
 // keep disturbed meals out of the ratio, and are there to analyse later.
 const EVENT_KINDS = {
   low: { name: 'Treated a low', ask: 'Fast carbs', unit: 'g', start: 15 },
-  exercise: { name: 'Exercise', ask: 'How long', unit: 'min', start: 30, levels: ['Light', 'Moderate', 'Hard'] },
+  carbs: { name: 'Carbs for sport', ask: 'Carbs', unit: 'g', start: 15 },
+  exercise: { name: 'Past sport', ask: 'How long', unit: 'min', start: 60, levels: SportLab.EFFORTS, sport: true },
   basal: { name: 'Long-acting insulin', ask: 'Units taken', unit: 'u' },
   unwell: { name: 'Feeling unwell', note: 'What is wrong? (optional)' },
   alcohol: { name: 'Alcohol', ask: 'Drinks', unit: '', start: 1 },
   note: { name: 'Note', note: 'Stress, bad sleep, new injection site…', needNote: true },
   sensor: { name: 'New sensor', auto: true },
+  body: { name: 'WHOOP recovery', auto: true },
   settings: { name: 'Settings changed', auto: true }
 }
-const Ev = { list: [], ready: false, rev: 0 }
+const Ev = { list: [], hidden: new Set(), ready: false, rev: 0 }
 window.Ev = Ev
 async function eventsLoad() {
   try {
     const snap = await Cloud.db.collection('events').get()
     const have = new Set(Ev.list.map(e => e.id))
-    snap.docs.forEach(s => { const e = s.data(); if (e && EVENT_KINDS[e.kind] && isFinite(e.at) && !have.has(s.id)) Ev.list.push({ ...e, id: s.id }) })
+    snap.docs.forEach(s => { const e = s.data(); if (e && e.hidden) Ev.hidden.add(s.id); else if (e && EVENT_KINDS[e.kind] && isFinite(e.at) && !have.has(s.id)) Ev.list.push({ ...e, id: s.id }) })
     Ev.list.sort((a, b) => b.at - a.at)
     Ev.ready = true; Ev.rev++
     logSettings()
     if (Libre.feed) sensorSeen(Libre.feed.sensorStart)
+    whoopApply()
     glucoseRepaint()
   } catch (e) { console.error('CarbLens: events failed to load', e) }
 }
@@ -950,8 +1333,9 @@ function stampContext() {
   }
 }
 
+const evName = e => e.kind === 'exercise' && e.sports ? e.sports.map(s => (SportLab.SPORTS[s.id] || {}).name || 'Sport').join(' + ') : EVENT_KINDS[e.kind].name
 const evAmount = e => [e.amount != null ? `${e.amount}${EVENT_KINDS[e.kind].unit ? ' ' + EVENT_KINDS[e.kind].unit : ''}` : '', e.level || '', e.note || ''].filter(Boolean).join(', ')
-const evRow = e => `<div class="ev-row"><span><b>${EVENT_KINDS[e.kind].name}</b><small>${localStamp(new Date(e.at).toISOString()).slice(0, 10) === today() ? '' : new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', '}${hhmm(e.at)}${evAmount(e) ? ' · ' + escapeHTML(evAmount(e)) : ''}</small></span><button class="btn-link" onclick="removeEvent('${escapeHTML(e.id)}')" aria-label="Remove ${EVENT_KINDS[e.kind].name}">Remove</button></div>`
+const evRow = e => `<div class="ev-row"><span><b>${escapeHTML(evName(e))}</b><small>${localStamp(new Date(e.at).toISOString()).slice(0, 10) === today() ? '' : new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', '}${hhmm(e.at)}${evAmount(e) ? ' · ' + escapeHTML(evAmount(e)) : ''}</small></span><button class="btn-link" onclick="removeEvent('${escapeHTML(e.id)}')" aria-label="Remove ${EVENT_KINDS[e.kind].name}">Remove</button></div>`
 window.eventsHTML = function () {
   const c = state.ev
   if (!c) {
@@ -965,6 +1349,7 @@ window.eventsHTML = function () {
       <div class="ins-row-h" style="margin:0"><b>${k.name}</b><button class="btn-link" onclick="closeEvent()">Close</button></div>
       ${c.kind === 'basal' ? '<p class="set-note">Only a record. It isn\'t counted in your meal doses.</p>' : ''}
       ${k.ask ? `<label class="io-time"><span>${k.ask}${k.unit ? ` (${k.unit})` : ''}</span><input id="evAmount" type="number" inputmode="decimal" min="0" max="600" value="${escapeHTML(String(c.amount))}" oninput="state.ev.amount=this.value"></label>` : ''}
+      ${k.sport ? `<label class="io-time"><span>Sport</span>${sportSelect(c.sport, 'state.ev.sport=this.value')}</label>` : ''}
       ${k.levels ? `<div class="seg" role="group" aria-label="How hard">${k.levels.map(l => `<button class="${c.level === l ? 'on' : ''}" aria-pressed="${c.level === l}" onclick="state.ev.level='${l}';render()">${l}</button>`).join('')}</div>` : ''}
       ${k.note ? `<textarea class="field" id="evNote" rows="2" aria-label="${k.note}" placeholder="${k.note}" oninput="state.ev.note=this.value">${escapeHTML(c.note)}</textarea>` : ''}
       <label class="io-time"><span>${c.kind === 'exercise' ? 'Started at' : 'Time'}</span><input id="evTime" type="time" value="${escapeHTML(c.time)}" oninput="state.ev.time=this.value;state.ev.touched=true"></label>
@@ -974,7 +1359,7 @@ window.eventsHTML = function () {
 window.openEvent = function (kind) {
   const k = EVENT_KINDS[kind], usual = Ev.list.find(e => e.kind === kind)
   const amount = kind === 'basal' ? (usual ? usual.amount : (state.settings.profile || {}).basal) : k.start
-  state.ev = { kind, amount: amount == null ? '' : amount, level: k.levels ? k.levels[1] : null, note: '', time: hhmm(Date.now()), touched: false }
+  state.ev = { kind, amount: amount == null ? '' : amount, level: k.levels ? k.levels[1] : null, note: '', sport: 'golf', time: hhmm(Date.now() - (k.sport ? 3600000 : 0)), touched: !!k.sport }
   render()
 }
 window.closeEvent = () => { state.ev = null; render() }
@@ -993,9 +1378,10 @@ window.saveEvent = function () {
   const e = { id: crypto.randomUUID(), kind: c.kind, at, loggedAt: new Date(now).toISOString() }
   if (k.ask) e.amount = amount
   if (k.levels) e.level = c.level
+  if (k.sport) { e.sports = [{ id: c.sport, minutes: amount }]; e.active = Math.round(sportActive(at) * 10) / 10 }
   if (c.note.trim()) e.note = c.note.trim().slice(0, 500)
   state.ev = null
-  putEvent(e).then(() => { queueDrive('snapshot'); notify(k.name + ' saved', 'ok') }, err => {
+  putEvent(e).then(() => { queueDrive('snapshot'); whoopApply(); notify(k.name + ' saved', 'ok') }, err => {
     console.error('event write failed', err)
     Ev.list = Ev.list.filter(x => x.id !== e.id); Ev.rev++
     if (!state.ev) state.ev = c
@@ -1005,8 +1391,13 @@ window.saveEvent = function () {
 }
 window.removeEvent = async function (id) {
   const e = Ev.list.find(x => x.id === id)
-  if (!e || !(await askConfirm(`Remove "${EVENT_KINDS[e.kind].name}" at ${hhmm(e.at)}?`, 'Remove'))) return
-  try { await Cloud.db.doc('events/' + id).delete() } catch (err) { notify('Could not remove it. Try again.', 'err'); return }
+  if (!e || !(await askConfirm(`Remove "${evName(e)}" at ${hhmm(e.at)}?`, 'Remove'))) return
+  // One that came from WHOOP is marked instead, so the next sync doesn't bring it back.
+  const ids = id.startsWith('whoop-') ? [id] : (e.whoop || []).map(w => 'whoop-' + w.id)
+  try {
+    for (const w of ids) { await Cloud.db.doc('events/' + w).set({ kind: 'exercise', at: e.at, hidden: true }); Ev.hidden.add(w) }
+    if (!ids.includes(id)) await Cloud.db.doc('events/' + id).delete()
+  } catch (err) { notify('Could not remove it. Try again.', 'err'); return }
   Ev.list = Ev.list.filter(x => x.id !== id); Ev.rev++
   queueDrive('snapshot'); render()
 }
@@ -1049,6 +1440,7 @@ window.glucoseInsightsHTML = function () {
       <div class="lbl" style="margin:14px 0 6px">Last 24 hours</div>
       ${gluChart(now - 86400000, now, 'Glucose over the last 24 hours')}
     </div>
+    ${sportInsightsHTML()}
     ${dataHTML(s)}
     ${only.length ? `<div class="card"><div class="ins-row-h"><b>What one unit does</b><span class="lbl">insulin without food</span></div>
       <p class="pg-sub">${drops.length >= 3 ? `One unit lowered you by about <b>${Math.round(GlucoseLab.median(drops))} mg/dL</b> across ${drops.length} doses. Your correction factor is set to ${isfNow()}. Talk through any difference with your diabetes team before changing it.` : `${drops.length} of the 3 clean doses needed. A clean one has no food in the 4 hours before or after, no earlier insulin still working and no low.`}</p></div>` : ''}`
@@ -1246,7 +1638,7 @@ st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0
 .gc{outline-offset:4px;touch-action:pan-y;min-width:0}
 .gc-m{position:relative;height:18px;margin-right:28px;font-size:12px;font-weight:600;color:var(--text)}.gc-m span{position:absolute;white-space:nowrap}
 .gc-p{position:relative;height:110px;margin-right:28px}.gc-p svg{display:block;width:100%;height:100%;overflow:visible}
-.gc .band{fill:var(--accent-g)}.gc .mk{stroke:var(--muted);stroke-width:1;vector-effect:non-scaling-stroke;opacity:.6}
+.gc .band{fill:var(--accent-g)}.gc .play{fill:var(--muted);opacity:.14}.gc .mk{stroke:var(--muted);stroke-width:1;vector-effect:non-scaling-stroke;opacity:.6}
 .gc .ln{fill:none;stroke:var(--text);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .gc-p i{position:absolute;font-style:normal}.gc-y{left:calc(100% + 6px);transform:translateY(-50%);font-size:11px;color:var(--muted)}
 .gc-x{top:0;bottom:0;width:1px;background:var(--text)}.gc-d{width:9px;height:9px;margin:-4.5px;border-radius:50%;background:var(--text);box-shadow:0 0 0 2px var(--surface)}
@@ -1255,6 +1647,15 @@ st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0
 .ev-chip{flex:none;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 14px var(--sans);white-space:nowrap}
 .ev-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.ev-row:first-child{border-top:0}
 .ev-row span{min-width:0}.ev-row b{display:block;font-size:15px}.ev-row small{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.sp-list{display:grid;gap:10px}.sp-row{display:grid;grid-template-columns:1fr 84px auto;gap:8px;align-items:center}
+.sp-row input,.sc select{min-height:48px;padding:0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text);font:600 16px var(--sans);min-width:0;width:100%}
+.io-time select{width:auto;max-width:62%}
+.sp-unit{position:relative}.sp-unit input{-moz-appearance:textfield}.sp-unit input::-webkit-inner-spin-button{-webkit-appearance:none}.sp-unit input{padding-right:40px}.sp-unit i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:13px;color:var(--muted);pointer-events:none}
+.sp-adv{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}.sp-adv h4{margin:0;font-size:20px;line-height:1.25;font-weight:800;color:var(--text)}.sp-adv h4.bad{color:var(--danger)}
+.sp-adv ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}.sp-adv li{font-size:14px;line-height:1.45;color:var(--text)}.sp-adv li b{font-weight:700}
+.sp-src{font-size:13px;color:var(--muted)}
+.hr-c{margin-right:28px}.hr-p{position:relative;height:70px}.hr-p svg{display:block;width:100%;height:100%;overflow:visible}.hr-p path{fill:none;stroke:var(--text);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}.hr-p rect{fill:var(--muted);opacity:.14}.hr-p i{position:absolute;left:calc(100% + 6px);transform:translateY(-50%);font-style:normal;font-size:11px;color:var(--muted)}
+.wh{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--muted)}.wh b{color:var(--text)}
 .no-dictation #sttBtn{display:none}
 .hdr{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 .sync-btn{min-width:44px;min-height:40px}
@@ -1266,5 +1667,6 @@ document.head.appendChild(st)
 setStatus('Connecting…', '')
 initCloud()
 libreFetch()
+whoopFetch()
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { pumpDrive(); calReturn(); libreTick(true) } })
 }

@@ -22,7 +22,9 @@ function run(answer, props) {
     Date: FakeDate, console: { log() {}, warn() {} },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => p[k] ?? null, setProperty: (k, v) => { p[k] = String(v) }, deleteProperty: k => { delete p[k] } }) },
     UrlFetchApp: { fetch: (url, o) => { calls.push({ url, ...o }); const [c, b] = answer(url, o, calls.length); return { getResponseCode: () => c, getContentText: () => typeof b === 'string' ? b : JSON.stringify(b) } } },
-    ScriptApp: { getProjectTriggers: () => [], deleteTrigger() {}, newTrigger: n => ({ timeBased: () => ({ everyMinutes: m => ({ create: () => timers.push([n, m]) }) }) }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    HtmlService: { createHtmlOutput: t => t },
+    ScriptApp: { getScriptId: () => 'SID', newStateToken: () => ({ withMethod: () => ({ withTimeout: () => ({ createToken: () => 'statetoken' }) }) }), getProjectTriggers: () => [], deleteTrigger() {}, newTrigger: n => ({ timeBased: () => ({ everyMinutes: m => ({ create: () => timers.push([n, m]) }) }) }) },
     DriveApp: { getFileById: () => f, getFoldersByName: () => ({ hasNext: () => true, next: () => ({ createFile: (n, t) => { file.name = n; file.text = t; return f } }) }) },
     Utilities: { DigestAlgorithm: {}, Charset: {}, computeDigest: (a, s) => [...crypto.createHash('sha256').update(s).digest()].map(b => b > 127 ? b - 256 : b) }
   }
@@ -119,4 +121,40 @@ test('keeps a monthly file, adding to it once a day', () => {
   r.p.ARCHIVED = '2026-12-22'
   r.box.syncLibre()
   assert.deepEqual(JSON.parse(f.text).readings.map(x => x[1]), [99, 160, 150, 142])
+})
+
+const SportLab = require('../artifact/sport.js')
+const whoop = (url, o) => {
+  if (url.endsWith('/oauth2/token')) return [200, { access_token: 'A' + o.payload.grant_type, refresh_token: 'R2', expires_in: 3600 }]
+  if (url.includes('/activity/workout')) return url.includes('nextToken') ? [200, { records: [{ id: 'w2', score_state: 'PENDING_SCORE' }] }]
+    : [200, { next_token: 'n', records: [{ id: 'w1', score_state: 'SCORED', sport_name: 'golf', start: '2026-12-23T14:00:00.000Z', end: '2026-12-23T16:00:00.000Z', score: { strain: 8.24, average_heart_rate: 104, max_heart_rate: 131, kilojoule: 1500.4, zone_durations: { zone_zero_milli: 600000, zone_one_milli: 60000 } } }] }]
+  if (url.includes('/recovery')) return [200, { records: [{ cycle_id: 1, sleep_id: 's1', score_state: 'SCORED', created_at: '2026-12-23T03:00:00.000Z', score: { recovery_score: 66, resting_heart_rate: 55, hrv_rmssd_milli: 48.2 } }] }]
+  if (url.includes('/activity/sleep')) return [200, { records: [{ id: 's1', end: '2026-12-23T02:30:00.000Z', score: { stage_summary: { total_light_sleep_time_milli: 12000000, total_slow_wave_sleep_time_milli: 6000000, total_rem_sleep_time_milli: 6000000 } } }] }]
+  return good(url)
+}
+test('WHOOP connects, saves workouts and days, and keeps its tokens out of the file', () => {
+  const r = run(whoop, { WHOOP_CLIENT_ID: 'id', WHOOP_CLIENT_SECRET: 'secret' })
+  r.box.connectWhoop()
+  assert.match(r.box.whoopConnected({ parameter: { code: 'c' } }), /^WHOOP is connected. You/)
+  const f = SportLab.parseWhoop(JSON.parse(r.file.text), NOW)
+  assert.deepEqual(f.workouts, [{ id: 'w1', start: Date.UTC(2026, 11, 23, 14), end: Date.UTC(2026, 11, 23, 16), sport: 'golf', strain: 8.2, avg: 104, max: 131, kj: 1500, zones: [10, 1, 0, 0, 0, 0] }])
+  assert.deepEqual(f.days, [{ id: 's1', at: Date.UTC(2026, 11, 23, 2, 30), recovery: 66, hrv: 48, rhr: 55, sleepMin: 400 }])
+  assert.ok(!/secret|R2|Aauth/.test(r.file.text))
+  const n = r.calls.length
+  r.box.syncWhoop_(r.box.PropertiesService.getScriptProperties())
+  assert.equal(r.calls.length, n)                                 // waits its 15 minutes
+})
+test('WHOOP trouble never stops the glucose feed', () => {
+  const r = run((url, o) => url.includes('whoop.com') ? [400, { error: 'invalid_grant' }] : good(url), { WHOOP_CLIENT_ID: 'id', WHOOP_CLIENT_SECRET: 's', WHOOP_REFRESH: 'old' })
+  r.box.setup()
+  r.box.syncLibre()
+  assert.equal(r.p.WHOOP_REFRESH, undefined)
+  assert.ok(r.calls.some(c => c.url.endsWith('/graph')))
+  assert.match(r.file.text, /Run connectWhoop again/)
+})
+test('without WHOOP set up nothing is sent to it', () => {
+  const r = run(good)
+  r.box.setup(); r.box.syncLibre()
+  assert.ok(!r.calls.some(c => c.url.includes('whoop')))
+  assert.throws(() => r.box.connectWhoop(), /macros\/d\/SID\/usercallback/)
 })

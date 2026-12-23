@@ -27,6 +27,9 @@
 - **Event log**: `events/<id>` (owner-only rule) holds low treatments, exercise, long-acting insulin, illness, alcohol and notes,
   plus sensor changes and every settings change, added automatically. Each meal keeps `ctx` (settings, active insulin, sensor value and trend
   when it was logged) and `timing`. Events never change a dose. All of it is in the daily Drive snapshot.
+- **Sport**: `sport.js` (`SportLab`) holds the advice rules with their sources. A session is an `exercise` event. The advice never logs
+  anything or changes a dose, and insulin is only mentioned above 270 before sport, at half a correction after active insulin.
+  WHOOP workouts come from `CarbLens WHOOP feed.json` in Drive (written by `libre/Code.gs`) or from a screenshot read by Claude.
 - Downloads, confirm dialogs and dictation go through artifact capabilities, since the frame blocks
   the browser versions. There is no service worker.
 
