@@ -2549,7 +2549,7 @@ function renderHistoryCard(m) {
         </div>
 
         <!-- Effective ICR -->
-        ${m.effectiveICR ? `
+        ${m.effectiveICR && ratioReadingOk(m) ? `
         <div class="h-gluco-row">
           <span class="h-gluco-lbl">Effective ICR</span>
           <span class="h-gluco-val accent">1:${m.effectiveICR}</span>
@@ -2631,6 +2631,7 @@ function renderStats() {
   const isf = clampNum(state.settings.isf, 5, 300, 40)
   const setICR = clampNum(state.settings.icr, 1, 30, 6)
   const effICR = m => {
+    if (!ratioReadingOk(m)) return null
     const food = DoseMath.foodInsulin(m.dose)
     if (!(food > 0) || !(m.nutrition.carbs > 0)) return null
     let v = m.nutrition.carbs / food
@@ -2640,7 +2641,7 @@ function renderStats() {
     }
     return v
   }
-  const stored = meals.filter(m => m.effectiveICR > 0).map(m => m.effectiveICR)
+  const stored = meals.filter(m => m.effectiveICR > 0 && ratioReadingOk(m)).map(m => m.effectiveICR)
   const derived = meals.map(effICR).filter(v => v != null)
   const ratios = stored.length >= 2 ? stored : derived
   const dataICR = ratios.length >= 2 ? r1(avg(ratios)) : null
@@ -2708,7 +2709,7 @@ function renderStats() {
       <div class="row"><span class="k">You use</span><span class="v">1 : ${setICR}</span></div>
       <div class="row"><span class="k">Your meals suggest<small>${nICR} meals · ${conf.toLowerCase()} confidence</small></span><span class="v ins">${dataICR != null ? '1 : ' + dataICR : '—'}</span></div>
       <div class="rule-m"></div>
-      <div class="foot">${verdict}${dataICR != null && Math.abs(diff) > 0.5 ? ' Talk it through with your diabetes team before changing it.' : ''}</div>
+      <div class="foot">${verdict}${dataICR != null && Math.abs(diff) > 0.5 ? ' Talk it through with your diabetes team before changing it.' : ''}${meals.some(m => m.dose?.split) ? ' A split meal counts only when its reading is at least 2 hours after the second dose.' : ''}</div>
     </section>
 
     <div class="card">
@@ -2997,11 +2998,22 @@ function cancelHistoryGluco(id, type) {
 }
 
 
+// A split meal's reading only says something about the ratio once the second
+// part has had 2 hours to work. Earlier than that the full dose would be counted
+// before it has acted, and the ratio would wrongly ask for more insulin.
+function ratioReadingOk(meal) {
+  if (!meal.dose || !meal.dose.split) return true
+  if (!meal.postGlucose || !meal.postGlucose.ts) return false
+  const due = meal.splitDueAt ? new Date(meal.splitDueAt).getTime() : new Date(meal.timestamp).getTime() + (meal.dose.delay || 90) * 60000
+  return new Date(meal.postGlucose.ts).getTime() >= due + 120 * 60000
+}
+
 // ── EFFECTIVE ICR ────────────────────────────────────────────
 // ISF-based: infer the dose you actually needed from the glucose change,
 // then derive the ratio. Works for rises AND drops (a drop = over-dosed).
 function computeEffectiveICR(meal) {
   if (!(meal.preGlucose && meal.postGlucose && meal.dose)) return
+  if (!ratioReadingOk(meal)) { meal.effectiveICR = null; return }
   const rise = meal.postGlucose.value - meal.preGlucose.value
   const insulinGiven = DoseMath.insulinGiven(meal.dose)
   const carbs = meal.nutrition && meal.nutrition.carbs
