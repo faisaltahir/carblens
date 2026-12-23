@@ -11,7 +11,14 @@
 // It runs after the main script, so it overrides functions by reassigning them.
 // ═══════════════════════════════════════════════════════════════════════════
 {
-const CLAUDE_MODEL = 'claude-sonnet-5-5'
+// The newest Sonnet, then the one before it. Asking for a model this account can't use is not an
+// error: Claude's standard model answers instead. So after that happens, the next calls today ask for the second.
+const CLAUDE_MODELS = ['claude-sonnet-5-6', 'claude-sonnet-5-5']
+const LS_MODEL_MISS = 'cl_model_miss'
+const claudeModel = () => { let miss = 0; try { miss = +localStorage.getItem(LS_MODEL_MISS) || 0 } catch (e) {} return CLAUDE_MODELS[Date.now() - miss < 12 * 3600000 ? 1 : 0] }
+const modelName = id => id.replace(/^claude-(\w)(\w*)-(\d+)-(\d+)$/, (_, a, b, x, y) => `${a.toUpperCase()}${b} ${x}.${y}`)
+// Says which model counted a meal. Meals from before this was kept show nothing.
+window.modelLineHTML = m => m.model ? `<p class="set-note" style="margin:0">${m.model === 'standard' ? "Counted by Claude's standard model, because the chosen Sonnet wasn't available." : `Counted by Claude ${escapeHTML(modelName(String(m.model)))}.`}</p>` : ''
 const DRIVE = 'Google Drive'
 const LIVE_FOLDER = 'CarbLens Live'
 const LS_DRIVE = 'cl_drive_state'
@@ -45,37 +52,40 @@ const payloadOf = r => {
 }
 
 // ── in-page confirm dialog (window.confirm is blocked in artifacts) ──
-window.askConfirm = function (msg, okLabel) {
+// Opens a sheet and resolves the value picked, or `none` on Cancel, Escape or a tap outside.
+function askSheet(msg, buttons, none, column) {
   return new Promise(resolve => {
-    const wrap = document.createElement('div')
+    const wrap = document.createElement('div'), before = document.activeElement
     wrap.className = 'cl-modal'
-    wrap.innerHTML = `<div class="cl-modal-box" role="dialog" aria-modal="true"><p></p><div class="cl-modal-row"><button class="btn-sec" data-v="0">Cancel</button><button class="btn-main" data-v="1"></button></div></div>`
+    wrap.innerHTML = `<div class="cl-modal-box" role="dialog" aria-modal="true" aria-label="Please confirm" tabindex="-1"><p></p><div class="cl-modal-row${column ? ' col' : ''}">${buttons.map(([, , cls]) => `<button class="${cls}"></button>`).join('')}</div></div>`
+    const box = wrap.firstChild, btns = [...wrap.querySelectorAll('button')]
     wrap.querySelector('p').textContent = msg
-    wrap.querySelector('[data-v="1"]').textContent = okLabel || 'OK'
-    wrap.addEventListener('click', e => {
-      const v = e.target.getAttribute && e.target.getAttribute('data-v')
-      if (v === null && e.target !== wrap) return
-      wrap.remove(); resolve(v === '1')
-    })
+    btns.forEach((b, i) => { b.textContent = buttons[i][1] })
+    let done = false
+    const close = v => {
+      if (done) return
+      done = true
+      document.removeEventListener('keydown', key, true)
+      wrap.classList.add('out'); setTimeout(() => wrap.remove(), 160)
+      if (before && before.isConnected && before.focus) before.focus({ preventScroll: true })
+      resolve(v)
+    }
+    const key = e => {
+      if (e.key === 'Escape') { e.preventDefault(); close(none); return }
+      if (e.key !== 'Tab') return
+      const at = btns.indexOf(document.activeElement), next = e.shiftKey ? (at <= 0 ? btns.length - 1 : at - 1) : (at + 1) % btns.length
+      e.preventDefault(); btns[next].focus()
+    }
+    btns.forEach((b, i) => { b.onclick = () => close(buttons[i][0]) })
+    wrap.addEventListener('click', e => { if (e.target === wrap) close(none) })
+    document.addEventListener('keydown', key, true)
     document.body.appendChild(wrap)
+    box.focus({ preventScroll: true })      // the sheet itself, so Enter can't confirm by accident
   })
 }
+window.askConfirm = (msg, okLabel) => askSheet(msg, [[false, 'Cancel', 'btn-sec'], [true, okLabel || 'OK', 'btn-main' + (/^(Delete|Remove)/.test(okLabel || '') ? ' danger-b' : '')]], false)
 // A question with more than one answer. Resolves the value picked, or null on Cancel.
-window.askChoice = function (msg, choices) {
-  return new Promise(resolve => {
-    const wrap = document.createElement('div')
-    wrap.className = 'cl-modal'
-    wrap.innerHTML = `<div class="cl-modal-box" role="dialog" aria-modal="true"><p></p><div class="cl-modal-row" style="flex-direction:column">${choices.map(([v, , cls]) => `<button class="${cls}" style="width:100%;min-height:48px" data-v="${v}"></button>`).join('')}<button class="btn-sec" style="width:100%;min-height:48px" data-v="">Cancel</button></div></div>`
-    wrap.querySelector('p').textContent = msg
-    choices.forEach(([v, label]) => { wrap.querySelector(`[data-v="${v}"]`).textContent = label })
-    wrap.addEventListener('click', e => {
-      const v = e.target.getAttribute && e.target.getAttribute('data-v')
-      if (v === null && e.target !== wrap) return
-      wrap.remove(); resolve(v || null)
-    })
-    document.body.appendChild(wrap)
-  })
-}
+window.askChoice = (msg, choices) => askSheet(msg, [...choices, [null, 'Cancel', 'btn-sec']], null, true)
 window.confirm = () => false   // never block; callers use askConfirm
 window.alert = msg => notify(String(msg), 'err')
 
@@ -90,7 +100,7 @@ window.callGemini = async function (parts) {
     if (p.inline_data) images.push(b64ToBlob(p.inline_data.data, p.inline_data.mime_type))
     else if (p.text) texts.push(p.text)
   }
-  const opts = { model: CLAUDE_MODEL, modelTier: 'default', cache: false }
+  const model = claudeModel(), opts = { model, modelTier: 'default', cache: false }
   if (images.length) opts.images = images
   let res
   try { res = await sample(texts.join('\n\n') + '\n\nReply with the JSON or text requested only.', opts) }
@@ -99,6 +109,8 @@ window.callGemini = async function (parts) {
     if (e && e.code === 'rate_limited') throw new Error('You have hit your Claude usage limit for now. Try again later.')
     throw new Error('Claude could not analyse this: ' + ((e && e.message) || e))
   }
+  window.answeredBy = (res && res.modelApplied) || 'standard'
+  if (window.answeredBy === 'standard' && model === CLAUDE_MODELS[0]) try { localStorage.setItem(LS_MODEL_MISS, Date.now()) } catch (e) {}
   const text = (res && res.text) || ''
   if (!text.trim()) throw new Error('Claude returned an empty answer. Please try again.')
   return text.trim().replace(/```json|```/g, '').trim()
@@ -123,11 +135,12 @@ function setStatus(txt, kind) {
   if (btn) btn.className = 'sync-btn ' + (kind || '')
   const s = document.getElementById('cloudStatus')
   if (s) s.textContent = statusLine()
+  settingsPaint()
 }
 function statusLine() {
   const n = Cloud.drive.pending.length
   const last = Cloud.drive.lastOk ? new Date(Cloud.drive.lastOk).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never'
-  return `Last saved to Drive: ${last}${n ? ` · ${n} change${n > 1 ? 's' : ''} waiting` : ''}`
+  return `Last saved to Drive: ${last}${n ? ` · ${n} change${n > 1 ? 's' : ''} waiting` : ''}${Cloud.statusKind === 'err' ? `. Not saving right now: ${Cloud.status === 'Drive error' ? Cloud.why : 'CarbLens could not reach its storage. Reopen it to try again.'}` : ''}`
 }
 function saveDriveState() {
   try { localStorage.setItem(LS_DRIVE, JSON.stringify(Cloud.drive)) } catch (e) {}
@@ -237,7 +250,7 @@ window._saveNow = function () {
   const cfg = JSON.stringify({ settings: state.settings, favourites: state.favourites, narrative: state.narrative })
   if (cfg !== Cloud.configJSON) {
     Cloud.configJSON = cfg
-    Cloud.db.doc('config/main').set({ json: cfg }).catch(e => console.error('config write failed', e))
+    Cloud.db.doc('config/main').set({ json: cfg }).catch(e => { if (Cloud.configJSON === cfg) Cloud.configJSON = ''; console.error('config write failed', e); setStatus('Not saved', 'err'); notify('Your settings were not saved to CarbLens storage. Check your connection, then change something or reopen CarbLens to try again.', 'err') })
     queueDrive('snapshot')
   }
   calSync()
@@ -342,7 +355,8 @@ async function pumpDrive() {
   } catch (e) {
     console.error('CarbLens: Drive save failed', e)
     const why = e.code === 'no_mcp' ? 'Connect Google Drive in Claude settings to back up.' : (e.message || String(e))
-    setStatus('Drive ✕', 'err')
+    Cloud.why = why
+    setStatus('Drive error', 'err')
     notify('Not yet saved to Google Drive: ' + why + ' It will retry automatically.', 'err')
     clearTimeout(Cloud._retryT)
     Cloud._retryT = setTimeout(pumpDrive, 60000)
@@ -558,7 +572,7 @@ async function libreFetch() {
   } finally {
     Libre.busy = false
     libreApply()
-    if (state.page === 'settings') { const el = document.getElementById('libreSet'); if (el) el.innerHTML = libreSetBody() }
+    settingsPaint()
   }
 }
 const libreOn = window.libreOn = () => !!Libre.fileId
@@ -672,9 +686,8 @@ function libreSetBody() {
   const l = Libre.feed && Libre.feed.latest
   const txt = !libreOn() ? 'Not connected yet. CarbLens looks for the Libre file in your Google Drive.'
     : (Libre.feed && Libre.feed.problem) || Libre.error || (l ? `Connected. Last reading ${l.value} mg/dL, ${libreFresh() ? libreAge(l.at) : 'at ' + localStamp(new Date(l.at).toISOString()).replace(/(\d\d)(\d\d)$/, '$1:$2')}.` : 'Connected, waiting for a first reading.')
-  return `<p class="set-note" style="margin:0"><b>FreeStyle Libre.</b> ${escapeHTML(txt)}</p><button class="btn-sec" onclick="this.disabled=true;libreRefresh()">Check for a reading</button>`
+  return `<p class="set-note" style="margin:0">${escapeHTML(txt)}</p><button class="btn-sec" onclick="this.disabled=true;libreRefresh()">Check for a reading</button>`
 }
-window.libreSettingsHTML = () => `<div id="libreSet" style="display:grid;gap:10px">${libreSetBody()}</div><p class="set-note" style="margin:0"><b>WHOOP.</b> ${escapeHTML(whoopStatus())}</p>`
 
 function libreTick(back) {
   if (document.hidden) return
@@ -837,7 +850,7 @@ window.sportHTML = function () {
   if (!c) return `${sportNowHTML()}<button class="btn-sec" style="min-height:48px" onclick="openSport()">Plan another sport</button>${PAST}`
   return `<section class="card sc enter" aria-label="Plan sport">
       <div class="ins-row-h" style="margin:0"><b>Plan sport</b><button class="btn-link" onclick="closeSport()">Close</button></div>
-      <div class="sp-list">${c.sports.map((s, i) => `<div class="sp-row">${sportSelect(s.id, `setSport(${i},this.value)`)}<span class="sp-unit"><input type="number" inputmode="numeric" min="5" max="600" aria-label="Minutes" value="${escapeHTML(String(s.minutes))}" oninput="state.sport.sports[${i}].minutes=this.value;sportPaint()"><i>min</i></span>${c.sports.length > 1 ? `<button class="btn-link" onclick="dropSport(${i})" aria-label="Remove this sport">✕</button>` : '<span></span>'}</div>`).join('')}</div>
+      <div class="sp-list">${c.sports.map((s, i) => `<div class="sp-row">${sportSelect(s.id, `setSport(${i},this.value)`)}<span class="sp-unit"><input type="number" inputmode="numeric" min="5" max="600" aria-label="Minutes" value="${escapeHTML(String(s.minutes))}" oninput="state.sport.sports[${i}].minutes=this.value;sportPaint()"><i>min</i></span>${c.sports.length > 1 ? `<button class="btn-link" onclick="dropSport(${i})" aria-label="Remove this sport">${ICONS.x}</button>` : '<span></span>'}</div>`).join('')}</div>
       <button class="btn-link" style="justify-self:start" onclick="addSport()">Add another sport</button>
       <label class="io-time"><span>Starts at</span><input id="spTime" type="time" value="${escapeHTML(c.time)}" oninput="state.sport.time=this.value;state.sport.touched=true;sportPaint()"></label>
       <div class="seg" role="group" aria-label="How hard">${SportLab.EFFORTS.map(l => `<button class="${c.level === l ? 'on' : ''}" aria-pressed="${c.level === l}" onclick="state.sport.level='${l}';state.sport.picked=true;render()">${l}</button>`).join('')}</div>
@@ -964,7 +977,7 @@ function sportInsightsHTML() {
   const done = sessions().filter(e => e.sports && endOf(e) < Date.now()).slice(0, 8)
   if (!done.length) return ''
   return `<div class="card"><div class="ins-row-h"><b>Sport</b><span class="lbl">last ${done.length}</span></div>
-      ${done.map(e => { const r = sessionOutcome(e); return `<details class="notes"><summary>${escapeHTML(evName(e))}, ${new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${r ? `: ${r.start} to ${r.end}` : ''}</summary><div style="display:grid;gap:10px;padding:10px 0">${sportPicker(e)}${sessionResultHTML(e)}</div></details>` }).join('')}</div>`
+      <div class="note-list">${done.map(e => { const r = sessionOutcome(e); return `<details class="notes"><summary>${escapeHTML(evName(e))}, ${new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${r ? `: ${r.start} to ${r.end}` : ''}</summary><div style="display:grid;gap:10px;padding:10px 0">${sportPicker(e)}${sessionResultHTML(e)}</div></details>` }).join('')}</div></div>`
 }
 
 // ── A meal close to sport ──
@@ -1004,17 +1017,20 @@ async function whoopFetch() {
     }
     Whoop.feed = SportLab.parseWhoop(JSON.parse(toolFileText(await mcp.callTool(DRIVE, 'download_file_content', { fileId: Whoop.fileId }, { cache: false }))), Date.now())
     whoopApply()
-  } catch (e) { console.error('CarbLens: WHOOP file failed', e); if (e && e.code === 'tool_error') Whoop.fileId = '' } finally { Whoop.busy = false }
+  } catch (e) { console.error('CarbLens: WHOOP file failed', e); if (e && e.code === 'tool_error') Whoop.fileId = '' } finally { Whoop.busy = false; Whoop.looked = true; settingsPaint() }
 }
 window.whoopRefresh = whoopFetch
-const whoopStatus = () => !Whoop.feed ? 'Not connected. Setup steps are in libre/README.md.' : Whoop.feed.problem || `Connected. ${Whoop.feed.workouts.length} workouts in the last 30 days.`
+const whoopStatus = () => Whoop.feed ? Whoop.feed.problem || `Connected. ${Whoop.feed.workouts.length} workouts in the last 30 days.` : Whoop.looked ? 'Not connected.' : 'Looking for your WHOOP file…'
 // WHOOP's own name for a sport can be wrong or vague, so the person can say what it is.
 // The answer is kept in the settings and used for every workout with that name.
 const whoopSport = name => { const own = (state.settings.whoopSports || {})[String(name).toLowerCase()]; return SportLab.SPORTS[own] ? own : SportLab.sportOf(name) }
 const whoopName = e => { const w = (e.whoop || [])[0]; return String(e.id).startsWith('whoop-') && w ? w.sport : '' }
 const sportPicker = e => whoopName(e) ? `<label class="io-time"><span>Sport${e.sports[0].id === 'other' || SportLab.sportOf(whoopName(e)) !== e.sports[0].id ? `<small class="sp-src" style="display:block;font-weight:400">WHOOP says ${escapeHTML(whoopName(e).replace(/-/g, ' '))}</small>` : ''}</span>${sportSelect(e.sports[0].id, `setWhoopSport('${escapeHTML(e.id)}',this.value)`)}</label>` : ''
 window.setWhoopSport = function (id, sport) {
-  const e = Ev.list.find(x => x.id === id), name = e && whoopName(e).toLowerCase()
+  const e = Ev.list.find(x => x.id === id)
+  if (e) setWhoopName(whoopName(e).toLowerCase(), sport)
+}
+window.setWhoopName = function (name, sport) {
   if (!name || !SportLab.SPORTS[sport]) return
   state.settings.whoopSports = { ...state.settings.whoopSports, [name]: sport }
   save()
@@ -1466,9 +1482,9 @@ function evNums(e) {
     const past = e.at < Date.now(), r = past && sessionOutcome(e), w = (e.whoop || []).find(x => x.strain)
     return [span(e.amount), r ? `${r.start} → ${r.end}` : !past ? '' : w ? `strain ${w.strain}` : (e.level || '').toLowerCase(), '']
   }
-  if (e.kind === 'low') { const pts = GlucoseLab.slice(Glu.log, e.at - 45 * 60000, e.at + 15 * 60000), min = pts.length ? Math.min(...pts.map(p => p[1])) : null; return [`${e.amount}g`, min != null && min < 80 ? `down to ${min}` : 'fast carbs', 'carb'] }
-  if (e.kind === 'carbs') return [`${e.amount}g`, 'for sport', 'carb']
-  if (e.kind === 'basal') return [`${e.amount}u`, 'long-acting', 'ins']
+  if (e.kind === 'low') { const pts = GlucoseLab.slice(Glu.log, e.at - 45 * 60000, e.at + 15 * 60000), min = pts.length ? Math.min(...pts.map(p => p[1])) : null; return [`${e.amount} g`, min != null && min < 80 ? `down to ${min}` : 'fast carbs', 'carb'] }
+  if (e.kind === 'carbs') return [`${e.amount} g`, 'for sport', 'carb']
+  if (e.kind === 'basal') return [`${e.amount} u`, 'long-acting', 'ins']
   if (e.kind === 'alcohol') return [String(e.amount), e.amount === 1 ? 'drink' : 'drinks', '']
   return ['', '', '']
 }
@@ -1479,10 +1495,10 @@ function evSub(e) {
   return [hhmm(e.at), e.kind === 'exercise' && e.at > Date.now() ? 'planned' : '', w && w.strain && evNums(e)[1].includes('→') ? `strain ${w.strain}` : '', w && w.avg ? `${w.avg} bpm` : '', e.kind !== 'exercise' && e.note ? e.note : ''].filter(Boolean).join(' · ')
 }
 window.todayEvents = () => Ev.list.filter(e => mineToo(e) && isToday(new Date(e.at).toISOString())).map(e => ({ at: e.at, html: `
-        <div class="today-row${justSaved(e.id)}" onclick="openEntry('${escapeHTML(e.id)}')" style="cursor:pointer">
+        <div class="today-row${justSaved(e.id)}" role="button" tabindex="0" onclick="openEntry('${escapeHTML(e.id)}')">
           <div class="ph pic ${evPic(e)[1]}" aria-hidden="true">${evPic(e)[0]}</div>
           <div style="min-width:0"><div class="nm">${escapeHTML(evName(e))}</div><div class="tm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHTML(evSub(e))}</div></div>
-          <div class="vals"><div class="${evNums(e)[2]}">${escapeHTML(evNums(e)[0].replace(/(\d)([gu])$/, '$1 $2'))}</div></div>
+          <div class="vals"><div class="${evNums(e)[2]}">${escapeHTML(evNums(e)[0])}</div></div>
         </div>` }))
 // History cards. Carbs for sport sit with sport, long-acting insulin with insulin.
 window.historyEvents = () => Ev.list.filter(mineToo).map(e => ({ at: e.at, kind: e.kind === 'exercise' || e.kind === 'carbs' ? 'sport' : e.kind === 'basal' ? 'insulin' : 'other', text: evName(e) + ' ' + (e.note || ''), html: () => eventCardHTML(e) }))
@@ -1490,7 +1506,7 @@ function eventCardHTML(e) {
   const open = state.openEntry === e.id, id = escapeHTML(e.id), [pic, tint] = evPic(e), [main, under, colour] = evNums(e)
   return `
   <div class="hcard ${open ? 'exp' : ''}">
-    <div class="hcard-hdr" onclick="toggleEntry('${id}')">
+    <div class="hcard-hdr" role="button" tabindex="0" aria-expanded="${open}" onclick="toggleEntry('${id}')">
       <div class="hcard-l"><div class="h-thumb h-pic ${tint}" aria-hidden="true">${pic}</div><div class="h-info"><span class="h-name">${escapeHTML(evName(e))}</span><span class="h-time">${escapeHTML(evSub(e))}</span></div></div>
       <div class="hcard-r">${main ? `<span class="h-num ${colour}">${escapeHTML(main)}</span>` : ''}${under ? `<span class="h-dose">${escapeHTML(under)}</span>` : ''}</div>
     </div>
@@ -1754,33 +1770,91 @@ window.toggleSpeech = function () {
   _dict.start().catch(e => { if (e && e.code === 'not_granted') notify('Microphone permission was declined.', 'err') })
 }
 
-// ── Settings panel for AI + backup ───────────────────────────
-window.cloudSettingsHTML = function () {
-  return `
-    <div class="set-sec">
-      <div class="set-ttl">Google Drive backup</div>
-      <div class="group pad">
-        <p class="set-note" style="margin:0">Every meal saves itself to <b>CarbLens › CarbLens Live</b> in your Drive, with its photo, a daily snapshot and a meal log sheet. A copy also stays in your CarbLens storage in Claude.</p>
-        <p class="set-note" style="margin:0" id="cloudStatus">${escapeHTML(statusLine())}</p>
-        <button class="btn-sec" onclick="syncToDrive()">Save to Drive now</button>
-        <button class="btn-sec" id="importDriveBtn" onclick="importFromDrive()">Import history from Drive</button>
-        <div class="photo-btn-wrap btn-sec" style="display:flex;align-items:center;justify-content:center">Import from a backup file<input type="file" accept=".json,application/json" onchange="restoreBackup(this)" class="ph-file-inp"></div>
-        <div class="row2"><button class="btn-sec" onclick="exportCSV()">CSV</button><button class="btn-sec" onclick="exportPDF()">Report</button></div>
-      </div>
+// ── Settings: the pages and rows that depend on Claude's connectors ──
+delete SET_PAGES.ai
+delete SET_PAGES.readings
+const setupLink = '<a class="lnk" href="https://github.com/faisaltahir/carblens/blob/main/libre/README.md" target="_blank" rel="noopener">Setup steps</a>'
+Object.assign(SET_PAGES, {
+  libre: { title: 'FreeStyle Libre', html: () => `<div class="group pad" id="libreSet">${libreSetBody()}</div>
+    <p class="set-note">${libreOn() ? 'Current readings fill in when you log a meal. You can always type over them.' : `Type your reading from your sensor app when you log a meal. ${setupLink}`} Add the 2-hour reading when CarbLens reminds you, or from the meal in History.</p>` },
+  whoop: { title: 'WHOOP', html: () => `<div class="group pad" id="whoopSet">${whoopSetBody()}</div>
+    <p class="set-note">Workouts, sleep, recovery and strain come in through your Google Drive. They never change a dose. ${Whoop.feed ? '' : setupLink}</p>` },
+  drive: { title: 'Google Drive backup', html: () => `<div class="group pad">
+      <p class="set-note" style="margin:0" id="cloudStatus" role="status">${escapeHTML(statusLine())}</p>
+      <button class="btn-sec" onclick="syncToDrive()">Save to Drive now</button>
     </div>
-    <div class="set-sec">
-      <div class="set-ttl">Second dose reminder</div>
-      <div class="group pad">
-        <p class="set-note" style="margin:0">When a dose is split, CarbLens adds a glucose check to your Google Calendar and your phone alerts you when it is due, even with CarbLens closed. Logging or skipping the second dose removes it.</p>
-        <button class="btn-sec" id="calTestBtn" onclick="testPhoneReminder()">Send a test reminder</button>
-        <p class="set-note" style="margin:0" id="calTestOut" role="status"></p>
-      </div>
-    </div>
-    <div class="set-sec">
-      <div class="set-ttl">Meal analysis</div>
-      <div class="group pad"><p class="set-note" style="margin:0">Claude Sonnet reads your photos and descriptions using your Claude plan. No API key needed.</p></div>
-    </div>`
+    <p class="set-note">Every meal saves itself to <b>CarbLens › CarbLens Live</b> in your Drive, with its photo, a daily snapshot and a meal log sheet. A copy also stays in your CarbLens storage in Claude.</p>` },
+  reminder: { title: 'Second dose reminder', html: () => `<div class="group pad">
+      <p class="set-note" style="margin:0">When a dose is split, CarbLens adds a glucose check to your Google Calendar and your phone alerts you when it is due, even with CarbLens closed. Logging or skipping the second dose removes it.</p>
+      <button class="btn-sec" id="calTestBtn" onclick="testPhoneReminder()">Send a test reminder</button>
+      <p class="set-note" style="margin:0" id="calTestOut" role="status"></p>
+    </div>` },
+  sports: { title: 'Sport names', html: () => {
+    const names = whoopNames()
+    return `<p class="set-note">WHOOP's name for a sport can be wrong. Pick what it really is, and every workout with that name follows, old and new.</p>
+      ${names.length ? `<div class="group">${names.map(n => `<div class="grow"><span><b>${escapeHTML(n.replace(/-/g, ' '))}</b><small>WHOOP's name</small></span>${sportSelect(whoopSport(n), `setWhoopName('${escapeHTML(n)}',this.value)`).replace('<select', '<select class="set-pick"')}</div>`).join('')}</div>` : '<p class="set-note">No WHOOP workouts yet.</p>'}`
+  } },
+  data: { title: 'Export and import', html: () => `<h2 class="set-h">Export</h2><div class="row2"><button class="btn-sec" onclick="exportPDF()">Report</button><button class="btn-sec" onclick="exportCSV()">CSV</button></div>
+    <h2 class="set-h">Import</h2><div class="group pad">
+      <button class="btn-sec" id="importDriveBtn" onclick="importFromDrive()">Import history from Drive</button>
+      <div class="photo-btn-wrap btn-sec" style="display:flex;align-items:center;justify-content:center">Import from a backup file<input type="file" accept=".json,application/json" onchange="restoreBackup(this)" class="ph-file-inp"></div>
+      <p class="set-note" style="margin:0">Meals already here are kept.</p>
+    </div>` }
+})
+window.analysisNote = `Claude ${modelName(CLAUDE_MODELS[0])} reads your photos and descriptions using your Claude plan. No API key needed. Each meal shows which model counted it.`
+function whoopSetBody() {
+  return `<p class="set-note" style="margin:0" role="status">${escapeHTML(whoopStatus())}</p><button class="btn-sec" onclick="this.disabled=true;whoopRefresh()">Check for new workouts</button>`
 }
+// Names made only of letters, digits, spaces and a few signs, so they are safe inside a handler.
+const whoopNames = () => [...new Set(sessions().map(e => whoopName(e).toLowerCase()).filter(n => /^[\w \-\/&().]+$/.test(n)))].sort()
+
+function libreRow() {
+  const l = Libre.feed && Libre.feed.latest
+  if (!libreOn()) return ['Not connected', 'off']
+  const bad = (Libre.feed && Libre.feed.problem) || Libre.error
+  if (bad) return [escapeHTML(bad), 'bad']
+  if (!Libre.feed) return ['Getting your reading…', 'off']
+  if (!l) return ['Waiting for a first reading', 'off']
+  if (libreFresh()) return [`Last reading ${libreAge(l.at)}`, 'ok']
+  const t = new Date(l.at)
+  return [`No reading since ${localStamp(t.toISOString()).slice(0, 10) === today() ? '' : t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', '}${fmtTime(t.toISOString())}`, 'bad']
+}
+function driveRow() {
+  const n = Cloud.drive.pending.length
+  if (Cloud.statusKind === 'err') return ['Not saving right now. Tap to see why', 'bad']
+  if (!Cloud.ready) return ['Connecting…', 'off']
+  return n ? [`${n} change${n > 1 ? 's' : ''} waiting to save`, 'off'] : Cloud.drive.lastOk ? ['Everything saved', 'ok'] : ['Nothing saved yet', 'off']
+}
+function reminderRow() {
+  const err = Object.values(Cal.errors)[0]
+  return err ? [escapeHTML(calWhy(err)), 'bad'] : Object.keys(Cal.done).length ? ['On, through Google Calendar', 'ok'] : ['Through Google Calendar', 'off']
+}
+SET_ROWS.connections = () => [
+  ['libre', 'FreeStyle Libre', libreRow()],
+  ['whoop', 'WHOOP', Whoop.feed ? Whoop.feed.problem ? [escapeHTML(Whoop.feed.problem), 'bad'] : ['Connected', 'ok'] : [Whoop.looked ? 'Not connected' : 'Looking for your WHOOP file…', 'off']],
+  ['drive', 'Google Drive backup', driveRow()],
+  ['reminder', 'Second dose reminder', reminderRow()]
+].map(([page, title, [text, kind]]) => setRow(page, title, text, kind)).join('')
+SET_ROWS.extra = () => {
+  const names = whoopNames(), changed = names.filter(n => (state.settings.whoopSports || {})[n])
+  return names.length ? setRow('sports', 'Sport names', changed.length === 1 ? `WHOOP “${escapeHTML(changed[0].replace(/-/g, ' '))}” counts as ${SportLab.SPORTS[whoopSport(changed[0])].name.toLowerCase()}` : changed.length ? `${changed.length} WHOOP names changed` : 'What WHOOP calls your sports') : ''
+}
+// Only the parts that report status, so nothing being typed is touched.
+function settingsPaint() {
+  if (state.page !== 'settings') return
+  for (const [id, html] of [['setConn', SET_ROWS.connections], ['libreSet', libreSetBody], ['whoopSet', whoopSetBody]]) {
+    const el = document.getElementById(id)
+    if (!el) continue
+    const f = el.contains(document.activeElement) ? [...el.querySelectorAll('button')].indexOf(document.activeElement) : -1
+    el.innerHTML = html()
+    if (f >= 0) el.querySelectorAll('button')[f]?.focus({ preventScroll: true })
+  }
+}
+// The saved copy is loaded over this one when the app opens, so a dose number saved before
+// that would quietly go back to the old value.
+window.doseSaveBlocked = () => Cloud.ready ? '' : 'CarbLens is not connected to its storage yet, so this is not saved. Try again in a moment.'
+// null while the events are still loading.
+window.settingsLog = () => !Ev.ready ? null : Ev.list.filter(e => e.kind === 'settings').map(e => { try { return { at: e.at, settings: JSON.parse(e.settings) } } catch (err) { return null } }).filter(Boolean)
 
 // ── Styles for the additions ─────────────────────────────────
 // ── Deeper analysis: InsightLab asked about this person's data ──
@@ -2174,7 +2248,9 @@ st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0
 @keyframes sheetUp{from{transform:translateY(24px);opacity:.4}}
 @media (prefers-reduced-motion:reduce){.cl-modal-box{animation:fade .2s ease both}}
 .cl-modal-box p{margin:0 0 14px;font-size:16px;line-height:1.45;color:var(--text)}
-.cl-modal-row{display:flex;gap:10px}.cl-modal-row .btn-main{flex:1}
+.cl-modal-row{display:flex;gap:10px}.cl-modal-row .btn-main{flex:1}.cl-modal-row.col{flex-direction:column}.cl-modal-row.col button{flex:none;width:100%;min-height:48px}.cl-modal-box:focus{outline:none}
+.cl-modal.out{opacity:0;pointer-events:none;transition:opacity .15s ease}.cl-modal.out .cl-modal-box{transform:translateY(12px);animation:none;transition:transform .15s ease}
+@media (prefers-reduced-motion:reduce){.cl-modal.out .cl-modal-box{transform:none}}
 .cal-line{font-size:14px;line-height:1.45;color:var(--muted);margin-top:6px}
 .cal-line:empty{display:none}.cal-line b{color:var(--danger)}.cal-line .btn-link{display:block}
 .libre-line{font-size:14px;line-height:1.45;color:var(--muted);margin-top:-4px}
@@ -2209,7 +2285,7 @@ st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0
 .now-r{display:grid;justify-items:end;gap:8px;text-align:right}
 .ev-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ev-grid .ev-chip{min-height:56px;white-space:normal;text-align:left}
 .day{display:grid;gap:10px}.day-h{display:flex;justify-content:space-between;align-items:center;gap:12px}.day-h b{font-size:16px}
-.day-s{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--surface2)}.day-s button{min-height:38px;padding:0 11px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted)}.day-s button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.day-s{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--surface2)}.day-s button{min-height:44px;min-width:40px;padding:0 9px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted)}.day-s button.on{background:var(--on);color:var(--text);box-shadow:var(--shadow)}
 .day-n{margin:0;font-size:15px;line-height:1.4;font-weight:600;color:var(--text)}.day-n.bad{color:var(--danger)}.day-w{margin:0;font-size:13px;line-height:1.4;color:var(--muted)}
 .day-l{margin:8px 28px 0 0}.day-l[hidden]{display:none}.day-k{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
 .day-i{position:relative;height:32px;border-bottom:1px solid var(--line)}.day-i svg{display:block;width:100%;height:100%}.day-i path{fill:var(--split);opacity:.75}.day-i i{position:absolute;left:calc(100% + 6px);transform:translateY(-50%);font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}
@@ -2235,7 +2311,7 @@ st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0
 .wh{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--muted)}.wh b{color:var(--text)}
 .no-dictation #sttBtn{display:none}
 .hdr{padding-top:calc(10px + env(safe-area-inset-top,0px))}
-.sync-btn{min-width:44px;min-height:40px}
+.sync-btn{min-width:44px;min-height:44px}
 .sync-btn.ok{display:none!important}
 @media(max-width:430px){.tagline{display:none}}`
 document.head.appendChild(st)
