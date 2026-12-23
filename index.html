@@ -896,6 +896,9 @@ body{overflow-x:clip!important}
 .qa{display:grid;gap:8px}.qa button{display:grid;justify-items:center;align-content:center;gap:6px;min-height:72px;border-radius:var(--r);border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 14px var(--sans);transition:transform .16s var(--ease)}
 .qa svg{width:24px;height:24px}.qa .primary{background:var(--ink);border-color:var(--ink);color:var(--ink-on)}.qa button:active{transform:scale(.97)}
 .today-row .ph svg{width:20px;height:20px}
+.today-row.just{animation:justIn 1.8s ease-out both;border-radius:10px}
+@keyframes justIn{from{background:var(--split-d);box-shadow:0 0 0 6px var(--split-d)}to{background:transparent;box-shadow:0 0 0 6px transparent}}
+@media (prefers-reduced-motion:reduce){.today-row.just{animation:none}}
 .seg button:disabled{opacity:.35}
 .sc{display:grid;gap:12px}.sc #scResult{display:grid;gap:12px}.sc p{margin:0;font-size:15px;line-height:1.45}.sc .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sc .big{display:flex;align-items:center;gap:14px}.sc .big .n{font:900 64px/.95 var(--sans);font-stretch:122%;color:var(--split)}.sc .big .n small{font-size:.45em}.sc .big .w{font-weight:700}.sc .big .w span{display:block;font-weight:500;font-size:14px;color:var(--muted)}.sc .btn-sec{min-height:48px}.sc .seg button{padding:6px 0;line-height:1.2}.sc-arr{display:block;font-size:19px;font-weight:700}.sc .row{justify-content:space-between;align-items:baseline;padding:8px 0;border-top:1px solid var(--border);font-size:15px}.sc .row .k{font-weight:600}.sc .row .k small{display:block;font-weight:400;font-size:13px;color:var(--muted)}.sc .row .v{font-weight:800;white-space:nowrap}.sc details .set-note{padding:8px 0 12px;font-size:13px}
 .io-time{display:flex;justify-content:space-between;align-items:center;font-weight:600}.io-time input{min-height:48px;padding:0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text);font:700 17px var(--sans)}
@@ -1051,7 +1054,7 @@ details.notes ul{margin:0 0 14px 18px;font-size:14px;color:var(--muted)}details.
 }
 @keyframes fade{from{opacity:0}}
 /* toast: ink pill, kind shown by a small dot (not a coloured border) */
-.toast{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top));z-index:300;display:flex;align-items:flex-start;gap:10px;width:max-content;max-width:min(440px,calc(100% - 32px));padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--ink-on);font-family:var(--sans);font-size:15px;font-weight:500;line-height:1.35;box-shadow:0 8px 28px rgba(0,0,0,.22);transform:translateX(-50%);animation:toastIn .22s var(--ease) both}
+.toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));z-index:300;display:flex;align-items:flex-start;gap:10px;width:max-content;max-width:min(440px,calc(100% - 32px));padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--ink-on);font-family:var(--sans);font-size:15px;font-weight:500;line-height:1.35;box-shadow:0 8px 28px rgba(0,0,0,.22);transform:translateX(-50%);animation:toastIn .22s var(--ease) both}
 .toast i{flex:none;width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--split)}
 html:not([data-theme="light"]) .toast.info i{background:#2a57c2}
 .toast.ok i{background:var(--carb)}
@@ -2165,7 +2168,7 @@ let _viewKey = null, _freshTimer = null
 function render() {
   const m = document.getElementById('main')
   // Entrance motion plays only when the view changes, not on every re-render
-  const key = state.page + (state.page === 'log' ? ':' + state.logTab + ':' + state.log.phase : '')
+  const key = state.page + (state.page === 'log' ? ':' + state.log.phase : '')
   if (key !== _viewKey) {
     _viewKey = key
     m.classList.add('fresh'); clearTimeout(_freshTimer)
@@ -2207,6 +2210,7 @@ function renderNow() {
     ${splitBannerHTML()}
     ${window.dayHTML ? dayHTML() : glucoseCardHTML()}
     ${attentionHTML()}
+    ${window.nowExtraHTML ? nowExtraHTML() : ''}
     <div class="qa" role="group" aria-label="Log" style="grid-template-columns:repeat(${quick.length},1fr)">${quick.map(([k, t, ic]) => `<button class="${k === 'food' ? 'primary' : ''}" onclick="openLog('${k}')">${ic}<b>${t}</b></button>`).join('')}</div>
     ${window.sportNowHTML ? sportNowHTML() : ''}
     ${window.trackingHTML ? trackingHTML() : ''}
@@ -2219,9 +2223,11 @@ function renderNow() {
     </div>
   </div>`
 }
+// The row for what was saved a moment ago is lit briefly, so the eye finds it.
+function justSaved(id) { return state.just && state.just.id === id && Date.now() - state.just.at < 2500 ? ' just' : '' }
 function todayMealHTML(m) {
   return `
-        <div class="today-row" onclick="openLastMeal('${m.id}')" style="cursor:pointer">
+        <div class="today-row${justSaved(m.id)}" onclick="openLastMeal('${m.id}')" style="cursor:pointer">
           ${m.imageB64 ? `<img src="data:${m.imageMime || 'image/jpeg'};base64,${m.imageB64}" alt="">` : (m.hasImage && !m._noPhoto) ? '<div class="ph loading" aria-label="Photo loading"></div>' : `<div class="ph typed">${isInsulinOnly(m) ? ICONS.insulin : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>'}</div>`}
           <div style="min-width:0"><div class="nm">${escapeHTML(m.description || m.nutrition.mealDescription)}</div><div class="tm">${fmtTime(m.timestamp)}${m.preGlucose ? ` · ${m.preGlucose.value}${m.postGlucose ? ` → ${m.postGlucose.value}` : ''} mg/dL` : ''}</div></div>
           <div class="vals">${isInsulinOnly(m) ? '' : `<div class="carb">${m.nutrition.carbs} g</div>`}<div class="ins">${DoseMath.insulinGiven(m.dose)} u</div></div>
@@ -2391,6 +2397,7 @@ function saveInsulinOnly() {
   })
   state.meals.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
   state.insulinOnly = null
+  state.just = { id: state.meals.find(m => m.timestamp === ts && isInsulinOnly(m))?.id, at: now }
   save(); nav('now')
   notify(`Logged ${units}u at ${fmtTime(ts)}`, 'ok')
 }
@@ -2421,7 +2428,6 @@ function renderResult() {
   return `
   <div class="pg">
     ${hypo ? `<div class="hypo enter" role="alert"><b>Treat the low first</b><p>You're at ${L.currentGlucose} mg/dL. Take about 15 g of fast carbs and wait until you're back in range before you dose for this meal.</p></div>` : ''}
-    ${L.imageB64 ? `<div class="res-photo enter"><img src="data:${L.imageMime};base64,${L.imageB64}" alt="Your meal"></div>` : ''}
     <div>
       <h1 class="res-name">${escapeHTML(n.mealDescription)}</h1>
       <div class="meta">
@@ -2467,6 +2473,7 @@ function renderResult() {
       ${d.split ? `<div class="foot">Split because this meal has ${n.fat} g of fat. CarbLens splits from ${DoseMath.SPLIT_FAT_MIN} g, about the level most studies looked at.</div>` : ''}
       ${d.splitNote ? `<div class="foot">${escapeHTML(d.splitNote)}</div>` : ''}
     </section>
+    ${L.imageB64 ? `<div class="res-photo"><img src="data:${L.imageMime};base64,${L.imageB64}" alt="Your meal"></div>` : ''}
 
     ${meal && state.splitCheck && state.splitCheck.id === meal.id && activeSplit() === meal ? splitCheckHTML(meal)
       : meal && activeSplit() === meal && Date.now() >= new Date(meal.splitDueAt).getTime() ? `<button class="btn-main" onclick="openSplitCheck('${meal.id}')">Check before the second dose</button>` : ''}
@@ -2901,7 +2908,7 @@ function renderHistoryCard(m) {
 // ── STATS ─────────────────────────────────────────────────────
 function renderStats() {
   const meals = foodMeals()
-  if (!meals.length) return `<div class="pg"><div class="pg-title">Insights</div><div class="card"><b>Nothing to show yet</b><p class="pg-sub" style="margin-top:4px">Log a few meals and your patterns will appear here.</p></div></div>`
+  if (!meals.length && !window.insightsHTML) return `<div class="pg"><div class="pg-title">Insights</div><div class="card"><b>Nothing to show yet</b><p class="pg-sub" style="margin-top:4px">Log a few meals and your patterns will appear here.</p></div></div>`
 
   const avg = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0
   const r1 = n => Math.round(n * 10) / 10
@@ -2954,6 +2961,10 @@ function renderStats() {
   const nICR = ratios.length
   const conf = nICR >= 10 ? 'Good' : nICR >= 5 ? 'Fair' : 'Early'
   const diff = dataICR != null ? r1(dataICR - setICR) : null
+  // The spread of the meals behind the number: the middle half from 4 meals, else all of them.
+  const sortedR = [...ratios].sort((a, b) => a - b), rq = p => sortedR[Math.round((sortedR.length - 1) * p)]
+  const ratioRange = sortedR.length >= 4 ? [r1(rq(.25)), r1(rq(.75))] : sortedR.length >= 2 ? [r1(sortedR[0]), r1(sortedR[sortedR.length - 1])] : null
+  const inside = ratioRange && setICR >= ratioRange[0] && setICR <= ratioRange[1]
   const month = meals.filter(m => now - new Date(m.timestamp) < 30 * DAY)
   const recentLows = month.filter(m => respOf.get(m) && wentLow(m)).length
   // Never point towards more insulin while meals are ending in lows.
@@ -2961,6 +2972,7 @@ function renderStats() {
   const verdict = lowsFirst ? `The numbers point to more insulin, but you went low after ${recentLows} meal${recentLows > 1 ? 's' : ''} in the last 30 days, so don't act on this. Show your diabetes team both.`
     : dataICR == null ? 'Log a few more meals, ideally with a 2-hour reading, to see this.'
     : Math.abs(diff) <= 0.5 ? 'Your meals match your set ratio.'
+    : inside ? `Your meals range from 1:${ratioRange[0]} to 1:${ratioRange[1]}, and your set ratio sits inside that. There is nothing to act on yet.`
     : diff > 0 ? `Your meals suggest about 1:${dataICR}, which means slightly less insulin per gram than you use now.`
     : `Your meals suggest about 1:${dataICR}, which means slightly more insulin per gram than you use now.`
 
@@ -3001,45 +3013,43 @@ function renderStats() {
   const splitPct = Math.round(meals.filter(m => m.dose.split).length / meals.length * 100)
   const pct = n => withBoth.length ? (n / withBoth.length * 100) : 0
 
-  return `<div class="pg insp">
+  const P = {}
+  P.head = `
     <div class="ins-head">
       <div><div class="pg-title">Insights</div><div class="pg-sub">${meals.length} meals logged, ${recent7.length} this week</div></div>
       <button class="btn-sec" onclick="generateNarrative()" ${state.narrative.loading ? 'disabled' : ''}>${state.narrative.loading ? 'Thinking…' : 'Ask Claude'}</button>
-    </div>
-
-    ${state.narrative.text ? `
+    </div>`
+  P.narr = `${state.narrative.text ? `
     <div class="card enter">
       <div class="ins-row-h"><b>What Claude noticed</b><button class="btn-link" onclick="state.narrative.text=null;save();render()">Hide</button></div>
       <div class="ins-narr">${escapeHTML(state.narrative.text)}</div>
       <div class="ins-foot">${new Date(state.narrative.generatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
-    </div>` : ''}
-
-    ${window.glucoseInsightsHTML ? glucoseInsightsHTML() : ''}
-
+    </div>` : ''}`
+  P.ratio = `
     <section class="label">
       <h3>Carb ratio</h3>
       <div class="sub">Grams of carbs covered by one unit</div>
       <div class="rule-x"></div>
       <div class="row"><span class="k">You use</span><span class="v">1 : ${setICR}</span></div>
-      <div class="row"><span class="k">Your meals ${lowsFirst ? 'point to' : 'suggest'}<small>${nICR} meals · ${conf.toLowerCase()} confidence</small></span><span class="v ins">${dataICR != null ? '1 : ' + dataICR : '—'}</span></div>
+      <div class="row"><span class="k">Your meals ${lowsFirst ? 'point to' : 'suggest'}<small>${nICR} meals${ratioRange ? ratioRange[0] === ratioRange[1] ? `, all close to 1:${ratioRange[0]}` : `, ${sortedR.length >= 4 ? 'mostly' : 'from'} 1:${ratioRange[0]} to 1:${ratioRange[1]}` : ''}</small></span><span class="v ins">${dataICR != null ? '1 : ' + dataICR : '—'}</span></div>
       <div class="rule-m"></div>
-      <div class="foot">${verdict}${dataICR != null && Math.abs(diff) > 0.5 && !lowsFirst ? ' Talk it through with your diabetes team before changing it.' : ''}${fromSensor ? ' Based only on meals your sensor followed for 4 hours with no other food or insulin and no low.' : meals.some(m => m.dose?.split) ? ' A split meal counts only when its reading is at least 2 hours after the second dose.' : ''}</div>
-    </section>
-
+      <div class="foot">${verdict}${dataICR != null && Math.abs(diff) > 0.5 && !lowsFirst && !inside ? ' Talk it through with your diabetes team before changing it.' : ''}${fromSensor ? ' Based only on meals your sensor followed for 4 hours with no other food or insulin and no low.' : meals.some(m => m.dose?.split) ? ' A split meal counts only when its reading is at least 2 hours after the second dose.' : ''}</div>
+    </section>`
+  P.days = `
     <div class="card">
       <div class="ins-row-h"><b>Last 14 days</b><span class="lbl">${logged.length ? Math.round(avg(logged.map(d => d.carbs))) + ' g and ' + r1(avg(logged.map(d => d.units))) + ' u a day' : 'No meals'}</span></div>
       <svg class="ins-bars" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Carbs per day for the last 14 days">
         ${days.map((d, i) => `<rect x="${i * bw + bw * .18}" y="${40 - Math.max(d.carbs / maxC * 38, d.n ? 1.2 : .6)}" width="${bw * .64}" height="${Math.max(d.carbs / maxC * 38, d.n ? 1.2 : .6)}" rx=".8" class="${d.n ? 'b' : 'e'}"><title>${d.d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}: ${Math.round(d.carbs)} g, ${r1(d.units)} u</title></rect>`).join('')}
       </svg>
       <div class="ins-axis"><span>${days[0].d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span><span>Today</span></div>
-    </div>
-
+    </div>`
+  P.macros = `
     <div class="macros three">
       <div><b class="carb">${Math.round(avg(meals.map(m => m.nutrition.carbs)))}g</b><span>carbs a meal</span></div>
       <div><b class="ins">${r1(avg(meals.map(m => DoseMath.insulinGiven(m.dose))))}u</b><span>insulin a meal</span></div>
       <div><b>${splitPct}%</b><span>split doses</span></div>
-    </div>
-
+    </div>`
+  P.twoHour = `
     <div class="card">
       <div class="ins-row-h"><b>Two hours after eating</b><span class="lbl">${withBoth.length} meals with readings</span></div>
       ${withBoth.length ? `
@@ -3053,28 +3063,28 @@ function renderStats() {
       </div>
       <div class="ins-prepost"><div><span class="lbl">Before, average</span><b>${avgPre}</b></div><div><span class="lbl">After, average</span><b>${avgPost}</b></div><div><span class="lbl">Change</span><b>${avgPost - avgPre > 0 ? '+' : ''}${avgPost - avgPre}</b></div></div>`
       : `<p class="pg-sub" style="margin-top:6px">Add your 2-hour reading when CarbLens reminds you, or from any meal in History. That is what makes the ratio above reliable.</p>`}
-    </div>
-
-    ${tod.some(t => t.icr) ? `
+    </div>`
+  P.tod = `${tod.some(t => t.icr) ? `
     <div class="card">
       <div class="ins-row-h"><b>Ratio by time of day</b><span class="lbl">you use 1 : ${setICR}</span></div>
-      ${tod.map(t => {
+      ${tod.filter(t => t.n).map(t => {
         const off = t.icr != null && Math.abs(t.icr - setICR) / setICR > .15
         return `<div class="ins-li"><span>${t.name}</span><b class="${t.icr == null ? 'dim' : off ? 'warn-t' : ''}">${t.icr != null ? '1 : ' + t.icr : '—'}</b><span class="lbl">${t.icr == null ? (t.n ? t.n + ' of 3 meals' : 'no meals') : off ? (t.icr < setICR ? (t.lows ? `went low ${t.lows}×, so don't add insulin` : 'needs more insulin') : 'needs less insulin') : 'on track'}</span></div>`
       }).join('')}
-    </div>` : ''}
-
-    ${watch.length ? `
+    </div>` : ''}`
+  P.watch = `${watch.length ? `
     <div class="card">
       <div class="ins-row-h"><b>Foods to watch</b></div>
       ${watch.map(g => `<div class="ins-li"><span style="text-transform:capitalize">${escapeHTML(g.name)}</span><b></b><span class="lbl">${[g.spikes ? g.spikes + ' rose' : '', g.lows ? g.lows + ' went low' : ''].filter(Boolean).join(', ')} of ${g.total}</span></div>`).join('')}
-    </div>` : ''}
-
+    </div>` : ''}`
+  P.gi = `
     <div class="card">
       <div class="ins-row-h"><b>How fast your carbs act</b><span class="lbl">glycaemic index</span></div>
       ${gi.map(g => `<div class="ins-gi"><span>${g.l === 'low' ? 'Slow' : g.l === 'medium' ? 'Medium' : 'Fast'}</span><div><i style="width:${g.n / giMax * 100}%"></i></div><b>${g.n}</b></div>`).join('')}
-    </div>
-  </div>`
+    </div>`
+  // The Claude version arranges these under its own findings and tabs.
+  if (window.insightsHTML) return insightsHTML(P, { meals: meals.length, setICR, dataICR, nICR, ratioRange, inside, lowsFirst })
+  return `<div class="pg insp">${P.head}${P.narr}${P.ratio}${P.days}${P.macros}${P.twoHour}${P.tod}${P.watch}${P.gi}</div>`
 }
 
 // ── SETTINGS ──────────────────────────────────────────────────
