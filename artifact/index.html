@@ -893,7 +893,7 @@ body{overflow-x:clip!important}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--surface2)}
 .seg button{min-height:44px;border-radius:11px;font-size:15px;font-weight:600;color:var(--muted);transition:background-color .2s var(--ease),color .2s ease}
 .seg5{grid-template-columns:repeat(5,1fr)}.seg button:disabled{opacity:.35}
-.sc{display:grid;gap:12px}.sc #scResult{display:grid;gap:12px}.sc p{margin:0;font-size:15px;line-height:1.45}.sc .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sc .big{display:flex;align-items:center;gap:14px}.sc .big .n{font:900 64px/.95 var(--sans);font-stretch:122%;color:var(--split)}.sc .big .n small{font-size:.45em}.sc .big .w{font-weight:700}.sc .big .w span{display:block;font-weight:500;font-size:14px;color:var(--muted)}.sc .btn-sec{min-height:48px}.sc .row{justify-content:space-between;align-items:baseline;padding:8px 0;border-top:1px solid var(--border);font-size:15px}.sc .row .k{font-weight:600}.sc .row .k small{display:block;font-weight:400;font-size:13px;color:var(--muted)}.sc .row .v{font-weight:800;white-space:nowrap}.sc details .set-note{padding:8px 0 12px;font-size:13px}
+.sc{display:grid;gap:12px}.sc #scResult{display:grid;gap:12px}.sc p{margin:0;font-size:15px;line-height:1.45}.sc .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sc .big{display:flex;align-items:center;gap:14px}.sc .big .n{font:900 64px/.95 var(--sans);font-stretch:122%;color:var(--split)}.sc .big .n small{font-size:.45em}.sc .big .w{font-weight:700}.sc .big .w span{display:block;font-weight:500;font-size:14px;color:var(--muted)}.sc .btn-sec{min-height:48px}.sc .seg button{padding:6px 0;line-height:1.2}.sc-arr{display:block;font-size:19px;font-weight:700}.sc .row{justify-content:space-between;align-items:baseline;padding:8px 0;border-top:1px solid var(--border);font-size:15px}.sc .row .k{font-weight:600}.sc .row .k small{display:block;font-weight:400;font-size:13px;color:var(--muted)}.sc .row .v{font-weight:800;white-space:nowrap}.sc details .set-note{padding:8px 0 12px;font-size:13px}
 .split-when{margin-top:12px}.split-when .lbl{margin-bottom:6px}.split-when p{margin:8px 0 0;font-size:14px;line-height:1.45;color:var(--muted)}
 .seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
 /* the dose label: the app's signature */
@@ -4046,9 +4046,10 @@ function splitCheckHTML(meal) {
       <div class="ins-row-h" style="margin:0"><b>Check before the second dose</b><button class="btn-link" onclick="closeSplitCheck()">Close</button></div>
       <div class="glu-in"><input id="scGlu" aria-label="Glucose now" type="number" inputmode="numeric" min="20" max="600" placeholder="—" value="${escapeHTML(String(c.glucose || ''))}" oninput="editSplitGlucose(this.value)"><span class="glu-unit">mg/dL now</span></div>
       <div class="seg" role="group" aria-label="Which way is it going?">
-        ${[['falling', 'Falling'], ['steady', 'Steady'], ['rising', 'Rising']].map(([k, t]) => `<button class="${c.trend === k ? 'on' : ''}" aria-pressed="${c.trend === k}" onclick="pickSplitTrend('${k}')">${t}</button>`).join('')}
+        ${[['falling', 'Falling', '↘ ↓'], ['steady', 'Steady', '→'], ['rising', 'Rising', '↗ ↑']].map(([k, t, a]) => `<button class="${c.trend === k ? 'on' : ''}" aria-pressed="${c.trend === k}" onclick="pickSplitTrend('${k}')"><span class="sc-arr" aria-hidden="true">${a}</span>${t}</button>`).join('')}
       </div>
-      ${!r ? `<p class="set-note" style="margin:0">Leave the direction blank if you don't know it.</p>
+      ${c.trend === 'falling' || c.trend === 'rising' ? '<p class="set-note" role="status">A sensor can lag when glucose is changing fast. If it is moving quickly or doesn\'t match how you feel, do a finger-prick and enter that number.</p>' : ''}
+      ${!r ? `<p class="set-note" style="margin:0">Pick the arrow your sensor shows. Leave it blank if there is none.</p>
       <button class="btn-main" onclick="runSplitCheck()">Check</button>` : `
       <div id="scResult" role="status">
         ${dosing ? `<div class="big"><span class="n">${r.units}<small>u</small></span><span class="w">Suggested now<span>at most</span></span></div><p>${text}</p>` : `<div class="${r.action === 'low' ? 'hypo' : 'warn'}"><b>${title}</b><p>${text}</p></div>`}
