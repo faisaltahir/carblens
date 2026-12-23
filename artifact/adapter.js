@@ -732,8 +732,8 @@ function sportAdviceHTML(s) {
     li.push({ insulin: `About ${Math.round(a.activeNow * 10) / 10} u of insulin is still working, and sport makes it act harder.`, 'recent-low': `You were at ${a.lowest24} in the last 24 hours, which makes another low during sport more likely.`, dropping: `You are at ${r.value} but dropping.` }[c.why] || `${r.value} leaves little room for the drop that sport brings.`)
   } else if (c.action === 'high') {
     head = during ? 'High. No insulin while you play' : c.units ? `High. Consider ${c.units} u, half a usual correction` : 'High. No extra insulin'
+    li.push('<b>First:</b> if you can\'t explain the high, or you feel unwell, check your ketones. At 1.5 or above, don\'t play.')
     li.push(during ? 'Drink water, keep it gentle and check again in 30 minutes.' : c.units ? 'No carbs. Sport will make this insulin act harder, so don\'t round it up. Log it if you take it.' : c.why === 'insulin' ? 'The insulin still working, plus the sport, should bring you down. No carbs.' : 'You are already coming down, or too close for half a correction. No carbs.')
-    li.push('If you feel unwell or can\'t explain the high, check your ketones. At 1.5 or above, don\'t play.')
   } else {
     head = during ? 'You are fine to carry on' : 'No carbs and no insulin needed'
     li.push(c.why === 'rising' ? `You are at ${r.value} and rising. Check again in 15 to 20 minutes.` : during ? `You are at ${r.value}. Look again in 30 minutes.` : r.value > 180 ? 'Sport should bring this down, so don\'t correct it first.' : 'You are in a good place to start.')
