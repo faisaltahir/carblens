@@ -21,6 +21,8 @@ A new reading arrives about every 5 minutes.
 
 ## Good to know
 
+- Once a day the script adds your readings to `CarbLens glucose YYYY-MM.json`, next to the feed file. CarbLens uses it
+  to fill any days you didn't open the app.
 - To stop, run `stop`, or delete the project. Removing the connection in the Libre app also cuts it off.
 - If the account follows several people, add `LIBRE_NAME` with your full name as LibreLinkUp shows it.
 - If the sign-in or terms need you, the script stops and CarbLens says why. Fix it, then run `setup` again.

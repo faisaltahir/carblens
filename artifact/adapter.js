@@ -161,6 +161,7 @@ async function initCloud() {
     render()
     loadPhotos()
     _saveNow()          // push anything only this device had
+    Glu.loading = glucoseLoad()
     setStatus('Saved', 'ok')
     dailySnapshot()
     pumpDrive()
@@ -292,6 +293,8 @@ async function writeSnapshot() {
   const data = buildExport()
   delete data.config            // never put keys or device config in Drive
   data.source = 'CarbLens artifact'
+  await Glu.loading            // a snapshot taken at start-up waits for the stored readings
+  data.glucose = GlucoseLab.slice(Glu.log, Date.now() - 30 * 86400000, Date.now())
   const fid = await createFile(`snapshot ${day}.json`, { textContent: JSON.stringify(data), contentMimeType: 'application/json', disableConversionToGoogleType: true })
   if (Cloud.drive.snapshotDay === day && Cloud.drive.snapshotId) await trash(Cloud.drive.snapshotId)
   Cloud.drive.snapshotId = fid; Cloud.drive.snapshotDay = day
@@ -526,6 +529,8 @@ async function libreFetch() {
     const feed = LibreFeed.parse(JSON.parse(text), Date.now())
     if (!feed) throw new Error('The Libre file could not be read.')
     Libre.feed = feed; Libre.error = ''
+    glucoseAdd(feed.readings)
+    glucoseCatchUp(feed.readings)
     try { localStorage.setItem(LS_LIBRE, Libre.fileId) } catch (e) {}
   } catch (e) {
     console.error('CarbLens: Libre feed failed', e)
@@ -637,27 +642,6 @@ window.libreUse = function () {
   libreApply()
 }
 
-// History: offer the sensor's own reading from the right moment. One tap, never automatic,
-// because these readings feed the suggested carb ratio.
-function libreForMeal(m, type) {
-  if (!Libre.feed) return null
-  const at = new Date(m.timestamp).getTime()
-  if (type === 'pre') return LibreFeed.nearest(Libre.feed.readings, at, 15, 5)
-  const from = m.splitTakenAt ? new Date(m.splitTakenAt).getTime() : at
-  return LibreFeed.nearest(Libre.feed.readings, from + 120 * 60000, 10, 20)
-}
-window.libreMealHTML = (m, type) => {
-  const r = !m[type + 'Glucose'] && libreForMeal(m, type)
-  return r ? `<div class="libre-line" onclick="event.stopPropagation()">Libre at ${fmtTime(new Date(r.at).toISOString())}: <strong>${r.value}</strong> <button class="btn-link" onclick="libreSaveMeal('${escapeHTML(m.id)}','${type}')">Use it</button></div>` : ''
-}
-window.libreSaveMeal = function (id, type) {
-  const m = state.meals.find(x => x.id === id), r = m && libreForMeal(m, type)
-  if (!r) return
-  m[type + 'Glucose'] = { value: r.value, ts: new Date(r.at).toISOString(), source: 'libre' }
-  if (type === 'pre') m._editingPre = false; else m._editingPost = false
-  computeEffectiveICR(m)
-  save(); render()
-}
 function libreSetBody() {
   const l = Libre.feed && Libre.feed.latest
   const txt = !libreOn() ? 'Not connected yet. CarbLens looks for the Libre file in your Google Drive.'
@@ -674,6 +658,249 @@ function libreTick(back) {
   libreApply()
 }
 setInterval(libreTick, 20000)
+
+// ── Glucose log: every sensor reading, kept for good ─────────
+// One database document per UTC day under glucose/. Drive gets it in the daily snapshot,
+// and libre/Code.gs keeps monthly files there that fill any days the app wasn't opened.
+const GLU_DAYS = 90            // how far back the app loads
+const Glu = { log: [], ready: false, saved: {}, caught: false, cache: new Map() }
+window.Glu = Glu
+const dayKey = t => new Date(t).toISOString().slice(0, 10)
+
+async function glucoseLoad() {
+  try {
+    const snap = await Cloud.db.collection('glucose').where('day', '>=', dayKey(Date.now() - GLU_DAYS * 86400000)).get()
+    let old = []
+    snap.docs.forEach(s => { try { const r = JSON.parse(s.data().json); Glu.saved[s.id] = r.length; old = old.concat(r) } catch (e) {} })
+    Glu.log = GlucoseLab.merge(Glu.log, old)
+    Glu.ready = true
+    Glu.cache.clear()
+    glucoseSave()
+    if (state.page !== 'log' || state.log.phase === 'input') glucoseRepaint()
+    if (Libre.feed) glucoseCatchUp(Libre.feed.readings)
+  } catch (e) { console.error('CarbLens: glucose log failed to load', e) }
+}
+function glucoseAdd(readings) {
+  const next = GlucoseLab.merge(Glu.log, readings)
+  if (next === Glu.log) return
+  Glu.log = next
+  Glu.cache.clear()
+  glucoseSave()
+  glucoseRepaint()
+}
+// Only after loading, so a day that is already stored is never replaced by part of it.
+function glucoseSave() {
+  if (!Glu.ready) return
+  const days = {}
+  for (const r of Glu.log) (days[dayKey(r[0])] = days[dayKey(r[0])] || []).push(r)
+  for (const d in days) {
+    if (Glu.saved[d] === days[d].length) continue
+    Glu.saved[d] = days[d].length
+    Cloud.db.doc('glucose/' + d).set({ day: d, json: JSON.stringify(days[d]) }).catch(e => { delete Glu.saved[d]; console.error('glucose write failed', e) })
+  }
+  keepResults()
+}
+// The feed holds two days. If the app was closed for longer, read the script's monthly files.
+async function glucoseCatchUp(readings) {
+  if (Glu.caught || !Glu.ready || !readings.length) return
+  Glu.caught = true
+  const first = readings[0][0], before = GlucoseLab.slice(Glu.log, 0, first - 1).pop()
+  if (before && first - before[0] < 60 * 60000) return
+  try {
+    const mcp = await cap('mcp')
+    const since = before ? before[0] : Date.now() - GLU_DAYS * 86400000
+    const r = payloadOf(await mcp.callTool(DRIVE, 'search_files', { query: `title contains 'CarbLens glucose' and owner = 'me' and trashed = false`, excludeContentSnippets: true, pageSize: 24 }))
+    for (const f of (r && r.files) || []) {
+      const m = /^CarbLens glucose (\d{4})-(\d\d)\.json$/.exec(f.title || '')
+      if (!m || Date.UTC(+m[1], +m[2], 1) < since) continue
+      const j = LibreFeed.parse(JSON.parse(toolFileText(await mcp.callTool(DRIVE, 'download_file_content', { fileId: f.id }))), Date.now())
+      if (j) glucoseAdd(j.readings.filter(x => x[0] > since))
+    }
+  } catch (e) { console.error('CarbLens: could not fill the glucose log from Drive', e) }
+}
+function glucoseRepaint() {
+  const f = document.activeElement
+  if (f && /^(INPUT|TEXTAREA)$/.test(f.tagName)) return
+  if (state.page === 'history' || state.page === 'stats') { render(); return }
+  const el = document.getElementById('tracking')
+  if (el) el.outerHTML = trackingHTML()
+}
+
+// ── What each meal and dose did ──────────────────────────────
+const eventAt = m => new Date(m.timestamp).getTime()
+function followEvent(m) {
+  const at = eventAt(m), doses = DoseMath.dosesOf(m)
+  let nextAt = null
+  const before = []
+  for (const o of state.meals) {
+    if (o.id === m.id) continue
+    const t = eventAt(o), given = DoseMath.dosesOf(o)
+    if (!isInsulinOnly(o) && o.nutrition.carbs < 5 && !given.some(d => d.units > 0)) continue   // black coffee changes nothing
+    if (t < at || (t === at && o.id < m.id)) before.push(...given.filter(d => d.at < at))
+    for (const x of [t, ...given.filter(d => d.units > 0).map(d => d.at)]) if (x > at && (!nextAt || x < nextAt)) nextAt = x
+  }
+  return {
+    at, doses, nextAt,
+    confirmed: typeof (m.dose && m.dose.taken) === 'number' && !(m.dose.split && !m.splitTaken && Date.now() - at < 6 * 3600000),
+    activeBefore: DoseMath.activeInsulin(before, at),
+    foodBefore: isInsulinOnly(m) && state.meals.some(o => !isInsulinOnly(o) && at - eventAt(o) >= 0 && at - eventAt(o) < 4 * 3600000)
+  }
+}
+// The sensor's record of a meal: worked out from the log, or as stored once the log is gone.
+window.sensorFollow = function (m) {
+  if (!Glu.log.length) return m.sensor || null
+  const key = m.id + '|' + m.timestamp + '|' + JSON.stringify([m.dose && m.dose.taken, m.dose && m.dose.takenLater, m.splitTakenAt, m.splitTaken, state.meals.length, Math.floor(Date.now() / 60000)])
+  const hit = Glu.cache.get(m.id)
+  if (hit && hit.key === key) return hit.r
+  const at = eventAt(m)
+  const r = (at > Glu.log[0][0] - 20 * 60000 ? GlucoseLab.follow(Glu.log, followEvent(m), Date.now()) : null) || m.sensor || null
+  Glu.cache.set(m.id, { key, r })
+  return r
+}
+// Store finished results with the meal, so they reach Drive and outlive the loaded log.
+function keepResults() {
+  if (!Cloud.ready) return
+  let changed = false
+  for (const m of state.meals) {
+    if (Date.now() - eventAt(m) > 3 * 86400000 && m.sensor) continue
+    const r = sensorFollow(m)
+    if (r && r.finished && JSON.stringify(r) !== JSON.stringify(m.sensor)) { m.sensor = r; changed = true }
+  }
+  if (changed) save()
+}
+const isfNow = () => clampNum(state.settings.isf, 5, 300, 40)
+window.sensorRatio = function (m) {
+  const r = sensorFollow(m), carbs = m.nutrition && m.nutrition.carbs
+  const level = r && GlucoseLab.levelDose(r, DoseMath.insulinGiven(m.dose), isfNow())
+  return level > 0.5 && carbs > 0 ? Math.round(carbs / level * 10) / 10 : null
+}
+
+const span = min => { const h = Math.floor(min / 60), m = Math.round(min % 60); return h ? `${h} h${m ? ' ' + m : ''}` : `${m} min` }
+const SPOILED = {
+  overlap: 'More food or insulin came before this finished, so it isn\'t used to judge your ratio.',
+  gap: 'Some readings are missing, so it isn\'t used to judge your ratio.',
+  unconfirmed: 'You didn\'t log the dose you took, so it isn\'t used to judge your ratio.',
+  earlier: 'Earlier insulin was still working, so it isn\'t used to judge your ratio.',
+  food: 'You had eaten in the 4 hours before, so it isn\'t used to judge your correction factor.',
+  low: 'Anything you ate for the low would hide the rest, so it isn\'t used to judge your ratio.'
+}
+function impactText(m, r) {
+  const units = DoseMath.insulinGiven(m.dose), diff = r.end - r.start, out = []
+  if (!r.finished) return `Still following this. ${r.low < 70 ? `It reached ${r.low} after ${span(r.lowMin)}.` : `Now ${Math.abs(diff)} ${diff >= 0 ? 'above' : 'below'} where you started.`}`
+  if (r.low < 70) out.push(`You went low: ${r.low} after ${span(r.lowMin)}.`)
+  else out.push(Math.abs(diff) <= 30 ? `You ended within 30 of where you started.` : `You ended ${Math.abs(diff)} ${diff > 0 ? 'above' : 'below'} where you started.`)
+  if (r.spoiled) out.push(isInsulinOnly(m) ? SPOILED[r.spoiled].replace('your ratio', 'your correction factor') : SPOILED[r.spoiled])
+  else if (isInsulinOnly(m)) out.push(diff < 0 ? `That is about ${Math.round(-diff / units)} mg/dL for each unit. Your setting is ${isfNow()}.` : 'The insulin did not bring you down.')
+  else {
+    const target = clampNum(state.settings.targetGlucose, 40, 400, 100), fit = units + (r.end - target) / isfNow()
+    out.push(`You took ${units} u. By your correction factor, about ${Math.max(0, Math.round(fit * 10) / 10)} u would have landed on your target of ${target}.`)
+  }
+  return out.join(' ')
+}
+window.impactHTML = function (m) {
+  const r = sensorFollow(m)
+  if (!r) return ''
+  const cell = (k, v, sub, low) => `<div><span>${k}</span><b${low ? ' class="lo"' : ''}>${v}</b><small>${sub}</small></div>`
+  return `<div class="imp">
+    <div class="imp-n">${cell('Start', r.start, 'mg/dL', r.start < 70)}${cell('Peak', r.peak, r.peakMin ? 'after ' + span(r.peakMin) : 'at the start')}${cell('Lowest', r.low, r.lowMin ? 'after ' + span(r.lowMin) : 'at the start', r.low < 70)}${cell(r.finished ? 'End' : 'Now', r.end, 'after ' + span(Math.max(0, r.endMin)), r.end < 70)}</div>
+    ${gluChart(r.at - 30 * 60000, r.finished ? r.until : Math.max(Date.now(), r.at + 60 * 60000), 'Glucose after this ' + (isInsulinOnly(m) ? 'dose' : 'meal'))}
+    <p>${escapeHTML(impactText(m, r))}</p>
+  </div>`
+}
+
+// ── Glucose chart: one line, the 70 to 180 band, and what was eaten or injected ──
+function gluChart(from, to, label) {
+  const pts = GlucoseLab.slice(Glu.log, from, to)
+  if (pts.length < 2) return ''
+  const W = 320, H = 110, max = Math.max(220, ...pts.map(p => p[1] + 15)), min = Math.min(50, ...pts.map(p => p[1] - 10))
+  const x = t => (t - from) / (to - from) * W, y = v => H - (v - min) / (max - min) * H
+  // Break the line where readings are missing instead of drawing through the hole.
+  const path = pts.map((p, i) => `${!i || p[0] - pts[i - 1][0] > 45 * 60000 ? 'M' : 'L'}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join('')
+  const marks = []
+  for (const o of state.meals) {
+    if (!isInsulinOnly(o) && eventAt(o) >= from && eventAt(o) <= to) marks.push({ t: eventAt(o), carbs: Math.round(o.nutrition.carbs) })
+    for (const d of DoseMath.dosesOf(o)) if (d.units > 0 && d.at >= from && d.at <= to) marks.push({ t: d.at, units: d.units })
+  }
+  // Labels that would touch share one line of text.
+  const groups = []
+  for (const k of marks.sort((a, b) => a.t - b.t)) {
+    const g = groups[groups.length - 1]
+    if (g && x(k.t) - x(g.t) < 62) { g.carbs += k.carbs || 0; g.units += k.units || 0 } else groups.push({ t: k.t, carbs: k.carbs || 0, units: k.units || 0 })
+  }
+  // Labels in the right half end at their line, so they stay on the card.
+  const mx = t => { const f = x(t) / W * 100; return f > 50 ? `right:${(100 - f).toFixed(1)}%` : `left:${f.toFixed(1)}%` }
+  return `<div class="gc" tabindex="0" role="img" aria-label="${escapeHTML(label)}: from ${pts[0][1]} to ${pts[pts.length - 1][1]} mg/dL, highest ${Math.max(...pts.map(p => p[1]))}, lowest ${Math.min(...pts.map(p => p[1]))}" data-from="${from}" data-to="${to}" data-min="${min}" data-max="${max}" onpointermove="gluPoint(this,event)" onpointerdown="gluPoint(this,event)" onpointerleave="gluPoint(this)" onblur="gluPoint(this)" onkeydown="gluKey(this,event)" onclick="event.stopPropagation()">
+    <div class="gc-m">${groups.map(g => `<span style="${mx(g.t)}">${[g.carbs ? g.carbs + ' g' : '', g.units ? Math.round(g.units * 10) / 10 + ' u' : ''].filter(Boolean).join(' · ')}</span>`).join('')}</div>
+    <div class="gc-p"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+      <rect x="0" width="${W}" y="${y(180).toFixed(1)}" height="${(y(70) - y(180)).toFixed(1)}" class="band"/>
+      ${marks.map(k => `<line x1="${x(k.t).toFixed(1)}" x2="${x(k.t).toFixed(1)}" y1="0" y2="${H}" class="mk"/>`).join('')}
+      <path d="${path}" class="ln"/></svg>
+      <i class="gc-y" style="top:${(y(180) / H * 100).toFixed(1)}%">180</i><i class="gc-y" style="top:${(y(70) / H * 100).toFixed(1)}%">70</i>
+      <i class="gc-x" hidden></i><i class="gc-d" hidden></i><span class="gc-t" hidden></span></div>
+    <div class="gc-a"><span>${hhmm(from)}</span><span>${hhmm(to)}</span></div>
+  </div>`
+}
+function gluShow(el, t) {
+  const [from, to, min, max] = ['from', 'to', 'min', 'max'].map(k => +el.dataset[k])
+  const p = t == null ? null : GlucoseLab.slice(Glu.log, from, to).reduce((b, r) => !b || Math.abs(r[0] - t) < Math.abs(b[0] - t) ? r : b, null)
+  const [hair, dot, tip] = ['.gc-x', '.gc-d', '.gc-t'].map(q => el.querySelector(q))
+  hair.hidden = dot.hidden = tip.hidden = !p
+  el._t = p ? p[0] : null
+  if (!p) return
+  const left = (p[0] - from) / (to - from) * 100
+  hair.style.left = dot.style.left = left + '%'
+  dot.style.top = (max - p[1]) / (max - min) * 100 + '%'
+  tip.textContent = `${p[1]} at ${hhmm(p[0])}`
+  tip.style.left = Math.min(82, Math.max(18, left)) + '%'
+}
+window.gluPoint = function (el, e) {
+  if (!e) { gluShow(el, null); return }
+  const b = el.querySelector('.gc-p').getBoundingClientRect(), from = +el.dataset.from
+  gluShow(el, from + (e.clientX - b.left) / b.width * (+el.dataset.to - from))
+}
+window.gluKey = function (el, e) {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+  e.preventDefault()
+  const pts = GlucoseLab.slice(Glu.log, +el.dataset.from, +el.dataset.to), i = pts.findIndex(p => p[0] === el._t)
+  gluShow(el, pts[Math.min(pts.length - 1, Math.max(0, i < 0 ? pts.length - 1 : i + (e.key === 'ArrowLeft' ? -1 : 1)))][0])
+}
+
+// Log page: the meal or dose being followed right now.
+window.trackingHTML = function () {
+  const m = state.meals.find(o => Date.now() - eventAt(o) < 8 * 3600000)
+  const r = m && sensorFollow(m)
+  if (!r || r.finished) return '<div id="tracking" hidden></div>'
+  return `<div class="card trk" id="tracking"><div class="ins-row-h"><b>${escapeHTML((m.nutrition.mealDescription || m.description || 'Meal').slice(0, 40))}</b><span class="lbl">${span((Date.now() - r.at) / 60000)} ago</span></div>${impactHTML(m)}</div>`
+}
+
+// Result screen: how a similar meal went.
+window.lastTimeHTML = function (prev) {
+  const r = sensorFollow(prev)
+  if (!r || !r.finished) return ''
+  const units = DoseMath.insulinGiven(prev.dose)
+  return `<div class="card"><div class="ins-row-h"><b>Last time you had this</b><span class="lbl">${new Date(prev.timestamp).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${prev.nutrition.carbs} g, ${units} u</span></div>${impactHTML(prev)}${r.low < 70 ? '<p class="imp-w">Today\'s dose isn\'t changed for this, so check the total before you take it.</p>' : ''}</div>`
+}
+
+// Insights: time in range, the last 24 hours, and the correction factor seen in practice.
+window.glucoseInsightsHTML = function () {
+  const now = Date.now(), s = GlucoseLab.summary(Glu.log, now - 14 * 86400000, now)
+  if (!s) return ''
+  const pc = v => Math.round(v * 100), low = pc(s.low), high = pc(s.high), mid = 100 - low - high
+  const night = s.lows.filter(l => new Date(l.at).getHours() < 6).length
+  const only = state.meals.filter(isInsulinOnly).map(m => ({ u: DoseMath.insulinGiven(m.dose), r: sensorFollow(m) })).filter(x => x.r && x.u > 0)
+  const drops = only.filter(x => !x.r.spoiled).map(x => (x.r.start - x.r.end) / x.u)
+  const days = s.hours / 24
+  return `<div class="card">
+      <div class="ins-row-h"><b>Your glucose</b><span class="lbl">${days < 2 ? Math.round(s.hours) + ' hours' : Math.round(days) + ' days'} of readings${days < 14 ? ' so far' : ''}</span></div>
+      <div class="ins-stack" role="img" aria-label="${mid}% in range, ${high}% high, ${low}% low">${mid ? `<i class="s" style="flex:${mid}"></i>` : ''}${high ? `<i class="w" style="flex:${high}"></i>` : ''}${low ? `<i class="l" style="flex:${low}"></i>` : ''}</div>
+      <div class="ins-legend"><span><i class="s"></i>70 to 180 <b>${mid}%</b></span><span><i class="w"></i>High <b>${high}%</b></span><span><i class="l"></i>Low <b>${low}%</b></span></div>
+      <div class="ins-prepost"><div><span class="lbl">Average</span><b>${Math.round(s.avg)}</b></div><div><span class="lbl">Lows</span><b>${s.lows.length}</b></div><div><span class="lbl">Lows at night</span><b>${night}</b></div></div>
+      <div class="lbl" style="margin:14px 0 6px">Last 24 hours</div>
+      ${gluChart(now - 86400000, now, 'Glucose over the last 24 hours')}
+    </div>
+    ${only.length ? `<div class="card"><div class="ins-row-h"><b>What one unit does</b><span class="lbl">insulin without food</span></div>
+      <p class="pg-sub">${drops.length >= 3 ? `One unit lowered you by about <b>${Math.round(GlucoseLab.median(drops))} mg/dL</b> across ${drops.length} doses. Your correction factor is set to ${isfNow()}. Talk through any difference with your diabetes team before changing it.` : `${drops.length} of the 3 clean doses needed. A clean one has no food in the 4 hours before or after, no earlier insulin still working and no low.`}</p></div>` : ''}`
+}
 
 // Header button: save now
 window.syncToDrive = function () {
@@ -755,6 +982,7 @@ window.importFromDrive = async function () {
 
 async function mergeBackup(d, legacyPhotos) {
   if (!d || !Array.isArray(d.meals)) throw new Error('That file is not a CarbLens backup')
+  if (Array.isArray(d.glucose)) glucoseAdd(LibreFeed.parse({ v: 1, readings: d.glucose }, Date.now()).readings)
   const existing = new Set(state.meals.map(m => m.id))
   const fresh = d.meals.filter(m => m && m.id && !existing.has(m.id)).map(m => {
     const c = { ...m }
@@ -858,6 +1086,19 @@ st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0
 .libre-line{font-size:14px;line-height:1.45;color:var(--muted);margin-top:-4px}
 .libre-line:empty{display:none}.libre-line strong{color:var(--text)}.libre-line b{color:var(--danger)}
 .libre-line .btn-link{min-height:40px;padding:0 6px}
+.imp{display:grid;gap:10px}.imp p{margin:0;font-size:14px;line-height:1.45;color:var(--text)}
+.imp-w{margin:10px 0 0;font-size:14px;line-height:1.45;color:var(--danger);font-weight:600}
+.imp-n{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.imp-n div{display:grid}.imp-n span,.imp-n small{font-size:12px;color:var(--muted)}.imp-n b{font-size:22px;font-weight:800;line-height:1.2;color:var(--text)}.imp-n b.lo{color:var(--danger)}
+.gc{outline-offset:4px;touch-action:pan-y;min-width:0}
+.gc-m{position:relative;height:18px;margin-right:28px;font-size:12px;font-weight:600;color:var(--text)}.gc-m span{position:absolute;white-space:nowrap}
+.gc-p{position:relative;height:110px;margin-right:28px}.gc-p svg{display:block;width:100%;height:100%;overflow:visible}
+.gc .band{fill:var(--accent-g)}.gc .mk{stroke:var(--muted);stroke-width:1;vector-effect:non-scaling-stroke;opacity:.6}
+.gc .ln{fill:none;stroke:var(--text);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.gc-p i{position:absolute;font-style:normal}.gc-y{left:calc(100% + 6px);transform:translateY(-50%);font-size:11px;color:var(--muted)}
+.gc-x{top:0;bottom:0;width:1px;background:var(--text)}.gc-d{width:9px;height:9px;margin:-4.5px;border-radius:50%;background:var(--text);box-shadow:0 0 0 2px var(--surface)}
+.gc-t{position:absolute;top:-20px;transform:translateX(-50%);padding:3px 8px;border-radius:8px;background:var(--ink);color:var(--ink-on);font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none}
+.gc-p [hidden]{display:none}.gc-a{margin-right:28px;display:flex;justify-content:space-between;margin-top:4px;font-size:12px;color:var(--muted)}
 .no-dictation #sttBtn{display:none}
 .hdr{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 .sync-btn{min-width:44px;min-height:40px}

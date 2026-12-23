@@ -15,7 +15,9 @@ const point = (minAgo, v, extra) => ({ FactoryTimestamp: stamp(NOW - minAgo * 60
 function run(answer, props) {
   const p = { LIBRE_EMAIL: 'a@example.com', LIBRE_PASSWORD: 'pw', ...props }, calls = [], timers = [], file = { text: null }
   class FakeDate extends Date { constructor(...a) { a.length ? super(...a) : super(NOW) } static now() { return NOW } }
-  const f = { getId: () => 'F', isTrashed: () => false, setContent: t => { file.text = t }, getBlob: () => ({ getDataAsString: () => file.text }) }
+  const files = {}
+  const folder = { getFilesByName: n => ({ hasNext: () => n in files, next: () => files[n] }), createFile: (n, t) => { files[n] = { text: t, setContent(x) { this.text = x }, getBlob() { return { getDataAsString: () => this.text } } } } }
+  const f = { getParents: () => ({ next: () => folder }), getId: () => 'F', isTrashed: () => false, setContent: t => { file.text = t }, getBlob: () => ({ getDataAsString: () => file.text }) }
   const box = {
     Date: FakeDate, console: { log() {}, warn() {} },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => p[k] ?? null, setProperty: (k, v) => { p[k] = String(v) }, deleteProperty: k => { delete p[k] } }) },
@@ -25,7 +27,7 @@ function run(answer, props) {
     Utilities: { DigestAlgorithm: {}, Charset: {}, computeDigest: (a, s) => [...crypto.createHash('sha256').update(s).digest()].map(b => b > 127 ? b - 256 : b) }
   }
   vm.runInNewContext(code, box)
-  return { box, p, calls, timers, file, feed: () => JSON.parse(file.text) }
+  return { box, p, files, calls, timers, file, feed: () => JSON.parse(file.text) }
 }
 const loginOK = { status: 0, data: { user: { id: 'u1' }, authTicket: { token: 'T', expires: NOW / 1000 + 86400 } } }
 const me = { patientId: 'p1', firstName: 'Test', lastName: 'Person' }
@@ -103,4 +105,17 @@ test('picks the reading closest to the moment asked for', () => {
   const rs = [[NOW - 60 * 60000, 100], [NOW - 12 * 60000, 110], [NOW + 5 * 60000, 120]]
   assert.equal(LibreFeed.nearest(rs, NOW, 15, 20).value, 120)
   assert.equal(LibreFeed.nearest(rs, NOW - 35 * 60000, 10, 10), null)
+})
+
+test('keeps a monthly file, adding to it once a day', () => {
+  const r = run(good)
+  r.box.setup(); r.box.syncLibre()
+  const f = r.files['CarbLens glucose 2026-12.json']
+  assert.equal(JSON.parse(f.text).readings.length, 3)
+  f.text = JSON.stringify({ v: 1, readings: [[NOW - 9 * 86400000, 99]] })
+  r.box.syncLibre()
+  assert.equal(JSON.parse(f.text).readings.length, 1)   // already done today
+  r.p.ARCHIVED = '2026-12-22'
+  r.box.syncLibre()
+  assert.deepEqual(JSON.parse(f.text).readings.map(x => x[1]), [99, 160, 150, 142])
 })

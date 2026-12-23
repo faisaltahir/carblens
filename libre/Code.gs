@@ -1,7 +1,8 @@
 // CarbLens Libre feed (Google Apps Script)
 //
 // Every 5 minutes this reads your FreeStyle Libre glucose from LibreLinkUp and
-// saves it to one small file in your own Google Drive, which CarbLens reads.
+// saves it to one small file in your own Google Drive, which CarbLens reads. Once a
+// day it also adds the readings to a monthly file, so none are lost.
 // It runs in your Google account. Nothing is sent anywhere else.
 //
 // Before running `setup`, add two script properties (gear icon > Script properties):
@@ -14,6 +15,7 @@
 var FEED_NAME = 'CarbLens Libre feed.json'
 var EVERY_MIN = 5
 var KEEP_HOURS = 48
+var ARCHIVE_NAME = 'CarbLens glucose '   // + 2026-12.json, one file a month, kept for good
 var DEFAULT_VERSION = '4.16.0'
 var TRENDS = { 1: 'falling-fast', 2: 'falling', 3: 'steady', 4: 'rising', 5: 'rising-fast' }
 
@@ -48,7 +50,9 @@ function syncLibre() {
   if (p.getProperty('STOPPED') || Number(p.getProperty('WAIT_UNTIL') || 0) > Date.now()) return
   var old = readFeed_(p)
   try {
-    saveFeed_(p, fetchFeed_(p, old))
+    var feed = fetchFeed_(p, old)
+    saveFeed_(p, feed)
+    try { archive_(p, feed) } catch (e) { console.warn('Monthly file not saved: ' + e.message) }
   } catch (e) {
     // Keep the old readings (CarbLens checks their age) and say what went wrong.
     if (e.stop) p.setProperty('STOPPED', '1')          // needs you: retrying could lock the account
@@ -189,6 +193,24 @@ function saveFeed_(p, feed) {
   var folders = DriveApp.getFoldersByName('CarbLens')
   f = (folders.hasNext() ? folders.next() : DriveApp.getRootFolder()).createFile(FEED_NAME, text, 'application/json')
   p.setProperty('FILE_ID', f.getId())
+}
+
+// Once a day, add the last two days to this month's file. Overlap is harmless: each
+// reading is stored under its own time.
+function archive_(p, feed) {
+  var day = new Date().toISOString().slice(0, 10)
+  if (p.getProperty('ARCHIVED') === day || !feed.readings.length) return
+  var months = {}
+  feed.readings.forEach(function (r) { var m = new Date(r[0]).toISOString().slice(0, 7); (months[m] = months[m] || []).push(r) })
+  var folder = feedFile_(p).getParents().next()
+  for (var m in months) {
+    var name = ARCHIVE_NAME + m + '.json', found = folder.getFilesByName(name), file = found.hasNext() ? found.next() : null
+    var all = file ? JSON.parse(file.getBlob().getDataAsString()).readings : [], byTime = {}
+    all.concat(months[m]).forEach(function (r) { byTime[r[0]] = r[1] })
+    var text = JSON.stringify({ v: 1, latest: null, readings: Object.keys(byTime).map(Number).sort(function (a, b) { return a - b }).map(function (t) { return [t, byTime[t]] }) })
+    if (file) file.setContent(text); else folder.createFile(name, text, 'application/json')
+  }
+  p.setProperty('ARCHIVED', day)
 }
 
 function sha256_(s) {
