@@ -564,12 +564,15 @@ function libreApply() {
   const line = document.getElementById('libreLine')
   if (line) line.innerHTML = libreLine()
   sportPaint()
+  // A reading that arrives, or goes stale, changes what the top of Now shows.
+  const day = document.getElementById('day')
+  if (day && day.dataset.at !== String(l ? l.at : '')) dayPaint()
   const c = state.splitCheck
   if (c && !c.at && !c.typed) {
     const was = c.glucose + '|' + c.trend + '|' + c.sensorAt
     libreFillSplit(c)
     const f = document.activeElement, busy = f && /^(INPUT|TEXTAREA)$/.test(f.tagName) && f.id !== 'scGlu'
-    if (was !== c.glucose + '|' + c.trend + '|' + c.sensorAt && state.page === 'log' && !busy) render()
+    if (was !== c.glucose + '|' + c.trend + '|' + c.sensorAt && (state.page === 'now' || state.page === 'log') && !busy) render()
   }
 }
 function libreFillSplit(c) {
@@ -679,7 +682,7 @@ const sportSelect = (v, on) => `<select aria-label="Sport" onchange="${on}">${Ob
 const sportActive = t => DoseMath.activeInsulin(state.meals.flatMap(m => DoseMath.dosesOf(m)).filter(d => d.units > 0 && d.at <= t), t)
 const sessions = () => Ev.list.filter(e => e.kind === 'exercise')
 const endOf = e => e.at + e.amount * 60000
-// The session to show on the log page: running or next first, then one that just ended.
+// The session to show on Now: running or next first, then one that just ended.
 const currentSession = () => {
   const now = Date.now(), all = sessions()
   return all.filter(e => endOf(e) > now).sort((a, b) => a.at - b.at)[0] || all.filter(e => now - endOf(e) < 12 * 3600000)[0] || null
@@ -717,7 +720,7 @@ function sportAdviceHTML(s) {
     head = `Check here from ${hhmm(s.at - 45 * 60000)}`
     li.push('It is too early to say what you will need. A normal meal more than 90 minutes before the start leaves less insulin working while you play.')
   } else if (c.action === 'ask') {
-    head = c.why === 'glucose' ? 'Enter your glucose above' : 'Which way is your arrow?'
+    head = c.why === 'glucose' ? state.log.phase === 'input' ? 'Enter your glucose above' : 'No fresh reading. Finish logging your meal, then enter your glucose' : 'Which way is your arrow?'
   } else if (c.action === 'stop') {
     head = during ? 'Stop. You are very low' : 'Treat the low. Skip this one'; bad = true
     li.push(`Take <b>${g2(c.carbs)} of fast carbs</b> now and check again in 15 minutes. Repeat if you are still under 70.`, 'After a reading under 54, guidance is not to go back to sport in this session.')
@@ -765,8 +768,9 @@ window.pickSportTrend = k => { state.sportTrend = k; sportPaint() }
 window.logSportCarbs = g => { openEvent('carbs'); state.ev.amount = g; render(); const el = document.getElementById('evAmount'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus() } }
 
 // Repaint the advice only, so a form being filled in is never disturbed.
+const drafting = () => state.sport && state.page === 'log' && state.logTab === 'sport'
 function sportPaint() {
-  const el = document.getElementById('sportAdvice'), s = state.sport ? draftSession() : currentSession()
+  const el = document.getElementById('sportAdvice'), s = drafting() ? draftSession() : currentSession()
   if (el && s) el.innerHTML = sportAdviceHTML(s)
 }
 
@@ -783,19 +787,22 @@ function startOf(c) {
   return d.getTime()
 }
 const usualEffort = c => SportLab.EFFORTS[Math.max(...c.sports.map(s => SportLab.SPORTS[s.id].effort))]
+const PAST = `<button class="btn-link" style="justify-self:start" onclick="openEvent('exercise')">Log a sport you already played</button>`
+// The session being played, coming up or just finished: shown on Now.
+window.sportNowHTML = function () {
+  const s = currentSession()
+  if (!s) return ''
+  const now = Date.now(), phase = now < s.at ? 'before' : now < endOf(s) ? 'during' : 'after'
+  return `<section class="card sc" aria-label="Sport">
+      <div class="ins-row-h" style="margin:0"><b>${escapeHTML(evName(s))}</b><span class="lbl">${phase === 'before' ? 'at ' + hhmm(s.at) : phase === 'during' ? 'until ' + hhmm(endOf(s)) : 'ended ' + hhmm(endOf(s))}</span></div>
+      <div class="sp-adv" id="sportAdvice">${sportAdviceHTML(s)}</div>
+      <div class="row2">${phase === 'before' ? `<button class="btn-sec" onclick="moveSession('${escapeHTML(s.id)}','start')">Starting now</button>` : phase === 'during' ? `<button class="btn-sec" onclick="moveSession('${escapeHTML(s.id)}','end')">Finished</button>` : `<button class="btn-sec" onclick="openSport()">Plan another</button>`}<button class="btn-sec" onclick="removeEvent('${escapeHTML(s.id)}')">Remove</button></div>
+    </section>`
+}
+// The Sport tab: the plan form, or the session it would clash with first.
 window.sportHTML = function () {
   const c = state.sport
-  if (!c) {
-    const s = currentSession()
-    const open = `<button class="btn-sec" style="min-height:48px" onclick="openSport()">Plan sport</button>`
-    if (!s) return open
-    const now = Date.now(), phase = now < s.at ? 'before' : now < endOf(s) ? 'during' : 'after'
-    return `<section class="card sc" aria-label="Sport">
-        <div class="ins-row-h" style="margin:0"><b>${escapeHTML(evName(s))}</b><span class="lbl">${phase === 'before' ? 'at ' + hhmm(s.at) : phase === 'during' ? 'until ' + hhmm(endOf(s)) : 'ended ' + hhmm(endOf(s))}</span></div>
-        <div class="sp-adv" id="sportAdvice">${sportAdviceHTML(s)}</div>
-        <div class="row2">${phase === 'before' ? `<button class="btn-sec" onclick="moveSession('${escapeHTML(s.id)}','start')">Starting now</button>` : phase === 'during' ? `<button class="btn-sec" onclick="moveSession('${escapeHTML(s.id)}','end')">Finished</button>` : `<button class="btn-sec" onclick="openSport()">Plan another</button>`}<button class="btn-sec" onclick="removeEvent('${escapeHTML(s.id)}')">Remove</button></div>
-      </section>`
-  }
+  if (!c) return `${sportNowHTML()}<button class="btn-sec" style="min-height:48px" onclick="openSport()">Plan another sport</button>${PAST}`
   return `<section class="card sc enter" aria-label="Plan sport">
       <div class="ins-row-h" style="margin:0"><b>Plan sport</b><button class="btn-link" onclick="closeSport()">Close</button></div>
       <div class="sp-list">${c.sports.map((s, i) => `<div class="sp-row">${sportSelect(s.id, `setSport(${i},this.value)`)}<span class="sp-unit"><input type="number" inputmode="numeric" min="5" max="600" aria-label="Minutes" value="${escapeHTML(String(s.minutes))}" oninput="state.sport.sports[${i}].minutes=this.value;sportPaint()"><i>min</i></span>${c.sports.length > 1 ? `<button class="btn-link" onclick="dropSport(${i})" aria-label="Remove this sport">✕</button>` : '<span></span>'}</div>`).join('')}</div>
@@ -805,7 +812,12 @@ window.sportHTML = function () {
       <div class="sp-adv" id="sportAdvice" aria-live="polite">${sportAdviceHTML(draftSession())}</div>
       <button class="btn-main" onclick="saveSport()">Save plan</button>
       <details class="notes"><summary>Where this comes from</summary><p class="set-note">Glucose limits and carbs by arrow follow the EASD and ISPAD position statement on sensors and exercise (Moser, 2020). Carbs per hour and meal dose cuts follow the Lancet consensus on exercise in type 1 diabetes (Riddell, 2017). CarbLens then adjusts the first amount for the sport, its length and your own carb ratio and correction factor, and keeps it between 10 and 35 g. These are averages. Your own sessions show what fits you, so go through them with your diabetes team.</p></details>
-    </section>`
+    </section>${PAST}`
+}
+// Opening the Sport tab starts a plan, unless one is already coming up or running.
+window.prepSport = function () {
+  const s = currentSession()
+  if (state.sport) { if (!state.sport.touched) state.sport.time = hhmm(Date.now()) } else if (!s || endOf(s) < Date.now()) openSport()
 }
 window.openSport = function () {
   const last = sessions().find(e => e.sports && !String(e.id).startsWith('whoop-'))
@@ -813,7 +825,7 @@ window.openSport = function () {
   if (!state.sport.level) state.sport.level = usualEffort(state.sport)
   render(); libreFetch()
 }
-window.closeSport = () => { state.sport = null; render() }
+window.closeSport = () => { state.sport = null; nav('now') }
 const sportChanged = () => { if (!state.sport.picked) state.sport.level = usualEffort(state.sport); render() }
 window.setSport = (i, id) => { state.sport.sports[i].id = id; sportChanged() }
 window.addSport = () => { state.sport.sports.push({ id: 'cricket', minutes: 60 }); sportChanged() }
@@ -833,9 +845,9 @@ window.saveSport = function () {
     console.error('sport write failed', err)
     Ev.list = Ev.list.filter(x => x.id !== e.id); Ev.rev++
     if (!state.sport) state.sport = c
-    render(); notify('Not saved. Check your connection and try again.', 'err')
+    openLog('sport'); notify('Not saved. Check your connection and try again.', 'err')
   })
-  render()
+  nav('now')
 }
 function changeSession(e, x) {
   const next = { ...e, ...x }
@@ -1155,7 +1167,7 @@ async function glucoseCatchUp(readings) {
 function glucoseRepaint() {
   const f = document.activeElement
   if (f && /^(INPUT|TEXTAREA)$/.test(f.tagName)) return
-  if (state.page === 'history' || state.page === 'stats') { render(); return }
+  if (state.page === 'history' || state.page === 'stats' || (state.page === 'now' && !state.splitCheck)) { render(); return }
   const el = document.getElementById('tracking')
   if (el) el.outerHTML = trackingHTML()
   dayPaint()
@@ -1235,13 +1247,13 @@ function impactText(m, r) {
   }
   return out.join(' ')
 }
-window.impactHTML = function (m) {
+window.impactHTML = function (m, short) {
   const r = sensorFollow(m)
   if (!r) return ''
   const cell = (k, v, sub, low) => `<div><span>${k}</span><b${low ? ' class="lo"' : ''}>${v}</b><small>${sub}</small></div>`
   return `<div class="imp">
     <div class="imp-n">${cell('Start', r.start, 'mg/dL', r.start < 70)}${cell('Peak', r.peak, r.peakMin ? 'after ' + span(r.peakMin) : 'at the start')}${cell('Lowest', r.low, r.lowMin ? 'after ' + span(r.lowMin) : 'at the start', r.low < 70)}${cell(r.finished ? 'End' : 'Now', r.end, 'after ' + span(Math.max(0, r.endMin)), r.end < 70)}</div>
-    ${gluChart(r.at - 30 * 60000, r.finished ? r.until : Math.max(Date.now(), r.at + 60 * 60000), 'Glucose after this ' + (isInsulinOnly(m) ? 'dose' : 'meal'))}
+    ${short ? '' : gluChart(r.at - 30 * 60000, r.finished ? r.until : Math.max(Date.now(), r.at + 60 * 60000), 'Glucose after this ' + (isInsulinOnly(m) ? 'dose' : 'meal'))}
     <p>${escapeHTML(impactText(m, r))}</p>
   </div>`
 }
@@ -1252,7 +1264,10 @@ window.impactHTML = function (m) {
 const DAY_SPANS = [6, 12, 24]
 window.setDaySpan = h => { try { localStorage.setItem('cl_day_span', h) } catch (e) {} state.daySpan = h; dayPaint() }
 const daySpan = () => state.daySpan || (DAY_SPANS.includes(+localStorage.getItem('cl_day_span')) ? +localStorage.getItem('cl_day_span') : 24)
-function dayPaint() { const el = document.getElementById('day'); if (el) el.outerHTML = dayHTML() }
+function dayPaint() {
+  const el = document.getElementById('day'), f = document.activeElement
+  if (el && !(f && f.tagName === 'INPUT' && el.contains(f))) el.outerHTML = dayHTML()
+}
 setInterval(() => { const el = document.getElementById('day'); if (el && !document.hidden && !el.matches(':hover')) dayPaint() }, 60000)
 
 function dayLanes(from, to) {
@@ -1281,26 +1296,32 @@ function dayOutlook(l) {
   if (!o) return ''
   const units = Math.round(active * 10) / 10
   return {
-    low: ['You are low. Take 15 g of fast carbs and check again in 15 minutes.', 1],
+    low: ['You are low. Take 15 g of fast carbs and check again in 15 minutes.', 1, 1],
     'heading-low': [`${units} u is still working and you haven't logged food for 3 hours. That could take you under 70, so keep fast carbs close.`, 1],
     falling: ['You are dropping. Look again in 15 minutes.', 1],
     'after-sport': [last && `${evName(last).split(',')[0]} ended ${span((now - endOf(last)) / 60000)} ago. Lows are more likely until about ${hhmm(endOf(last) + 15 * 3600000)}.`, 0]
   }[o.kind]
 }
 window.dayHTML = function () {
-  if (Glu.log.length < 2) return '<div id="day" hidden></div>'
   const now = Date.now(), h = daySpan(), from = now - h * 3600000, lanes = dayLanes(from, now), l = libreFresh(), note = dayOutlook(l)
   const chart = gluChart(from, now, `Glucose over the last ${h} hours`, null, lanes.html)
   const s = GlucoseLab.summary(Glu.log, from, now), w = Ev.list.find(e => e.kind === 'body' && e.at > now - 36 * 3600000)
   const fact = (k, v) => `<span>${k} <b>${v}</b></span>`
-  const facts = [s && fact('In range', Math.round((1 - s.low - s.high) * 100) + '%'), lanes.now >= .1 && fact('Insulin working', lanes.now + ' u'), w && w.recovery != null && fact('Recovery', w.recovery + '%'), w && w.sleepMin && fact('Slept', span(w.sleepMin)), w && w.strain != null && fact('Strain', w.strain)].filter(Boolean)
-  return `<section class="card day" id="day" aria-label="Your day">
-      <div class="day-h"><b>Last ${h} hours</b><div class="day-s" role="group" aria-label="Time shown">${DAY_SPANS.map(n => `<button class="${n === h ? 'on' : ''}" aria-pressed="${n === h}" onclick="setDaySpan(${n})">${n} h</button>`).join('')}</div></div>
-      ${note ? `<p class="day-n${note[1] ? ' bad' : ''}">${escapeHTML(note[0])}</p>` : ''}
+  const facts = [s && fact('In range', Math.round((1 - s.low - s.high) * 100) + '%'), w && w.recovery != null && fact('Recovery', w.recovery + '%'), w && w.sleepMin && fact('Slept', span(w.sleepMin)), w && w.strain != null && fact('Strain', w.strain)].filter(Boolean)
+  const gs = l && gluState(l.value)
+  // With no fresh reading the box to type one takes the place of the number.
+  const head = l ? `<div class="now-h"><div><div class="now-v"><b>${l.value}</b><span>mg/dL</span></div><small>${l.trend ? `<span aria-hidden="true">${l.trend.arrow}</span> ${l.trend.text}, ` : ''}${libreAge(l.at)}</small></div>
+      <div class="now-r">${gs ? `<span class="state ${gs.cls}">${gs.txt}</span>` : ''}<small>${lanes.now >= .1 ? `<b>${lanes.now} u</b> insulin working` : 'No insulin working'}</small></div></div>` : ''
+  const body = Glu.log.length < 2 ? '' : `<div class="day-h"><b>Last ${h} hours</b><div class="day-s" role="group" aria-label="Time shown">${DAY_SPANS.map(n => `<button class="${n === h ? 'on' : ''}" aria-pressed="${n === h}" onclick="setDaySpan(${n})">${n} h</button>`).join('')}</div></div>
       ${chart || '<p class="set-note" style="margin:0">No Libre readings in this time yet.</p>'}
-      ${lanes.names.length ? `<p class="day-w">${escapeHTML(lanes.names.join('. '))}.</p>` : ''}
-      <div class="wh">${facts.join('')}</div>
-    </section>`
+      ${lanes.names.length ? `<p class="day-w">${escapeHTML(lanes.names.join('. '))}.</p>` : ''}`
+  return `<div id="day" data-at="${l ? l.at : ''}">${l ? '' : glucoseCardHTML() + libreLineHTML()}
+    ${head || body || note || facts.length ? `<section class="card day" aria-label="Your day">
+      ${head}
+      ${note ? `<p class="day-n${note[1] ? ' bad' : ''}">${escapeHTML(note[0])}</p>${note[2] ? '<button class="btn-sec" onclick="openEvent(\'low\')">Log what you take</button>' : ''}` : ''}
+      ${body}
+      ${facts.length ? `<div class="wh">${facts.join('')}</div>` : ''}
+    </section>` : ''}</div>`
 }
 
 // ── Glucose chart: one line, the 70 to 180 band, and what was eaten or injected ──
@@ -1364,12 +1385,12 @@ window.gluKey = function (el, e) {
   gluShow(el, pts[Math.min(pts.length - 1, Math.max(0, i < 0 ? pts.length - 1 : i + (e.key === 'ArrowLeft' ? -1 : 1)))][0])
 }
 
-// Log page: the meal or dose being followed right now.
+// Now page: the meal or dose being followed right now.
 window.trackingHTML = function () {
   const m = state.meals.find(o => Date.now() - eventAt(o) < 8 * 3600000)
   const r = m && sensorFollow(m)
   if (!r || r.finished) return '<div id="tracking" hidden></div>'
-  return `<div class="card trk" id="tracking"><div class="ins-row-h"><b>${escapeHTML((m.nutrition.mealDescription || m.description || 'Meal').slice(0, 40))}</b><span class="lbl">${span((Date.now() - r.at) / 60000)} ago</span></div>${impactHTML(m)}</div>`
+  return `<div class="card trk" id="tracking"><div class="ins-row-h"><b>${escapeHTML((m.nutrition.mealDescription || m.description || 'Meal').slice(0, 40))}</b><span class="lbl">${span((Date.now() - r.at) / 60000)} ago</span></div>${impactHTML(m, true)}<button class="btn-link" onclick="openLastMeal('${m.id}')">See the chart</button></div>`
 }
 
 // Result screen: how a similar meal went.
@@ -1447,13 +1468,36 @@ function stampContext() {
 const evName = e => e.kind === 'exercise' && e.sports ? e.sports.map(s => s.id === 'other' && e.note && e.whoop ? e.note[0].toUpperCase() + e.note.slice(1).replace(/-/g, ' ') : (SportLab.SPORTS[s.id] || {}).name || 'Sport').join(' + ') : EVENT_KINDS[e.kind].name
 const evAmount = e => [e.amount != null ? `${e.amount}${EVENT_KINDS[e.kind].unit ? ' ' + EVENT_KINDS[e.kind].unit : ''}` : '', e.level || '', e.note || ''].filter(Boolean).join(', ')
 const evRow = e => `<div class="ev-row"><span><b>${escapeHTML(evName(e))}</b><small>${localStamp(new Date(e.at).toISOString()).slice(0, 10) === today() ? '' : new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', '}${hhmm(e.at)}${evAmount(e) ? ' · ' + escapeHTML(evAmount(e)) : ''}</small></span><button class="btn-link" onclick="removeEvent('${escapeHTML(e.id)}')" aria-label="Remove ${EVENT_KINDS[e.kind].name}">Remove</button></div>`
+const evWhen = e => e.kind === 'exercise' ? `${hhmm(e.at)}, ${span(e.amount)}${e.at > Date.now() ? ', planned' : ''}` : hhmm(e.at) + (e.note ? ' · ' + e.note : '')
+const evShort = e => e.kind === 'exercise' ? '' : e.amount == null ? '' : `${e.amount} ${EVENT_KINDS[e.kind].unit}`.trim()
+const mineToo = e => !EVENT_KINDS[e.kind].auto
+window.todayEvents = () => Ev.list.filter(e => mineToo(e) && isToday(new Date(e.at).toISOString())).map(e => ({ at: e.at, html: `
+        <div class="today-row" onclick="openEntry('${escapeHTML(e.id)}')" style="cursor:pointer">
+          <div class="ph typed">${e.kind === 'exercise' ? ICONS.sport : e.kind === 'basal' ? ICONS.insulin : ICONS.more}</div>
+          <div style="min-width:0"><div class="nm">${escapeHTML(evName(e))}</div><div class="tm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHTML(evWhen(e))}</div></div>
+          <div class="vals">${escapeHTML(evShort(e))}</div>
+        </div>` }))
+// History cards. Carbs for sport sit with sport, long-acting insulin with insulin.
+window.historyEvents = () => Ev.list.filter(mineToo).map(e => ({ at: e.at, kind: e.kind === 'exercise' || e.kind === 'carbs' ? 'sport' : e.kind === 'basal' ? 'insulin' : 'other', text: evName(e) + ' ' + (e.note || ''), html: () => eventCardHTML(e) }))
+function eventCardHTML(e) {
+  const open = state.openEntry === e.id, id = escapeHTML(e.id), r = e.kind === 'exercise' && sessionOutcome(e)
+  return `
+  <div class="hcard ${open ? 'exp' : ''}">
+    <div class="hcard-hdr" onclick="toggleEntry('${id}')">
+      <div class="hcard-l"><div class="h-info"><span class="h-name">${escapeHTML(evName(e))}</span><span class="h-time">${escapeHTML(evWhen(e))}</span></div></div>
+      <div class="hcard-r"><span class="h-dose" style="color:var(--text)">${r ? `${r.start} → ${r.end}` : escapeHTML(evShort(e))}</span></div>
+    </div>
+    ${open ? `<div class="hcard-body" style="display:grid;gap:10px">${e.kind === 'exercise' && e.sports ? sportPicker(e) + (e.at < Date.now() ? sessionResultHTML(e) + shotButton(e) : '') : e.level || e.note ? `<p class="set-note" style="margin:0">${escapeHTML([e.level, e.note].filter(Boolean).join(', '))}</p>` : ''}
+      <div class="h-actions" style="border:0;padding:0;margin:0"><button class="h-act-btn h-act-del" onclick="removeEvent('${id}')">Remove</button></div></div>` : ''}
+  </div>`
+}
+window.toggleEntry = id => { state.openEntry = state.openEntry === id ? null : id; render() }
+window.openEntry = id => { showAllHistory(); state.openEntry = id; nav('history') }
 window.eventsHTML = function () {
   const c = state.ev
   if (!c) {
-    const mine = Ev.list.filter(e => !EVENT_KINDS[e.kind].auto && isToday(new Date(e.at).toISOString()))
-    return `<div><div class="lbl" style="margin-bottom:8px">Log something else</div>
-      <div class="again">${Object.entries(EVENT_KINDS).filter(([, k]) => !k.auto).map(([id, k]) => `<button class="ev-chip" onclick="openEvent('${id}')">${k.name}</button>`).join('')}</div>
-      ${mine.length ? `<div class="card" style="margin-top:8px;padding:4px 16px">${mine.map(evRow).join('')}</div>` : ''}</div>`
+    return `<h1 class="pg-title">What happened?</h1>
+      <div class="ev-grid">${Object.entries(EVENT_KINDS).filter(([, k]) => !k.auto).map(([id, k]) => `<button class="ev-chip" onclick="openEvent('${id}')">${k.name}</button>`).join('')}</div>`
   }
   const k = EVENT_KINDS[c.kind]
   return `<section class="card sc enter" aria-label="${k.name}">
@@ -1471,7 +1515,7 @@ window.openEvent = function (kind) {
   const k = EVENT_KINDS[kind], usual = Ev.list.find(e => e.kind === kind)
   const amount = kind === 'basal' ? (usual ? usual.amount : (state.settings.profile || {}).basal) : k.start
   state.ev = { kind, amount: amount == null ? '' : amount, level: k.levels ? k.levels[1] : null, note: '', sport: 'golf', time: hhmm(Date.now() - (k.sport ? 3600000 : 0)), touched: !!k.sport }
-  render()
+  openLog('other')
 }
 window.closeEvent = () => { state.ev = null; render() }
 window.saveEvent = function () {
@@ -1496,9 +1540,9 @@ window.saveEvent = function () {
     console.error('event write failed', err)
     Ev.list = Ev.list.filter(x => x.id !== e.id); Ev.rev++
     if (!state.ev) state.ev = c
-    render(); notify('Not saved. Check your connection and try again.', 'err')
+    openLog('other'); notify('Not saved. Check your connection and try again.', 'err')
   })
-  render()
+  nav('now')
 }
 window.removeEvent = async function (id) {
   const e = Ev.list.find(x => x.id === id)
@@ -1766,6 +1810,11 @@ st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0
 .sp-adv{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}.sp-adv h4{margin:0;font-size:20px;line-height:1.25;font-weight:800;color:var(--text)}.sp-adv h4.bad{color:var(--danger)}
 .sp-adv ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}.sp-adv li{font-size:14px;line-height:1.45;color:var(--text)}.sp-adv li b{font-weight:700}
 .sp-src{font-size:13px;color:var(--muted)}
+#day{display:grid;gap:14px;min-width:0}#day>*{min-width:0}
+.now-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}.now-h small{font-size:14px;color:var(--muted)}.now-h small b{color:var(--text)}
+.now-v{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}.now-v b{font:800 52px/1 var(--sans);font-stretch:112%;color:var(--text)}.now-v span{font-size:15px;font-weight:600;color:var(--muted)}
+.now-r{display:grid;justify-items:end;gap:8px;text-align:right}
+.ev-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ev-grid .ev-chip{min-height:56px;white-space:normal;text-align:left}
 .day{display:grid;gap:10px}.day-h{display:flex;justify-content:space-between;align-items:center;gap:12px}.day-h b{font-size:16px}
 .day-s{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--surface2)}.day-s button{min-height:38px;padding:0 11px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted)}.day-s button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
 .day-n{margin:0;font-size:15px;line-height:1.4;font-weight:600;color:var(--text)}.day-n.bad{color:var(--danger)}.day-w{margin:0;font-size:13px;line-height:1.4;color:var(--muted)}

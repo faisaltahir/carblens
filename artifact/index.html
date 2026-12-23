@@ -892,7 +892,12 @@ body{overflow-x:clip!important}
 .meta .state{font-weight:600}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--surface2)}
 .seg button{min-height:44px;border-radius:11px;font-size:15px;font-weight:600;color:var(--muted);transition:background-color .2s var(--ease),color .2s ease}
-.seg5{grid-template-columns:repeat(5,1fr)}.seg button:disabled{opacity:.35}
+.seg5{grid-template-columns:repeat(5,1fr)}.hk{margin-bottom:4px}.hk button{font-size:14px}
+.logtabs{padding-bottom:0}.logtabs+.pg{padding-top:14px}
+.qa{display:grid;gap:8px}.qa button{display:grid;justify-items:center;align-content:center;gap:6px;min-height:72px;border-radius:var(--r);border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 14px var(--sans);transition:transform .16s var(--ease)}
+.qa svg{width:24px;height:24px}.qa .primary{background:var(--ink);border-color:var(--ink);color:var(--ink-on)}.qa button:active{transform:scale(.97)}
+.today-row .ph svg{width:20px;height:20px}
+.seg button:disabled{opacity:.35}
 .sc{display:grid;gap:12px}.sc #scResult{display:grid;gap:12px}.sc p{margin:0;font-size:15px;line-height:1.45}.sc .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sc .big{display:flex;align-items:center;gap:14px}.sc .big .n{font:900 64px/.95 var(--sans);font-stretch:122%;color:var(--split)}.sc .big .n small{font-size:.45em}.sc .big .w{font-weight:700}.sc .big .w span{display:block;font-weight:500;font-size:14px;color:var(--muted)}.sc .btn-sec{min-height:48px}.sc .seg button{padding:6px 0;line-height:1.2}.sc-arr{display:block;font-size:19px;font-weight:700}.sc .row{justify-content:space-between;align-items:baseline;padding:8px 0;border-top:1px solid var(--border);font-size:15px}.sc .row .k{font-weight:600}.sc .row .k small{display:block;font-weight:400;font-size:13px;color:var(--muted)}.sc .row .v{font-weight:800;white-space:nowrap}.sc details .set-note{padding:8px 0 12px;font-size:13px}
 .io-time{display:flex;justify-content:space-between;align-items:center;font-weight:600}.io-time input{min-height:48px;padding:0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text);font:700 17px var(--sans)}
 .split-when{margin-top:12px}.split-when .lbl{margin-bottom:6px}.split-when p{margin:8px 0 0;font-size:14px;line-height:1.45;color:var(--muted)}
@@ -1074,7 +1079,7 @@ html:not([data-theme="light"]) .toast.info i{background:#2a57c2}
 <body>
 <div class="shell">
   <header class="hdr">
-    <div class="brand" onclick="nav('log')">
+    <div class="brand" onclick="nav('now')">
       <div class="brand-mark">
         <svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#2a57c2"/><path d="M15 15 L15 6.2 A8.8 8.8 0 0 1 22.6 19.4 Z" fill="#ff9152"/><circle cx="15" cy="15" r="10" fill="none" stroke="#f4f2ec" stroke-width="2.6"/><circle cx="15" cy="15" r="1.8" fill="#f4f2ec"/></svg>
       </div>
@@ -1098,7 +1103,8 @@ html:not([data-theme="light"]) .toast.info i{background:#2a57c2}
   <main class="main" id="main"></main>
 
   <nav class="nav">
-    <button class="ni on" id="nav-log" onclick="nav('log')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span><span class="ni-lb">Log</span></button>
+    <button class="ni on" id="nav-now" onclick="nav('now')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span><span class="ni-lb">Now</span></button>
+    <button class="ni" id="nav-log" onclick="nav('log')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span><span class="ni-lb">Log</span></button>
     <button class="ni" id="nav-history" onclick="nav('history')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></span><span class="ni-lb">History</span></button>
     <button class="ni" id="nav-stats" onclick="nav('stats')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="11"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="14"/></svg></span><span class="ni-lb">Insights</span></button>
     <button class="ni" id="nav-settings" onclick="nav('settings')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="8" x2="13" y2="8"/><line x1="17" y1="8" x2="21" y2="8"/><circle cx="15" cy="8" r="2"/><line x1="3" y1="16" x2="9" y2="16"/><line x1="13" y1="16" x2="21" y2="16"/><circle cx="11" cy="16" r="2"/></svg></span><span class="ni-lb">Settings</span></button>
@@ -1408,7 +1414,9 @@ if (typeof module !== 'undefined') module.exports = DoseMath
 // ── GEMINI CONFIG — key stored in localStorage as cl_gemini_key ──
 
 let state = {
-  page: 'log',
+  page: 'now',    // now | log | history | stats | settings
+  logTab: 'food', // food | insulin | sport | other
+  historyKind: 'all',
   meals: [],
   favourites: [], // saved meal templates
   settings: { icr: 5.5, isf: 40, targetGlucose: 100, maxBolus: 25, doseIncrement: 1 }, // ISF = mg/dL drop per 1u; maxBolus = safety cap (u); doseIncrement = pen step (1 or 0.5u)
@@ -1472,6 +1480,9 @@ function notify(msg, kind) {
 // Inline stroke icons (Lucide-style). They inherit colour via currentColor
 // and size via CSS, so they look identical on every device — unlike emoji.
 const ICONS = {
+  insulin:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2l4 4M20 4l-3.5 3.5M14 5l5 5M16.5 7.5L8 16l-3.5.5L5 13l8.5-8.5M4.5 16.5L2 22"/></svg>',
+  sport:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14.5" cy="4.5" r="1.8"/><path d="M6 10l4-2.5 4 1.5-2.5 5 3 2.5V21M11.5 14L9 17.5H5M14 9l2 2.5h3"/></svg>',
+  more:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>',
   log:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>',
   history:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>',
   stats:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="11"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="14"/></svg>',
@@ -1594,12 +1605,29 @@ load()
 // ── ROUTING ───────────────────────────────────────────────────
 function nav(page) {
   if (state.page !== page) window.scrollTo(0, 0)
+  if (state.page === 'log' && page !== 'log') finishLoggedMeal()
   state.page = page
+  if (page === 'log') state.logTab = 'food'
   document.querySelectorAll('.ni').forEach(b => b.classList.remove('on'))
   const nb = document.getElementById('nav-' + page)
   if (nb) nb.classList.add('on')
   document.getElementById('icrDisplay').textContent = state.settings.icr
   render()
+}
+
+// Go straight to one kind of entry. Half-filled forms are kept.
+function openLog(tab) { nav('log'); setLogTab(tab) }
+function setLogTab(tab) {
+  if (state.logTab !== tab) window.scrollTo(0, 0)
+  state.logTab = tab
+  if (tab === 'insulin' && !(state.insulinOnly && state.insulinOnly.touched)) state.insulinOnly = { units: state.insulinOnly?.units || '', time: hhmm(Date.now()), touched: false }
+  if (tab === 'sport' && window.prepSport) prepSport()
+  render()
+}
+// Once the dose is logged the result screen has done its job, so Log starts fresh next time.
+function finishLoggedMeal() {
+  const L = state.log, m = L.phase === 'result' && state.meals.find(x => x.id === L.currentMealId)
+  if (L.phase === 'result' && (!m || typeof m.dose.taken === 'number' || !(m.dose.total > 0))) resetLog()
 }
 
 // ── ANALYSIS ──────────────────────────────────────────────────
@@ -2138,13 +2166,14 @@ let _viewKey = null, _freshTimer = null
 function render() {
   const m = document.getElementById('main')
   // Entrance motion plays only when the view changes, not on every re-render
-  const key = state.page + (state.page === 'log' ? ':' + state.log.phase : '')
+  const key = state.page + (state.page === 'log' ? ':' + state.logTab + ':' + state.log.phase : '')
   if (key !== _viewKey) {
     _viewKey = key
     m.classList.add('fresh'); clearTimeout(_freshTimer)
     _freshTimer = setTimeout(() => m.classList.remove('fresh'), 700)
   }
-  if (state.page === 'log') m.innerHTML = renderLog()
+  if (state.page === 'now') m.innerHTML = renderNow()
+  else if (state.page === 'log') m.innerHTML = renderLog()
   else if (state.page === 'history') m.innerHTML = renderHistory()
   else if (state.page === 'stats') m.innerHTML = renderStats()
   else m.innerHTML = renderSettings()
@@ -2153,11 +2182,99 @@ function render() {
 
 // ── LOG PAGE ──────────────────────────────────────────────────
 function renderLog() {
-  const L = state.log
-  if (L.phase === 'input') return renderInput()
-  if (L.phase === 'clarifying') return renderClarify()
-  if (L.phase === 'result') return renderResult()
+  const L = state.log, tab = state.logTab
+  const tabs = [['food', 'Food', 1], ['insulin', 'Insulin', 1], ['sport', 'Sport', window.sportHTML], ['other', 'Other', window.eventsHTML]].filter(t => t[2])
+  const head = `<div class="pg logtabs"><div class="seg" style="grid-template-columns:repeat(${tabs.length},1fr)" role="group" aria-label="What to log">${tabs.map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" aria-pressed="${tab === k}" onclick="setLogTab('${k}')">${t}</button>`).join('')}</div></div>`
+  const page = html => `${head}<div class="pg">${html}</div>`
+  if (tab === 'insulin') return page(insulinOnlyHTML())
+  if (tab === 'sport') return page(`${glucoseCardHTML(true)}${window.libreLineHTML ? libreLineHTML() : ''}${sportHTML()}`)
+  if (tab === 'other') return page(eventsHTML())
+  if (L.phase === 'input') return head + renderInput()
+  if (L.phase === 'clarifying') return head + renderClarify()
+  if (L.phase === 'result') return head + renderResult()
   return ''
+}
+
+// ── NOW PAGE ──────────────────────────────────────────────────
+// Where things stand, what needs doing, and one tap to log anything.
+function renderNow() {
+  const today = state.meals.filter(m => isToday(m.timestamp))
+  const carbsToday = today.reduce((a, m) => a + (m.nutrition?.carbs || 0), 0)
+  const unitsToday = Math.round(today.reduce((a, m) => a + DoseMath.insulinGiven(m.dose), 0) * 10) / 10
+  const rows = [...today.map(m => ({ at: new Date(m.timestamp).getTime(), html: todayMealHTML(m) })), ...(window.todayEvents ? todayEvents() : [])].sort((a, b) => b.at - a.at)
+  const quick = [['food', 'Food', ICONS.camera], ['insulin', 'Insulin', ICONS.insulin], ['sport', 'Sport', ICONS.sport, window.sportHTML], ['other', 'Other', ICONS.more, window.eventsHTML]].filter(q => q.length < 4 || q[3])
+  return `
+  <div class="pg">
+    ${splitBannerHTML()}
+    ${window.dayHTML ? dayHTML() : glucoseCardHTML()}
+    ${attentionHTML()}
+    <div class="qa" role="group" aria-label="Log" style="grid-template-columns:repeat(${quick.length},1fr)">${quick.map(([k, t, ic]) => `<button class="${k === 'food' ? 'primary' : ''}" onclick="openLog('${k}')">${ic}<b>${t}</b></button>`).join('')}</div>
+    ${window.sportNowHTML ? sportNowHTML() : ''}
+    ${window.trackingHTML ? trackingHTML() : ''}
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <div class="lbl">Today</div>
+        ${today.length ? `<div class="totals"><div><span class="num carb">${Math.round(carbsToday)}<small style="font-size:14px"> g</small></span></div><div><span class="num ins">${unitsToday}<small style="font-size:14px"> u</small></span></div></div>` : ''}
+      </div>
+      <div style="margin-top:6px">${rows.length ? rows.map(r => r.html).join('') : '<p class="set-note" style="margin:0">Nothing logged yet today.</p>'}</div>
+    </div>
+  </div>`
+}
+function todayMealHTML(m) {
+  return `
+        <div class="today-row" onclick="openLastMeal('${m.id}')" style="cursor:pointer">
+          ${m.imageB64 ? `<img src="data:${m.imageMime || 'image/jpeg'};base64,${m.imageB64}" alt="">` : (m.hasImage && !m._noPhoto) ? '<div class="ph loading" aria-label="Photo loading"></div>' : `<div class="ph typed">${isInsulinOnly(m) ? ICONS.insulin : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>'}</div>`}
+          <div style="min-width:0"><div class="nm">${escapeHTML(m.description || m.nutrition.mealDescription)}</div><div class="tm">${fmtTime(m.timestamp)}${m.preGlucose ? ` · ${m.preGlucose.value}${m.postGlucose ? ` → ${m.postGlucose.value}` : ''} mg/dL` : ''}</div></div>
+          <div class="vals">${isInsulinOnly(m) ? '' : `<div class="carb">${m.nutrition.carbs} g</div>`}<div class="ins">${DoseMath.insulinGiven(m.dose)} u</div></div>
+        </div>`
+}
+// The second dose check stays on top of both Now and the food form until it is dealt with.
+function splitBannerHTML() {
+  const sp = activeSplit()
+  if (!sp) return ''
+  const due = new Date(sp.splitDueAt).getTime(), overdue = Date.now() >= due
+  if (state.splitCheck && state.splitCheck.id === sp.id) return splitCheckHTML(sp)
+  return `<div class="rem-banner ${overdue ? 'rem-due' : ''} enter">
+        <div class="rem-txt">
+          <div class="rem-title">${overdue ? 'Second dose: check first' : `Second dose check in <span id="splitTimerVal">${fmtCountdown(due - Date.now())}</span>`}</div>
+          <div class="rem-sub">Up to ${sp.dose.later}u · ${escapeHTML((sp.description || 'meal').slice(0, 40))}</div>
+          ${window.phoneReminderHTML ? phoneReminderHTML(sp) : ''}
+        </div>
+        <button class="rem-act" onclick="openSplitCheck('${sp.id}')">Check</button>
+      </div>`
+}
+// Meals waiting for an answer: one still being logged, and one that needs a 2-hour reading.
+function attentionHTML() {
+  const L = state.log, nudge = pendingNudges()[0]
+  const m = L.phase === 'result' && state.meals.find(x => x.id === L.currentMealId)
+  const banner = (title, sub, act) => `<div class="rem-banner enter"><div class="rem-txt"><div class="rem-title">${title}</div><div class="rem-sub">${escapeHTML(String(sub).slice(0, 60))}</div></div><button class="rem-act" onclick="nav('log')">${act}</button></div>`
+  const open = L.phase === 'clarifying' ? banner('Claude has a question', L.description || 'About your meal', 'Answer')
+    : m && typeof m.dose.taken !== 'number' && m.dose.total > 0 ? banner('Confirm the dose you took', m.nutrition.mealDescription || m.description || 'Meal', 'Open') : ''
+  return `${open}${nudge ? `<div class="rem-banner rem-nudge enter">
+        <div class="rem-txt">
+          <div class="rem-title">How did it go?</div>
+          <div class="rem-sub">Add your 2-hour reading · ${escapeHTML((nudge.description || 'meal').slice(0, 40))}</div>
+        </div>
+        <div style="display:flex;align-items:center">
+          <button class="rem-act" onclick="openMealForPost('${nudge.id}')">Add</button>
+          <button class="rem-dismiss" onclick="dismissNudge('${nudge.id}')" aria-label="Dismiss">✕</button>
+        </div>
+      </div>` : ''}`
+}
+// The glucose box. It belongs to the meal being logged, so it is hidden once that meal has its result.
+function glucoseCardHTML(plain) {
+  const L = state.log, gs = gluState(L.currentGlucose)
+  if (L.phase !== 'input') return ''
+  return `<div class="card glu">
+      <div>
+        <label class="lbl" for="currentGluInput">Glucose now</label>
+        <div class="glu-in">
+          <input id="currentGluInput" type="number" inputmode="numeric" min="20" max="600" placeholder="—" value="${L.currentGlucose || ''}" oninput="setCurrentGlucose(this.value)">
+          <span class="glu-unit">mg/dL</span>
+        </div>
+      </div>
+      <div class="lgs-right">${gs ? `<span class="state ${gs.cls}" id="gluState">${gs.txt}</span>` : '<span id="gluState"></span>'}${plain ? '' : `<div id="gluCorr">${glucoseStripHTML(L.currentGlucose)}</div>`}</div>
+    </div>`
 }
 
 function gluState(v) {
@@ -2173,10 +2290,6 @@ function isToday(iso) { const d = new Date(iso), n = new Date(); return d.getFul
 function renderInput() {
   const L = state.log
   const hasInput = L.description.trim() || L.imageB64
-  const gs = gluState(L.currentGlucose)
-  const today = state.meals.filter(m => isToday(m.timestamp))
-  const carbsToday = today.reduce((a, m) => a + (m.nutrition?.carbs || 0), 0)
-  const unitsToday = Math.round(today.reduce((a, m) => a + DoseMath.insulinGiven(m.dose), 0) * 10) / 10
   // Quick picks: favourites first, then distinct recent meals
   const seen = new Set(state.favourites.map(f => (f.name || '').toLowerCase()))
   const recents = []
@@ -2185,47 +2298,11 @@ function renderInput() {
     if (!k || seen.has(k) || recents.length >= 6) continue
     seen.add(k); recents.push(m)
   }
-  const sp = activeSplit()
-  const nudge = pendingNudges()[0]
   return `
   <div class="pg">
-    ${sp ? (() => {
-      const due = new Date(sp.splitDueAt).getTime(), overdue = Date.now() >= due
-      if (state.splitCheck && state.splitCheck.id === sp.id) return splitCheckHTML(sp)
-      return `<div class="rem-banner ${overdue ? 'rem-due' : ''} enter">
-        <div class="rem-txt">
-          <div class="rem-title">${overdue ? 'Second dose: check first' : `Second dose check in <span id="splitTimerVal">${fmtCountdown(due - Date.now())}</span>`}</div>
-          <div class="rem-sub">Up to ${sp.dose.later}u · ${escapeHTML((sp.description || 'meal').slice(0, 40))}</div>
-          ${window.phoneReminderHTML ? phoneReminderHTML(sp) : ''}
-        </div>
-        <button class="rem-act" onclick="openSplitCheck('${sp.id}')">Check</button>
-      </div>` })() : ''}
-    ${nudge ? `<div class="rem-banner rem-nudge enter">
-        <div class="rem-txt">
-          <div class="rem-title">How did it go?</div>
-          <div class="rem-sub">Add your 2-hour reading · ${escapeHTML((nudge.description || 'meal').slice(0, 40))}</div>
-        </div>
-        <div style="display:flex;align-items:center">
-          <button class="rem-act" onclick="openMealForPost('${nudge.id}')">Add</button>
-          <button class="rem-dismiss" onclick="dismissNudge('${nudge.id}')" aria-label="Dismiss">✕</button>
-        </div>
-      </div>` : ''}
-
-    ${window.dayHTML ? dayHTML() : ''}
-    <div class="card glu">
-      <div>
-        <label class="lbl" for="currentGluInput">Glucose now</label>
-        <div class="glu-in">
-          <input id="currentGluInput" type="number" inputmode="numeric" min="20" max="600" placeholder="—" value="${L.currentGlucose || ''}" oninput="setCurrentGlucose(this.value)">
-          <span class="glu-unit">mg/dL</span>
-        </div>
-      </div>
-      <div class="lgs-right">${gs ? `<span class="state ${gs.cls}" id="gluState">${gs.txt}</span>` : '<span id="gluState"></span>'}<div id="gluCorr">${glucoseStripHTML(L.currentGlucose)}</div></div>
-    </div>
+    ${splitBannerHTML()}
+    ${glucoseCardHTML()}
     ${window.libreLineHTML ? libreLineHTML() : ''}
-
-    ${insulinOnlyHTML()}
-    ${window.sportHTML ? sportHTML() : ''}
 
     <h1 class="pg-title" style="margin-top:6px">What are you eating?</h1>
 
@@ -2256,25 +2333,6 @@ function renderInput() {
         ${L.loading ? '<span class="dots">Counting carbs<span>.</span><span>.</span><span>.</span></span>' : 'Count carbs'}
       </button>
     </div>
-
-    ${window.trackingHTML ? trackingHTML() : ''}
-    ${window.eventsHTML ? eventsHTML() : ''}
-
-    ${today.length ? `
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:baseline">
-        <div class="lbl">Today</div>
-        <div class="totals"><div><span class="num carb">${Math.round(carbsToday)}<small style="font-size:14px"> g</small></span></div><div><span class="num ins">${unitsToday}<small style="font-size:14px"> u</small></span></div></div>
-      </div>
-      <div style="margin-top:6px">
-      ${today.map(m => `
-        <div class="today-row" onclick="openLastMeal('${m.id}')" style="cursor:pointer">
-          ${m.imageB64 ? `<img src="data:${m.imageMime || 'image/jpeg'};base64,${m.imageB64}" alt="">` : (m.hasImage && !m._noPhoto) ? '<div class="ph loading" aria-label="Photo loading"></div>' : '<div class="ph typed" title="Typed, no photo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg></div>'}
-          <div style="min-width:0"><div class="nm">${escapeHTML(m.description || m.nutrition.mealDescription)}</div><div class="tm">${fmtTime(m.timestamp)}${m.preGlucose ? ` · ${m.preGlucose.value}${m.postGlucose ? ` → ${m.postGlucose.value}` : ''} mg/dL` : ''}</div></div>
-          <div class="vals">${isInsulinOnly(m) ? '' : `<div class="carb">${m.nutrition.carbs} g</div>`}<div class="ins">${DoseMath.insulinGiven(m.dose)} u</div></div>
-        </div>`).join('')}
-      </div>
-    </div>` : ''}
   </div>`
 }
 
@@ -2291,12 +2349,7 @@ function reuseMeal(id) {
 // ── INSULIN WITHOUT FOOD ─────────────────────────────────────
 // Only records what was injected, so later doses can count it. It never suggests one.
 const hhmm = ms => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-function openInsulinOnly() {
-  state.insulinOnly = { units: '', time: hhmm(Date.now()), touched: false }
-  render()
-  document.getElementById('ioUnits')?.focus()
-}
-function closeInsulinOnly() { state.insulinOnly = null; render() }
+function closeInsulinOnly() { state.insulinOnly = null; nav('now') }
 function stepInsulinOnly(delta) {
   const c = state.insulinOnly, inc = Number(state.settings.doseIncrement) === 0.5 ? 0.5 : 1
   c.units = Math.max(0, Math.round(((parseFloat(c.units) || 0) + delta * inc) * 10) / 10)
@@ -2304,10 +2357,12 @@ function stepInsulinOnly(delta) {
 }
 function insulinOnlyHTML() {
   const c = state.insulinOnly
-  if (!c) return `<button class="btn-sec" style="min-height:48px" onclick="openInsulinOnly()">Log insulin without food</button>`
+  if (!c) return ''
+  const active = Math.round(DoseMath.activeInsulin(recentDoses(), Date.now()) * 10) / 10
   return `<section class="card sc enter" aria-label="Log insulin without food">
       <div class="ins-row-h" style="margin:0"><b>Insulin without food</b><button class="btn-link" onclick="closeInsulinOnly()">Close</button></div>
-      <p class="set-note">Rapid insulin you have already taken, such as a correction. Don't log long-acting insulin here.</p>
+      <p class="set-note">Rapid insulin you have already taken, such as a correction. ${window.eventsHTML ? 'Long-acting insulin goes under Other.' : 'Don\'t log long-acting insulin here.'}</p>
+      ${active >= 0.1 ? `<p class="set-note">About <b>${active} u</b> from earlier doses is still working.</p>` : ''}
       <div class="took">
         <button class="step-btn" onclick="stepInsulinOnly(-1)" aria-label="One step less">−</button>
         <input id="ioUnits" aria-label="Units taken" type="number" inputmode="decimal" min="0" max="100" placeholder="0" value="${escapeHTML(String(c.units))}" oninput="state.insulinOnly.units=this.value">
@@ -2337,7 +2392,7 @@ function saveInsulinOnly() {
   })
   state.meals.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
   state.insulinOnly = null
-  save(); render()
+  save(); nav('now')
   notify(`Logged ${units}u at ${fmtTime(ts)}`, 'ok')
 }
 
@@ -2562,23 +2617,25 @@ function renderClarify() {
 
 // ── HISTORY ───────────────────────────────────────────────────
 function renderHistory() {
-  if (!state.meals.length) return `<div class="pg"><div class="empty"><span class="empty-ico">◷</span><h2>No meals logged yet</h2><p>Your meal history will appear here</p></div></div>`
+  const others = window.historyEvents ? historyEvents() : []   // sport, lows, long-acting insulin, notes
+  if (!state.meals.length && !others.length) return `<div class="pg"><div class="empty"><span class="empty-ico">◷</span><h2>Nothing logged yet</h2><p>Everything you log will appear here</p></div></div>`
 
   const isGrid = state.historyView === 'grid'
   // Search filter (applies before pagination)
   const q = (state.historySearch || '').toLowerCase().trim()
-  const searched = q
-    ? state.meals.filter(m => ((m.description || '') + ' ' + (m.nutrition?.mealDescription || '')).toLowerCase().includes(q))
-    : state.meals
-  // Pagination: only render the most recent N meals to keep the DOM light
+  const kind = state.historyKind
+  const all = [
+    ...state.meals.map(m => ({ at: new Date(m.timestamp).getTime(), kind: isInsulinOnly(m) ? 'insulin' : 'food', text: (m.description || '') + ' ' + (m.nutrition?.mealDescription || ''), html: () => renderHistoryCard(m) })),
+    ...others
+  ].filter(x => (kind === 'all' || x.kind === kind) && (!q || x.text.toLowerCase().includes(q))).sort((a, b) => b.at - a.at)
+  // Pagination: only render the most recent entries to keep the DOM light
   if (!state.historyLimit) state.historyLimit = 30
-  const visibleMeals = searched.slice(0, state.historyLimit)
-  const hasMore = searched.length > state.historyLimit
+  const hasMore = all.length > state.historyLimit
   const grouped = {}
-  visibleMeals.forEach(m => {
-    const d = new Date(m.timestamp).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+  all.slice(0, state.historyLimit).forEach(x => {
+    const d = new Date(x.at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
     if (!grouped[d]) grouped[d] = []
-    grouped[d].push(m)
+    grouped[d].push(x)
   })
 
   if (isGrid) {
@@ -2613,22 +2670,23 @@ function renderHistory() {
 
   return `<div class="pg">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-      <div class="pg-title" style="margin-bottom:0">Meal History</div>
+      <div class="pg-title" style="margin-bottom:0">History</div>
       <button class="view-toggle" onclick="state.historyView='grid';render()">⊞ Photos</button>
     </div>
     <div class="hist-search-wrap">
-      <input class="hist-search" id="histSearch" type="search" placeholder="Search meals…" value="${escapeHTML(state.historySearch || '')}">
-      ${q ? `<span class="hist-search-n">${searched.length} match${searched.length === 1 ? '' : 'es'}</span>` : ''}
+      <input class="hist-search" id="histSearch" type="search" placeholder="Search…" value="${escapeHTML(state.historySearch || '')}">
+      ${q ? `<span class="hist-search-n">${all.length} match${all.length === 1 ? '' : 'es'}</span>` : ''}
     </div>
-    ${q && !searched.length ? `<div class="hist-none">No meals matching "${escapeHTML(state.historySearch)}"</div>` : ''}
-    ${Object.entries(grouped).map(([date, meals]) => `
+    ${window.historyEvents ? `<div class="seg seg5 hk" role="group" aria-label="Show">${[['all', 'All'], ['food', 'Food'], ['insulin', 'Insulin'], ['sport', 'Sport'], ['other', 'Other']].map(([k, t]) => `<button class="${kind === k ? 'on' : ''}" aria-pressed="${kind === k}" onclick="state.historyKind='${k}';state.historyLimit=30;render()">${t}</button>`).join('')}</div>` : ''}
+    ${!all.length ? `<div class="hist-none">${q ? `Nothing matching "${escapeHTML(state.historySearch)}"` : 'Nothing here yet'}</div>` : ''}
+    ${Object.entries(grouped).map(([date, items]) => `
     <div class="day-grp">
       <div class="day-lbl">${date}</div>
-      ${meals.map(m => renderHistoryCard(m)).join('')}
+      ${items.map(x => x.html()).join('')}
     </div>`).join('')}
     ${hasMore ? `
     <button class="btn-sec" style="width:100%;margin-top:4px" onclick="state.historyLimit += 30; render()">
-      Load more (${searched.length - state.historyLimit} older meals)
+      Load more (${all.length - state.historyLimit} older)
     </button>` : ''}
   </div>`
 }
@@ -2638,8 +2696,10 @@ function toggleHistoryAndSwitch(id) {
   if (meal) { meal._expanded = true; render() }
 }
 
+function showAllHistory() { state.historyKind = 'all'; state.historySearch = ''; state.historyView = 'list' }
 // Open the referenced meal in History (expanded).
 function openLastMeal(id) {
+  showAllHistory()
   const m = state.meals.find(x => x.id === id)
   if (m) m._expanded = true
   nav('history')
@@ -4280,6 +4340,7 @@ function dismissNudge(id) {
 }
 
 function openMealForPost(id) {
+  showAllHistory()
   state.page = 'history'
   state.meals.forEach(m => { m._expanded = m.id === id })
   const meal = state.meals.find(m => m.id === id)
@@ -4305,7 +4366,7 @@ setInterval(() => {
     if (Date.now() >= due && !sp.splitNotified) {
       sp.splitNotified = true; save()
       fireNotification('CarbLens: second dose check', `Check your glucose before any second dose for "${(sp.description||'your meal').slice(0,40)}"`)
-      if (state.page === 'log') render()
+      if (state.page === 'now' || state.page === 'log') render()
     }
     const el = document.getElementById('splitTimerVal')
     if (el) el.textContent = Date.now() >= due ? 'due now' : fmtCountdown(due - Date.now())
@@ -4314,7 +4375,7 @@ setInterval(() => {
     if (!m.nudgeNotified) {
       m.nudgeNotified = true; save()
       fireNotification('CarbLens — glucose check', 'How did that meal go? Log your post-meal reading.')
-      if (state.page === 'log') render()
+      if (state.page === 'now' || state.page === 'log') render()
     }
   })
 }, 20000)
@@ -5266,12 +5327,15 @@ function libreApply() {
   const line = document.getElementById('libreLine')
   if (line) line.innerHTML = libreLine()
   sportPaint()
+  // A reading that arrives, or goes stale, changes what the top of Now shows.
+  const day = document.getElementById('day')
+  if (day && day.dataset.at !== String(l ? l.at : '')) dayPaint()
   const c = state.splitCheck
   if (c && !c.at && !c.typed) {
     const was = c.glucose + '|' + c.trend + '|' + c.sensorAt
     libreFillSplit(c)
     const f = document.activeElement, busy = f && /^(INPUT|TEXTAREA)$/.test(f.tagName) && f.id !== 'scGlu'
-    if (was !== c.glucose + '|' + c.trend + '|' + c.sensorAt && state.page === 'log' && !busy) render()
+    if (was !== c.glucose + '|' + c.trend + '|' + c.sensorAt && (state.page === 'now' || state.page === 'log') && !busy) render()
   }
 }
 function libreFillSplit(c) {
@@ -5381,7 +5445,7 @@ const sportSelect = (v, on) => `<select aria-label="Sport" onchange="${on}">${Ob
 const sportActive = t => DoseMath.activeInsulin(state.meals.flatMap(m => DoseMath.dosesOf(m)).filter(d => d.units > 0 && d.at <= t), t)
 const sessions = () => Ev.list.filter(e => e.kind === 'exercise')
 const endOf = e => e.at + e.amount * 60000
-// The session to show on the log page: running or next first, then one that just ended.
+// The session to show on Now: running or next first, then one that just ended.
 const currentSession = () => {
   const now = Date.now(), all = sessions()
   return all.filter(e => endOf(e) > now).sort((a, b) => a.at - b.at)[0] || all.filter(e => now - endOf(e) < 12 * 3600000)[0] || null
@@ -5419,7 +5483,7 @@ function sportAdviceHTML(s) {
     head = `Check here from ${hhmm(s.at - 45 * 60000)}`
     li.push('It is too early to say what you will need. A normal meal more than 90 minutes before the start leaves less insulin working while you play.')
   } else if (c.action === 'ask') {
-    head = c.why === 'glucose' ? 'Enter your glucose above' : 'Which way is your arrow?'
+    head = c.why === 'glucose' ? state.log.phase === 'input' ? 'Enter your glucose above' : 'No fresh reading. Finish logging your meal, then enter your glucose' : 'Which way is your arrow?'
   } else if (c.action === 'stop') {
     head = during ? 'Stop. You are very low' : 'Treat the low. Skip this one'; bad = true
     li.push(`Take <b>${g2(c.carbs)} of fast carbs</b> now and check again in 15 minutes. Repeat if you are still under 70.`, 'After a reading under 54, guidance is not to go back to sport in this session.')
@@ -5467,8 +5531,9 @@ window.pickSportTrend = k => { state.sportTrend = k; sportPaint() }
 window.logSportCarbs = g => { openEvent('carbs'); state.ev.amount = g; render(); const el = document.getElementById('evAmount'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus() } }
 
 // Repaint the advice only, so a form being filled in is never disturbed.
+const drafting = () => state.sport && state.page === 'log' && state.logTab === 'sport'
 function sportPaint() {
-  const el = document.getElementById('sportAdvice'), s = state.sport ? draftSession() : currentSession()
+  const el = document.getElementById('sportAdvice'), s = drafting() ? draftSession() : currentSession()
   if (el && s) el.innerHTML = sportAdviceHTML(s)
 }
 
@@ -5485,19 +5550,22 @@ function startOf(c) {
   return d.getTime()
 }
 const usualEffort = c => SportLab.EFFORTS[Math.max(...c.sports.map(s => SportLab.SPORTS[s.id].effort))]
+const PAST = `<button class="btn-link" style="justify-self:start" onclick="openEvent('exercise')">Log a sport you already played</button>`
+// The session being played, coming up or just finished: shown on Now.
+window.sportNowHTML = function () {
+  const s = currentSession()
+  if (!s) return ''
+  const now = Date.now(), phase = now < s.at ? 'before' : now < endOf(s) ? 'during' : 'after'
+  return `<section class="card sc" aria-label="Sport">
+      <div class="ins-row-h" style="margin:0"><b>${escapeHTML(evName(s))}</b><span class="lbl">${phase === 'before' ? 'at ' + hhmm(s.at) : phase === 'during' ? 'until ' + hhmm(endOf(s)) : 'ended ' + hhmm(endOf(s))}</span></div>
+      <div class="sp-adv" id="sportAdvice">${sportAdviceHTML(s)}</div>
+      <div class="row2">${phase === 'before' ? `<button class="btn-sec" onclick="moveSession('${escapeHTML(s.id)}','start')">Starting now</button>` : phase === 'during' ? `<button class="btn-sec" onclick="moveSession('${escapeHTML(s.id)}','end')">Finished</button>` : `<button class="btn-sec" onclick="openSport()">Plan another</button>`}<button class="btn-sec" onclick="removeEvent('${escapeHTML(s.id)}')">Remove</button></div>
+    </section>`
+}
+// The Sport tab: the plan form, or the session it would clash with first.
 window.sportHTML = function () {
   const c = state.sport
-  if (!c) {
-    const s = currentSession()
-    const open = `<button class="btn-sec" style="min-height:48px" onclick="openSport()">Plan sport</button>`
-    if (!s) return open
-    const now = Date.now(), phase = now < s.at ? 'before' : now < endOf(s) ? 'during' : 'after'
-    return `<section class="card sc" aria-label="Sport">
-        <div class="ins-row-h" style="margin:0"><b>${escapeHTML(evName(s))}</b><span class="lbl">${phase === 'before' ? 'at ' + hhmm(s.at) : phase === 'during' ? 'until ' + hhmm(endOf(s)) : 'ended ' + hhmm(endOf(s))}</span></div>
-        <div class="sp-adv" id="sportAdvice">${sportAdviceHTML(s)}</div>
-        <div class="row2">${phase === 'before' ? `<button class="btn-sec" onclick="moveSession('${escapeHTML(s.id)}','start')">Starting now</button>` : phase === 'during' ? `<button class="btn-sec" onclick="moveSession('${escapeHTML(s.id)}','end')">Finished</button>` : `<button class="btn-sec" onclick="openSport()">Plan another</button>`}<button class="btn-sec" onclick="removeEvent('${escapeHTML(s.id)}')">Remove</button></div>
-      </section>`
-  }
+  if (!c) return `${sportNowHTML()}<button class="btn-sec" style="min-height:48px" onclick="openSport()">Plan another sport</button>${PAST}`
   return `<section class="card sc enter" aria-label="Plan sport">
       <div class="ins-row-h" style="margin:0"><b>Plan sport</b><button class="btn-link" onclick="closeSport()">Close</button></div>
       <div class="sp-list">${c.sports.map((s, i) => `<div class="sp-row">${sportSelect(s.id, `setSport(${i},this.value)`)}<span class="sp-unit"><input type="number" inputmode="numeric" min="5" max="600" aria-label="Minutes" value="${escapeHTML(String(s.minutes))}" oninput="state.sport.sports[${i}].minutes=this.value;sportPaint()"><i>min</i></span>${c.sports.length > 1 ? `<button class="btn-link" onclick="dropSport(${i})" aria-label="Remove this sport">✕</button>` : '<span></span>'}</div>`).join('')}</div>
@@ -5507,7 +5575,12 @@ window.sportHTML = function () {
       <div class="sp-adv" id="sportAdvice" aria-live="polite">${sportAdviceHTML(draftSession())}</div>
       <button class="btn-main" onclick="saveSport()">Save plan</button>
       <details class="notes"><summary>Where this comes from</summary><p class="set-note">Glucose limits and carbs by arrow follow the EASD and ISPAD position statement on sensors and exercise (Moser, 2020). Carbs per hour and meal dose cuts follow the Lancet consensus on exercise in type 1 diabetes (Riddell, 2017). CarbLens then adjusts the first amount for the sport, its length and your own carb ratio and correction factor, and keeps it between 10 and 35 g. These are averages. Your own sessions show what fits you, so go through them with your diabetes team.</p></details>
-    </section>`
+    </section>${PAST}`
+}
+// Opening the Sport tab starts a plan, unless one is already coming up or running.
+window.prepSport = function () {
+  const s = currentSession()
+  if (state.sport) { if (!state.sport.touched) state.sport.time = hhmm(Date.now()) } else if (!s || endOf(s) < Date.now()) openSport()
 }
 window.openSport = function () {
   const last = sessions().find(e => e.sports && !String(e.id).startsWith('whoop-'))
@@ -5515,7 +5588,7 @@ window.openSport = function () {
   if (!state.sport.level) state.sport.level = usualEffort(state.sport)
   render(); libreFetch()
 }
-window.closeSport = () => { state.sport = null; render() }
+window.closeSport = () => { state.sport = null; nav('now') }
 const sportChanged = () => { if (!state.sport.picked) state.sport.level = usualEffort(state.sport); render() }
 window.setSport = (i, id) => { state.sport.sports[i].id = id; sportChanged() }
 window.addSport = () => { state.sport.sports.push({ id: 'cricket', minutes: 60 }); sportChanged() }
@@ -5535,9 +5608,9 @@ window.saveSport = function () {
     console.error('sport write failed', err)
     Ev.list = Ev.list.filter(x => x.id !== e.id); Ev.rev++
     if (!state.sport) state.sport = c
-    render(); notify('Not saved. Check your connection and try again.', 'err')
+    openLog('sport'); notify('Not saved. Check your connection and try again.', 'err')
   })
-  render()
+  nav('now')
 }
 function changeSession(e, x) {
   const next = { ...e, ...x }
@@ -5857,7 +5930,7 @@ async function glucoseCatchUp(readings) {
 function glucoseRepaint() {
   const f = document.activeElement
   if (f && /^(INPUT|TEXTAREA)$/.test(f.tagName)) return
-  if (state.page === 'history' || state.page === 'stats') { render(); return }
+  if (state.page === 'history' || state.page === 'stats' || (state.page === 'now' && !state.splitCheck)) { render(); return }
   const el = document.getElementById('tracking')
   if (el) el.outerHTML = trackingHTML()
   dayPaint()
@@ -5937,13 +6010,13 @@ function impactText(m, r) {
   }
   return out.join(' ')
 }
-window.impactHTML = function (m) {
+window.impactHTML = function (m, short) {
   const r = sensorFollow(m)
   if (!r) return ''
   const cell = (k, v, sub, low) => `<div><span>${k}</span><b${low ? ' class="lo"' : ''}>${v}</b><small>${sub}</small></div>`
   return `<div class="imp">
     <div class="imp-n">${cell('Start', r.start, 'mg/dL', r.start < 70)}${cell('Peak', r.peak, r.peakMin ? 'after ' + span(r.peakMin) : 'at the start')}${cell('Lowest', r.low, r.lowMin ? 'after ' + span(r.lowMin) : 'at the start', r.low < 70)}${cell(r.finished ? 'End' : 'Now', r.end, 'after ' + span(Math.max(0, r.endMin)), r.end < 70)}</div>
-    ${gluChart(r.at - 30 * 60000, r.finished ? r.until : Math.max(Date.now(), r.at + 60 * 60000), 'Glucose after this ' + (isInsulinOnly(m) ? 'dose' : 'meal'))}
+    ${short ? '' : gluChart(r.at - 30 * 60000, r.finished ? r.until : Math.max(Date.now(), r.at + 60 * 60000), 'Glucose after this ' + (isInsulinOnly(m) ? 'dose' : 'meal'))}
     <p>${escapeHTML(impactText(m, r))}</p>
   </div>`
 }
@@ -5954,7 +6027,10 @@ window.impactHTML = function (m) {
 const DAY_SPANS = [6, 12, 24]
 window.setDaySpan = h => { try { localStorage.setItem('cl_day_span', h) } catch (e) {} state.daySpan = h; dayPaint() }
 const daySpan = () => state.daySpan || (DAY_SPANS.includes(+localStorage.getItem('cl_day_span')) ? +localStorage.getItem('cl_day_span') : 24)
-function dayPaint() { const el = document.getElementById('day'); if (el) el.outerHTML = dayHTML() }
+function dayPaint() {
+  const el = document.getElementById('day'), f = document.activeElement
+  if (el && !(f && f.tagName === 'INPUT' && el.contains(f))) el.outerHTML = dayHTML()
+}
 setInterval(() => { const el = document.getElementById('day'); if (el && !document.hidden && !el.matches(':hover')) dayPaint() }, 60000)
 
 function dayLanes(from, to) {
@@ -5983,26 +6059,32 @@ function dayOutlook(l) {
   if (!o) return ''
   const units = Math.round(active * 10) / 10
   return {
-    low: ['You are low. Take 15 g of fast carbs and check again in 15 minutes.', 1],
+    low: ['You are low. Take 15 g of fast carbs and check again in 15 minutes.', 1, 1],
     'heading-low': [`${units} u is still working and you haven't logged food for 3 hours. That could take you under 70, so keep fast carbs close.`, 1],
     falling: ['You are dropping. Look again in 15 minutes.', 1],
     'after-sport': [last && `${evName(last).split(',')[0]} ended ${span((now - endOf(last)) / 60000)} ago. Lows are more likely until about ${hhmm(endOf(last) + 15 * 3600000)}.`, 0]
   }[o.kind]
 }
 window.dayHTML = function () {
-  if (Glu.log.length < 2) return '<div id="day" hidden></div>'
   const now = Date.now(), h = daySpan(), from = now - h * 3600000, lanes = dayLanes(from, now), l = libreFresh(), note = dayOutlook(l)
   const chart = gluChart(from, now, `Glucose over the last ${h} hours`, null, lanes.html)
   const s = GlucoseLab.summary(Glu.log, from, now), w = Ev.list.find(e => e.kind === 'body' && e.at > now - 36 * 3600000)
   const fact = (k, v) => `<span>${k} <b>${v}</b></span>`
-  const facts = [s && fact('In range', Math.round((1 - s.low - s.high) * 100) + '%'), lanes.now >= .1 && fact('Insulin working', lanes.now + ' u'), w && w.recovery != null && fact('Recovery', w.recovery + '%'), w && w.sleepMin && fact('Slept', span(w.sleepMin)), w && w.strain != null && fact('Strain', w.strain)].filter(Boolean)
-  return `<section class="card day" id="day" aria-label="Your day">
-      <div class="day-h"><b>Last ${h} hours</b><div class="day-s" role="group" aria-label="Time shown">${DAY_SPANS.map(n => `<button class="${n === h ? 'on' : ''}" aria-pressed="${n === h}" onclick="setDaySpan(${n})">${n} h</button>`).join('')}</div></div>
-      ${note ? `<p class="day-n${note[1] ? ' bad' : ''}">${escapeHTML(note[0])}</p>` : ''}
+  const facts = [s && fact('In range', Math.round((1 - s.low - s.high) * 100) + '%'), w && w.recovery != null && fact('Recovery', w.recovery + '%'), w && w.sleepMin && fact('Slept', span(w.sleepMin)), w && w.strain != null && fact('Strain', w.strain)].filter(Boolean)
+  const gs = l && gluState(l.value)
+  // With no fresh reading the box to type one takes the place of the number.
+  const head = l ? `<div class="now-h"><div><div class="now-v"><b>${l.value}</b><span>mg/dL</span></div><small>${l.trend ? `<span aria-hidden="true">${l.trend.arrow}</span> ${l.trend.text}, ` : ''}${libreAge(l.at)}</small></div>
+      <div class="now-r">${gs ? `<span class="state ${gs.cls}">${gs.txt}</span>` : ''}<small>${lanes.now >= .1 ? `<b>${lanes.now} u</b> insulin working` : 'No insulin working'}</small></div></div>` : ''
+  const body = Glu.log.length < 2 ? '' : `<div class="day-h"><b>Last ${h} hours</b><div class="day-s" role="group" aria-label="Time shown">${DAY_SPANS.map(n => `<button class="${n === h ? 'on' : ''}" aria-pressed="${n === h}" onclick="setDaySpan(${n})">${n} h</button>`).join('')}</div></div>
       ${chart || '<p class="set-note" style="margin:0">No Libre readings in this time yet.</p>'}
-      ${lanes.names.length ? `<p class="day-w">${escapeHTML(lanes.names.join('. '))}.</p>` : ''}
-      <div class="wh">${facts.join('')}</div>
-    </section>`
+      ${lanes.names.length ? `<p class="day-w">${escapeHTML(lanes.names.join('. '))}.</p>` : ''}`
+  return `<div id="day" data-at="${l ? l.at : ''}">${l ? '' : glucoseCardHTML() + libreLineHTML()}
+    ${head || body || note || facts.length ? `<section class="card day" aria-label="Your day">
+      ${head}
+      ${note ? `<p class="day-n${note[1] ? ' bad' : ''}">${escapeHTML(note[0])}</p>${note[2] ? '<button class="btn-sec" onclick="openEvent(\'low\')">Log what you take</button>' : ''}` : ''}
+      ${body}
+      ${facts.length ? `<div class="wh">${facts.join('')}</div>` : ''}
+    </section>` : ''}</div>`
 }
 
 // ── Glucose chart: one line, the 70 to 180 band, and what was eaten or injected ──
@@ -6066,12 +6148,12 @@ window.gluKey = function (el, e) {
   gluShow(el, pts[Math.min(pts.length - 1, Math.max(0, i < 0 ? pts.length - 1 : i + (e.key === 'ArrowLeft' ? -1 : 1)))][0])
 }
 
-// Log page: the meal or dose being followed right now.
+// Now page: the meal or dose being followed right now.
 window.trackingHTML = function () {
   const m = state.meals.find(o => Date.now() - eventAt(o) < 8 * 3600000)
   const r = m && sensorFollow(m)
   if (!r || r.finished) return '<div id="tracking" hidden></div>'
-  return `<div class="card trk" id="tracking"><div class="ins-row-h"><b>${escapeHTML((m.nutrition.mealDescription || m.description || 'Meal').slice(0, 40))}</b><span class="lbl">${span((Date.now() - r.at) / 60000)} ago</span></div>${impactHTML(m)}</div>`
+  return `<div class="card trk" id="tracking"><div class="ins-row-h"><b>${escapeHTML((m.nutrition.mealDescription || m.description || 'Meal').slice(0, 40))}</b><span class="lbl">${span((Date.now() - r.at) / 60000)} ago</span></div>${impactHTML(m, true)}<button class="btn-link" onclick="openLastMeal('${m.id}')">See the chart</button></div>`
 }
 
 // Result screen: how a similar meal went.
@@ -6149,13 +6231,36 @@ function stampContext() {
 const evName = e => e.kind === 'exercise' && e.sports ? e.sports.map(s => s.id === 'other' && e.note && e.whoop ? e.note[0].toUpperCase() + e.note.slice(1).replace(/-/g, ' ') : (SportLab.SPORTS[s.id] || {}).name || 'Sport').join(' + ') : EVENT_KINDS[e.kind].name
 const evAmount = e => [e.amount != null ? `${e.amount}${EVENT_KINDS[e.kind].unit ? ' ' + EVENT_KINDS[e.kind].unit : ''}` : '', e.level || '', e.note || ''].filter(Boolean).join(', ')
 const evRow = e => `<div class="ev-row"><span><b>${escapeHTML(evName(e))}</b><small>${localStamp(new Date(e.at).toISOString()).slice(0, 10) === today() ? '' : new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', '}${hhmm(e.at)}${evAmount(e) ? ' · ' + escapeHTML(evAmount(e)) : ''}</small></span><button class="btn-link" onclick="removeEvent('${escapeHTML(e.id)}')" aria-label="Remove ${EVENT_KINDS[e.kind].name}">Remove</button></div>`
+const evWhen = e => e.kind === 'exercise' ? `${hhmm(e.at)}, ${span(e.amount)}${e.at > Date.now() ? ', planned' : ''}` : hhmm(e.at) + (e.note ? ' · ' + e.note : '')
+const evShort = e => e.kind === 'exercise' ? '' : e.amount == null ? '' : `${e.amount} ${EVENT_KINDS[e.kind].unit}`.trim()
+const mineToo = e => !EVENT_KINDS[e.kind].auto
+window.todayEvents = () => Ev.list.filter(e => mineToo(e) && isToday(new Date(e.at).toISOString())).map(e => ({ at: e.at, html: `
+        <div class="today-row" onclick="openEntry('${escapeHTML(e.id)}')" style="cursor:pointer">
+          <div class="ph typed">${e.kind === 'exercise' ? ICONS.sport : e.kind === 'basal' ? ICONS.insulin : ICONS.more}</div>
+          <div style="min-width:0"><div class="nm">${escapeHTML(evName(e))}</div><div class="tm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHTML(evWhen(e))}</div></div>
+          <div class="vals">${escapeHTML(evShort(e))}</div>
+        </div>` }))
+// History cards. Carbs for sport sit with sport, long-acting insulin with insulin.
+window.historyEvents = () => Ev.list.filter(mineToo).map(e => ({ at: e.at, kind: e.kind === 'exercise' || e.kind === 'carbs' ? 'sport' : e.kind === 'basal' ? 'insulin' : 'other', text: evName(e) + ' ' + (e.note || ''), html: () => eventCardHTML(e) }))
+function eventCardHTML(e) {
+  const open = state.openEntry === e.id, id = escapeHTML(e.id), r = e.kind === 'exercise' && sessionOutcome(e)
+  return `
+  <div class="hcard ${open ? 'exp' : ''}">
+    <div class="hcard-hdr" onclick="toggleEntry('${id}')">
+      <div class="hcard-l"><div class="h-info"><span class="h-name">${escapeHTML(evName(e))}</span><span class="h-time">${escapeHTML(evWhen(e))}</span></div></div>
+      <div class="hcard-r"><span class="h-dose" style="color:var(--text)">${r ? `${r.start} → ${r.end}` : escapeHTML(evShort(e))}</span></div>
+    </div>
+    ${open ? `<div class="hcard-body" style="display:grid;gap:10px">${e.kind === 'exercise' && e.sports ? sportPicker(e) + (e.at < Date.now() ? sessionResultHTML(e) + shotButton(e) : '') : e.level || e.note ? `<p class="set-note" style="margin:0">${escapeHTML([e.level, e.note].filter(Boolean).join(', '))}</p>` : ''}
+      <div class="h-actions" style="border:0;padding:0;margin:0"><button class="h-act-btn h-act-del" onclick="removeEvent('${id}')">Remove</button></div></div>` : ''}
+  </div>`
+}
+window.toggleEntry = id => { state.openEntry = state.openEntry === id ? null : id; render() }
+window.openEntry = id => { showAllHistory(); state.openEntry = id; nav('history') }
 window.eventsHTML = function () {
   const c = state.ev
   if (!c) {
-    const mine = Ev.list.filter(e => !EVENT_KINDS[e.kind].auto && isToday(new Date(e.at).toISOString()))
-    return `<div><div class="lbl" style="margin-bottom:8px">Log something else</div>
-      <div class="again">${Object.entries(EVENT_KINDS).filter(([, k]) => !k.auto).map(([id, k]) => `<button class="ev-chip" onclick="openEvent('${id}')">${k.name}</button>`).join('')}</div>
-      ${mine.length ? `<div class="card" style="margin-top:8px;padding:4px 16px">${mine.map(evRow).join('')}</div>` : ''}</div>`
+    return `<h1 class="pg-title">What happened?</h1>
+      <div class="ev-grid">${Object.entries(EVENT_KINDS).filter(([, k]) => !k.auto).map(([id, k]) => `<button class="ev-chip" onclick="openEvent('${id}')">${k.name}</button>`).join('')}</div>`
   }
   const k = EVENT_KINDS[c.kind]
   return `<section class="card sc enter" aria-label="${k.name}">
@@ -6173,7 +6278,7 @@ window.openEvent = function (kind) {
   const k = EVENT_KINDS[kind], usual = Ev.list.find(e => e.kind === kind)
   const amount = kind === 'basal' ? (usual ? usual.amount : (state.settings.profile || {}).basal) : k.start
   state.ev = { kind, amount: amount == null ? '' : amount, level: k.levels ? k.levels[1] : null, note: '', sport: 'golf', time: hhmm(Date.now() - (k.sport ? 3600000 : 0)), touched: !!k.sport }
-  render()
+  openLog('other')
 }
 window.closeEvent = () => { state.ev = null; render() }
 window.saveEvent = function () {
@@ -6198,9 +6303,9 @@ window.saveEvent = function () {
     console.error('event write failed', err)
     Ev.list = Ev.list.filter(x => x.id !== e.id); Ev.rev++
     if (!state.ev) state.ev = c
-    render(); notify('Not saved. Check your connection and try again.', 'err')
+    openLog('other'); notify('Not saved. Check your connection and try again.', 'err')
   })
-  render()
+  nav('now')
 }
 window.removeEvent = async function (id) {
   const e = Ev.list.find(x => x.id === id)
@@ -6468,6 +6573,11 @@ st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0
 .sp-adv{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}.sp-adv h4{margin:0;font-size:20px;line-height:1.25;font-weight:800;color:var(--text)}.sp-adv h4.bad{color:var(--danger)}
 .sp-adv ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}.sp-adv li{font-size:14px;line-height:1.45;color:var(--text)}.sp-adv li b{font-weight:700}
 .sp-src{font-size:13px;color:var(--muted)}
+#day{display:grid;gap:14px;min-width:0}#day>*{min-width:0}
+.now-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}.now-h small{font-size:14px;color:var(--muted)}.now-h small b{color:var(--text)}
+.now-v{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}.now-v b{font:800 52px/1 var(--sans);font-stretch:112%;color:var(--text)}.now-v span{font-size:15px;font-weight:600;color:var(--muted)}
+.now-r{display:grid;justify-items:end;gap:8px;text-align:right}
+.ev-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ev-grid .ev-chip{min-height:56px;white-space:normal;text-align:left}
 .day{display:grid;gap:10px}.day-h{display:flex;justify-content:space-between;align-items:center;gap:12px}.day-h b{font-size:16px}
 .day-s{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--surface2)}.day-s button{min-height:38px;padding:0 11px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted)}.day-s button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
 .day-n{margin:0;font-size:15px;line-height:1.4;font-weight:600;color:var(--text)}.day-n.bad{color:var(--danger)}.day-w{margin:0;font-size:13px;line-height:1.4;color:var(--muted)}
