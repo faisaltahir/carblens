@@ -27,6 +27,7 @@ test('each reason a result cannot judge a ratio', () => {
   assert.equal(why({ confirmed: false }), 'unconfirmed')
   assert.equal(why({ activeBefore: 2 }), 'earlier')
   assert.equal(why({ foodBefore: true }), 'food')
+  assert.equal(why({ disturbed: true }), 'disturbed')
   assert.equal(why({}, curve(hill, -30, 300, m => m > 100 && m < 180)), 'gap')
   assert.equal(why({}, curve(m => m === 150 ? 61 : hill(m))), 'low')
   assert.equal(G.levelDose(G.follow(curve(hill), ev({ confirmed: false }), later), 8, 40), null)

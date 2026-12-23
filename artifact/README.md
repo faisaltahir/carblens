@@ -24,6 +24,9 @@
   daily Drive snapshot (last 30 days). `glucose.js` follows each meal or insulin-only dose for 4 hours after its last injection. Results
   spoiled by a low, other food or insulin, missing readings, or an unlogged dose are shown but never used for a ratio.
   Nothing here changes a dose or a setting.
+- **Event log**: `events/<id>` (owner-only rule) holds low treatments, exercise, long-acting insulin, illness, alcohol and notes,
+  plus sensor changes and every settings change, added automatically. Each meal keeps `ctx` (settings, active insulin, sensor value and trend
+  when it was logged) and `timing`. Events never change a dose. All of it is in the daily Drive snapshot.
 - Downloads, confirm dialogs and dictation go through artifact capabilities, since the frame blocks
   the browser versions. There is no service worker.
 

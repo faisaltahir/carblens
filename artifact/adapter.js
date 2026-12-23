@@ -161,7 +161,7 @@ async function initCloud() {
     render()
     loadPhotos()
     _saveNow()          // push anything only this device had
-    Glu.loading = glucoseLoad()
+    Glu.loading = Promise.all([glucoseLoad(), eventsLoad()])
     setStatus('Saved', 'ok')
     dailySnapshot()
     pumpDrive()
@@ -192,6 +192,8 @@ const _origSaveNow = window._saveNow
 window._saveNow = function () {
   _origSaveNow()                     // localStorage + IndexedDB cache, as before
   if (!Cloud.ready || !Cloud.db) return
+  stampContext()
+  logSettings()
   const now = new Date().toISOString()
   const ids = new Set()
   for (const m of state.meals) {
@@ -295,6 +297,7 @@ async function writeSnapshot() {
   data.source = 'CarbLens artifact'
   await Glu.loading            // a snapshot taken at start-up waits for the stored readings
   data.glucose = GlucoseLab.slice(Glu.log, Date.now() - 30 * 86400000, Date.now())
+  data.events = Ev.list.slice()
   const fid = await createFile(`snapshot ${day}.json`, { textContent: JSON.stringify(data), contentMimeType: 'application/json', disableConversionToGoogleType: true })
   if (Cloud.drive.snapshotDay === day && Cloud.drive.snapshotId) await trash(Cloud.drive.snapshotId)
   Cloud.drive.snapshotId = fid; Cloud.drive.snapshotDay = day
@@ -530,6 +533,7 @@ async function libreFetch() {
     if (!feed) throw new Error('The Libre file could not be read.')
     Libre.feed = feed; Libre.error = ''
     glucoseAdd(feed.readings)
+    sensorSeen(feed.sensorStart)
     glucoseCatchUp(feed.readings)
     try { localStorage.setItem(LS_LIBRE, Libre.fileId) } catch (e) {}
   } catch (e) {
@@ -732,6 +736,7 @@ function followEvent(m) {
   const at = eventAt(m), doses = DoseMath.dosesOf(m)
   let nextAt = null
   const before = []
+  for (const e of Ev.list) if (e.kind === 'low' && e.at > at && (!nextAt || e.at < nextAt)) nextAt = e.at   // sugar for a low ends the comparison
   for (const o of state.meals) {
     if (o.id === m.id) continue
     const t = eventAt(o), given = DoseMath.dosesOf(o)
@@ -742,6 +747,7 @@ function followEvent(m) {
   return {
     at, doses, nextAt,
     confirmed: typeof (m.dose && m.dose.taken) === 'number' && !(m.dose.split && !m.splitTaken && Date.now() - at < 6 * 3600000),
+    disturbed: Ev.list.some(e => (e.kind === 'exercise' && e.at > at - 12 * 3600000 && e.at < at + 4 * 3600000) || (e.kind === 'alcohol' && e.at > at - 12 * 3600000 && e.at < at + 4 * 3600000) || (e.kind === 'unwell' && Math.abs(e.at - at) < 24 * 3600000)),
     activeBefore: DoseMath.activeInsulin(before, at),
     foodBefore: isInsulinOnly(m) && state.meals.some(o => !isInsulinOnly(o) && at - eventAt(o) >= 0 && at - eventAt(o) < 4 * 3600000)
   }
@@ -749,7 +755,7 @@ function followEvent(m) {
 // The sensor's record of a meal: worked out from the log, or as stored once the log is gone.
 window.sensorFollow = function (m) {
   if (!Glu.log.length) return m.sensor || null
-  const key = m.id + '|' + m.timestamp + '|' + JSON.stringify([m.dose && m.dose.taken, m.dose && m.dose.takenLater, m.splitTakenAt, m.splitTaken, state.meals.length, Math.floor(Date.now() / 60000)])
+  const key = m.id + '|' + m.timestamp + '|' + JSON.stringify([m.dose && m.dose.taken, m.dose && m.dose.takenLater, m.splitTakenAt, m.splitTaken, state.meals.length, Ev.rev, Math.floor(Date.now() / 60000)])
   const hit = Glu.cache.get(m.id)
   if (hit && hit.key === key) return hit.r
   const at = eventAt(m)
@@ -782,6 +788,7 @@ const SPOILED = {
   unconfirmed: 'You didn\'t log the dose you took, so it isn\'t used to judge your ratio.',
   earlier: 'Earlier insulin was still working, so it isn\'t used to judge your ratio.',
   food: 'You had eaten in the 4 hours before, so it isn\'t used to judge your correction factor.',
+  disturbed: 'You logged exercise, alcohol or feeling unwell around it, so it isn\'t used to judge your ratio.',
   low: 'Anything you ate for the low would hide the rest, so it isn\'t used to judge your ratio.'
 }
 function impactText(m, r) {
@@ -821,6 +828,7 @@ function gluChart(from, to, label) {
     if (!isInsulinOnly(o) && eventAt(o) >= from && eventAt(o) <= to) marks.push({ t: eventAt(o), carbs: Math.round(o.nutrition.carbs) })
     for (const d of DoseMath.dosesOf(o)) if (d.units > 0 && d.at >= from && d.at <= to) marks.push({ t: d.at, units: d.units })
   }
+  for (const e of Ev.list) if (e.kind === 'low' && e.at >= from && e.at <= to) marks.push({ t: e.at, carbs: e.amount || 0 })
   // Labels that would touch share one line of text.
   const groups = []
   for (const k of marks.sort((a, b) => a.t - b.t)) {
@@ -881,6 +889,149 @@ window.lastTimeHTML = function (prev) {
   return `<div class="card"><div class="ins-row-h"><b>Last time you had this</b><span class="lbl">${new Date(prev.timestamp).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${prev.nutrition.carbs} g, ${units} u</span></div>${impactHTML(prev)}${r.low < 70 ? '<p class="imp-w">Today\'s dose isn\'t changed for this, so check the total before you take it.</p>' : ''}</div>`
 }
 
+// ── Everything else worth recording ──────────────────────────
+// events/<id>: { id, kind, at, amount, level, note, loggedAt }. They never change a dose. They
+// keep disturbed meals out of the ratio, and are there to analyse later.
+const EVENT_KINDS = {
+  low: { name: 'Treated a low', ask: 'Fast carbs', unit: 'g', start: 15 },
+  exercise: { name: 'Exercise', ask: 'How long', unit: 'min', start: 30, levels: ['Light', 'Moderate', 'Hard'] },
+  basal: { name: 'Long-acting insulin', ask: 'Units taken', unit: 'u' },
+  unwell: { name: 'Feeling unwell', note: 'What is wrong? (optional)' },
+  alcohol: { name: 'Alcohol', ask: 'Drinks', unit: '', start: 1 },
+  note: { name: 'Note', note: 'Stress, bad sleep, new injection site…', needNote: true },
+  sensor: { name: 'New sensor', auto: true },
+  settings: { name: 'Settings changed', auto: true }
+}
+const Ev = { list: [], ready: false, rev: 0 }
+window.Ev = Ev
+async function eventsLoad() {
+  try {
+    const snap = await Cloud.db.collection('events').get()
+    const have = new Set(Ev.list.map(e => e.id))
+    snap.docs.forEach(s => { const e = s.data(); if (e && EVENT_KINDS[e.kind] && isFinite(e.at) && !have.has(s.id)) Ev.list.push({ ...e, id: s.id }) })
+    Ev.list.sort((a, b) => b.at - a.at)
+    Ev.ready = true; Ev.rev++
+    logSettings()
+    if (Libre.feed) sensorSeen(Libre.feed.sensorStart)
+    glucoseRepaint()
+  } catch (e) { console.error('CarbLens: events failed to load', e) }
+}
+function putEvent(e) {
+  Ev.list = [e, ...Ev.list.filter(x => x.id !== e.id)].sort((a, b) => b.at - a.at)
+  Ev.rev++
+  const { id, ...rest } = e
+  return Cloud.db ? Cloud.db.doc('events/' + id).set(rest) : Promise.reject(new Error('CarbLens storage is not connected.'))
+}
+// Every change to the dose settings and profile, so old meals can be read against what was set then.
+function logSettings() {
+  if (!Ev.ready || !Cloud.ready) return
+  const now = JSON.stringify(state.settings), last = Ev.list.find(e => e.kind === 'settings')
+  if (last && last.settings === now) return
+  putEvent({ id: 'settings-' + Date.now(), kind: 'settings', at: Date.now(), settings: now, loggedAt: new Date().toISOString() }).catch(e => console.error('settings log failed', e))
+}
+function sensorSeen(start) {
+  if (!start || !Ev.ready || Ev.list.some(e => e.kind === 'sensor' && Math.abs(e.at - start) < 3600000)) return
+  putEvent({ id: 'sensor-' + start, kind: 'sensor', at: start, loggedAt: new Date().toISOString() }).catch(e => console.error('sensor log failed', e))
+}
+// What was true when a meal or dose was logged. Taken once, never rewritten.
+function stampContext() {
+  const now = Date.now(), l = Libre.feed && Libre.feed.latest
+  for (const m of state.meals) {
+    if (m.ctx || now - eventAt(m) > 10 * 60000) continue
+    const s = state.settings, d = m.dose || {}
+    m.ctx = {
+      icr: s.icr, isf: s.isf, target: s.targetGlucose, maxBolus: s.maxBolus,
+      suggested: d.total, now: d.now, later: d.later, food: d.foodDose, correction: d.correctionDose,
+      active: Math.round(followEvent(m).activeBefore * 100) / 100,
+      glucoseFrom: m.preGlucose ? (state.log.libreAt ? 'libre' : 'typed') : null,
+      libre: l && LibreFeed.isFresh(l.at, now) ? { value: l.value, at: l.at, trend: l.trend ? l.trend.text : null } : null,
+      zone: calZone()
+    }
+  }
+}
+
+const evAmount = e => [e.amount != null ? `${e.amount}${EVENT_KINDS[e.kind].unit ? ' ' + EVENT_KINDS[e.kind].unit : ''}` : '', e.level || '', e.note || ''].filter(Boolean).join(', ')
+const evRow = e => `<div class="ev-row"><span><b>${EVENT_KINDS[e.kind].name}</b><small>${localStamp(new Date(e.at).toISOString()).slice(0, 10) === today() ? '' : new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', '}${hhmm(e.at)}${evAmount(e) ? ' · ' + escapeHTML(evAmount(e)) : ''}</small></span><button class="btn-link" onclick="removeEvent('${escapeHTML(e.id)}')" aria-label="Remove ${EVENT_KINDS[e.kind].name}">Remove</button></div>`
+window.eventsHTML = function () {
+  const c = state.ev
+  if (!c) {
+    const mine = Ev.list.filter(e => !EVENT_KINDS[e.kind].auto && isToday(new Date(e.at).toISOString()))
+    return `<div><div class="lbl" style="margin-bottom:8px">Log something else</div>
+      <div class="again">${Object.entries(EVENT_KINDS).filter(([, k]) => !k.auto).map(([id, k]) => `<button class="ev-chip" onclick="openEvent('${id}')">${k.name}</button>`).join('')}</div>
+      ${mine.length ? `<div class="card" style="margin-top:8px;padding:4px 16px">${mine.map(evRow).join('')}</div>` : ''}</div>`
+  }
+  const k = EVENT_KINDS[c.kind]
+  return `<section class="card sc enter" aria-label="${k.name}">
+      <div class="ins-row-h" style="margin:0"><b>${k.name}</b><button class="btn-link" onclick="closeEvent()">Close</button></div>
+      ${c.kind === 'basal' ? '<p class="set-note">Only a record. It isn\'t counted in your meal doses.</p>' : ''}
+      ${k.ask ? `<label class="io-time"><span>${k.ask}${k.unit ? ` (${k.unit})` : ''}</span><input id="evAmount" type="number" inputmode="decimal" min="0" max="600" value="${escapeHTML(String(c.amount))}" oninput="state.ev.amount=this.value"></label>` : ''}
+      ${k.levels ? `<div class="seg" role="group" aria-label="How hard">${k.levels.map(l => `<button class="${c.level === l ? 'on' : ''}" aria-pressed="${c.level === l}" onclick="state.ev.level='${l}';render()">${l}</button>`).join('')}</div>` : ''}
+      ${k.note ? `<textarea class="field" id="evNote" rows="2" aria-label="${k.note}" placeholder="${k.note}" oninput="state.ev.note=this.value">${escapeHTML(c.note)}</textarea>` : ''}
+      <label class="io-time"><span>${c.kind === 'exercise' ? 'Started at' : 'Time'}</span><input id="evTime" type="time" value="${escapeHTML(c.time)}" oninput="state.ev.time=this.value;state.ev.touched=true"></label>
+      <button class="btn-main" onclick="saveEvent()">Save</button>
+    </section>`
+}
+window.openEvent = function (kind) {
+  const k = EVENT_KINDS[kind], usual = Ev.list.find(e => e.kind === kind)
+  const amount = kind === 'basal' ? (usual ? usual.amount : (state.settings.profile || {}).basal) : k.start
+  state.ev = { kind, amount: amount == null ? '' : amount, level: k.levels ? k.levels[1] : null, note: '', time: hhmm(Date.now()), touched: false }
+  render()
+}
+window.closeEvent = () => { state.ev = null; render() }
+window.saveEvent = function () {
+  const c = state.ev, k = EVENT_KINDS[c.kind], now = Date.now(), amount = Math.round(parseFloat(c.amount) * 10) / 10
+  if (k.ask && !(amount > 0 && amount <= 600)) { notify(`Enter a number for "${k.ask.toLowerCase()}".`, 'err'); return }
+  if (k.needNote && !c.note.trim()) { notify('Write the note first.', 'err'); return }
+  let at = now
+  if (c.touched) {
+    const t = /^(\d\d):(\d\d)/.exec(c.time || '')
+    if (!t) { notify('Enter a time.', 'err'); return }
+    const d = new Date(now); d.setHours(+t[1], +t[2], 0, 0)
+    if (d.getTime() > now + 60000) d.setDate(d.getDate() - 1)   // a later clock time means yesterday
+    at = Math.min(now, d.getTime())
+  }
+  const e = { id: crypto.randomUUID(), kind: c.kind, at, loggedAt: new Date(now).toISOString() }
+  if (k.ask) e.amount = amount
+  if (k.levels) e.level = c.level
+  if (c.note.trim()) e.note = c.note.trim().slice(0, 500)
+  state.ev = null
+  putEvent(e).then(() => { queueDrive('snapshot'); notify(k.name + ' saved', 'ok') }, err => {
+    console.error('event write failed', err)
+    Ev.list = Ev.list.filter(x => x.id !== e.id); Ev.rev++
+    if (!state.ev) state.ev = c
+    render(); notify('Not saved. Check your connection and try again.', 'err')
+  })
+  render()
+}
+window.removeEvent = async function (id) {
+  const e = Ev.list.find(x => x.id === id)
+  if (!e || !(await askConfirm(`Remove "${EVENT_KINDS[e.kind].name}" at ${hhmm(e.at)}?`, 'Remove'))) return
+  try { await Cloud.db.doc('events/' + id).delete() } catch (err) { notify('Could not remove it. Try again.', 'err'); return }
+  Ev.list = Ev.list.filter(x => x.id !== id); Ev.rev++
+  queueDrive('snapshot'); render()
+}
+// Injecting before eating changes the peak a lot, so ask once the dose is logged.
+window.timingHTML = m => `<div><div class="lbl" style="margin-bottom:6px">When did you inject?</div>
+  <div class="seg" role="group" aria-label="When did you inject?">${[['before', '10+ min before eating'], ['with', 'As I ate'], ['after', 'After eating']].map(([k, t]) => `<button style="padding:6px 4px;line-height:1.2;font-size:14px" class="${m.timing === k ? 'on' : ''}" aria-pressed="${m.timing === k}" onclick="setTiming('${m.id}','${k}')">${t}</button>`).join('')}</div></div>`
+window.setTiming = function (id, k) {
+  const m = state.meals.find(x => x.id === id)
+  if (!m) return
+  m.timing = m.timing === k ? null : k
+  save(); render()
+}
+// How much there is to analyse. 14 days is the usual minimum for judging sensor data;
+// 20 clean meals is this app's own bar.
+function dataHTML(s) {
+  const first = Glu.log[0][0], days = Math.min(14, (Date.now() - first) / 86400000), worn = Math.min(100, Math.round(s.hours / Math.max(1, days * 24) * 100))
+  const done = foodMeals().map(sensorFollow).filter(r => r && r.finished), clean = done.filter(r => !r.spoiled).length
+  const mine = Ev.list.filter(e => !EVENT_KINDS[e.kind].auto)
+  return `<div class="card"><div class="ins-row-h"><b>Data so far</b></div>
+      <div class="ins-li"><span>Sensor readings</span><b>${Math.floor(days)} of 14 days</b><span class="lbl">${worn}% of the time covered</span></div>
+      <div class="ins-li"><span>Clean meals</span><b>${clean} of 20</b><span class="lbl">${done.length} followed in all</span></div>
+      <div class="ins-li"><span>Other things logged</span><b>${mine.length}</b><span class="lbl">exercise, lows, long-acting insulin and more</span></div>
+      ${mine.length ? `<details class="notes" style="margin-top:8px"><summary>Latest entries</summary>${mine.slice(0, 15).map(evRow).join('')}</details>` : ''}</div>`
+}
+
 // Insights: time in range, the last 24 hours, and the correction factor seen in practice.
 window.glucoseInsightsHTML = function () {
   const now = Date.now(), s = GlucoseLab.summary(Glu.log, now - 14 * 86400000, now)
@@ -898,6 +1049,7 @@ window.glucoseInsightsHTML = function () {
       <div class="lbl" style="margin:14px 0 6px">Last 24 hours</div>
       ${gluChart(now - 86400000, now, 'Glucose over the last 24 hours')}
     </div>
+    ${dataHTML(s)}
     ${only.length ? `<div class="card"><div class="ins-row-h"><b>What one unit does</b><span class="lbl">insulin without food</span></div>
       <p class="pg-sub">${drops.length >= 3 ? `One unit lowered you by about <b>${Math.round(GlucoseLab.median(drops))} mg/dL</b> across ${drops.length} doses. Your correction factor is set to ${isfNow()}. Talk through any difference with your diabetes team before changing it.` : `${drops.length} of the 3 clean doses needed. A clean one has no food in the 4 hours before or after, no earlier insulin still working and no low.`}</p></div>` : ''}`
 }
@@ -982,6 +1134,7 @@ window.importFromDrive = async function () {
 
 async function mergeBackup(d, legacyPhotos) {
   if (!d || !Array.isArray(d.meals)) throw new Error('That file is not a CarbLens backup')
+  if (Array.isArray(d.events)) for (const e of d.events) if (e && e.id && EVENT_KINDS[e.kind] && isFinite(e.at) && !Ev.list.some(x => x.id === e.id)) putEvent(e)
   if (Array.isArray(d.glucose)) glucoseAdd(LibreFeed.parse({ v: 1, readings: d.glucose }, Date.now()).readings)
   const existing = new Set(state.meals.map(m => m.id))
   const fresh = d.meals.filter(m => m && m.id && !existing.has(m.id)).map(m => {
@@ -1099,6 +1252,9 @@ st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0
 .gc-x{top:0;bottom:0;width:1px;background:var(--text)}.gc-d{width:9px;height:9px;margin:-4.5px;border-radius:50%;background:var(--text);box-shadow:0 0 0 2px var(--surface)}
 .gc-t{position:absolute;top:-20px;transform:translateX(-50%);padding:3px 8px;border-radius:8px;background:var(--ink);color:var(--ink-on);font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none}
 .gc-p [hidden]{display:none}.gc-a{margin-right:28px;display:flex;justify-content:space-between;margin-top:4px;font-size:12px;color:var(--muted)}
+.ev-chip{flex:none;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 14px var(--sans);white-space:nowrap}
+.ev-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.ev-row:first-child{border-top:0}
+.ev-row span{min-width:0}.ev-row b{display:block;font-size:15px}.ev-row small{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .no-dictation #sttBtn{display:none}
 .hdr{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 .sync-btn{min-width:44px;min-height:40px}

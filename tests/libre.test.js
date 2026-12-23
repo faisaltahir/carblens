@@ -31,7 +31,7 @@ function run(answer, props) {
 }
 const loginOK = { status: 0, data: { user: { id: 'u1' }, authTicket: { token: 'T', expires: NOW / 1000 + 86400 } } }
 const me = { patientId: 'p1', firstName: 'Test', lastName: 'Person' }
-const graph = { status: 0, data: { connection: { glucoseMeasurement: point(2, 142, { TrendArrow: 2 }) }, graphData: [point(30, 160), point(15, 150)] } }
+const graph = { status: 0, data: { connection: { sensor: { a: NOW / 1000 - 86400 }, glucoseMeasurement: point(2, 142, { TrendArrow: 2 }) }, graphData: [point(30, 160), point(15, 150)] } }
 const good = (url) => url.endsWith('/auth/login') ? [200, loginOK] : url.endsWith('/connections') ? [200, { status: 0, data: [me] }] : [200, graph]
 
 test('setup signs in, follows the region, hashes the account id and writes the feed', () => {
@@ -43,6 +43,7 @@ test('setup signs in, follows the region, hashes the account id and writes the f
   const feed = r.feed()
   assert.deepEqual(feed.latest, { value: 142, at: NOW - 120000, trend: 'falling' })
   assert.deepEqual(feed.readings.map(x => x[1]), [160, 150, 142])
+  assert.equal(LibreFeed.parse(feed, NOW).sensorStart, NOW - 86400000)
   assert.deepEqual(r.timers, [['syncLibre', 5]])
   assert.ok(!r.file.text.includes('example.com') && !r.file.text.includes('pw'))
 })

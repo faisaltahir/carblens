@@ -19,6 +19,7 @@ const LibreFeed = (() => {
     return {
       latest: l && okValue(l.value) && okTime(l.at, now) ? { value: l.value, at: l.at, trend: TRENDS[l.trend] || null } : null,
       readings: (Array.isArray(raw.readings) ? raw.readings : []).filter(r => Array.isArray(r) && okTime(r[0], now) && okValue(r[1])),
+      sensorStart: okTime(raw.sensorStart, now) && raw.sensorStart > now - 40 * 86400000 ? raw.sensorStart : null,
       problem: raw.problem && raw.problem.message ? String(raw.problem.message).slice(0, 200) : ''
     }
   }

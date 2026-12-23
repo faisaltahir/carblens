@@ -2255,6 +2255,7 @@ function renderInput() {
     </div>
 
     ${window.trackingHTML ? trackingHTML() : ''}
+    ${window.eventsHTML ? eventsHTML() : ''}
 
     ${today.length ? `
     <div class="card">
@@ -2413,7 +2414,7 @@ function renderResult() {
     ${meal && state.splitCheck && state.splitCheck.id === meal.id && activeSplit() === meal ? splitCheckHTML(meal)
       : meal && activeSplit() === meal && Date.now() >= new Date(meal.splitDueAt).getTime() ? `<button class="btn-main" onclick="openSplitCheck('${meal.id}')">Check before the second dose</button>` : ''}
     ${meal ? (typeof meal.dose?.taken === 'number' ? `
-    <div class="card done-line"><span>Logged <b>${meal.dose.taken} u</b> taken${d.split && !meal.splitTaken ? ' so far' : ''}</span>${meal.dose.takenLater > 0 ? '' : '<button class="btn-ghost" style="padding:0 14px" onclick="unconfirmDoseTaken()">Change</button>'}</div>` : `
+    <div class="card done-line"><span>Logged <b>${meal.dose.taken} u</b> taken${d.split && !meal.splitTaken ? ' so far' : ''}</span>${meal.dose.takenLater > 0 ? '' : '<button class="btn-ghost" style="padding:0 14px" onclick="unconfirmDoseTaken()">Change</button>'}</div>${window.timingHTML ? timingHTML(meal) : ''}` : `
     <div class="card">
       <div class="lbl" style="margin-bottom:8px">${d.split ? 'What did you take now?' : 'What did you take?'}</div>
       <div class="took">
@@ -4118,6 +4119,7 @@ function confirmDoseTaken() {
     if (meal.dose.taken >= meal.dose.total) { meal.dose.takenLater = 0; meal.splitTaken = true }
   }
   L.dose = meal.dose
+  meal.doseLoggedAt = new Date().toISOString()
   computeEffectiveICR(meal)
   save()
   render()

@@ -59,7 +59,7 @@ function syncLibre() {
     else p.setProperty('WAIT_UNTIL', String(Date.now() + (e.waitMin || 0) * 60000))
     var problem = { code: e.code || 'unavailable', message: e.message, at: Date.now() }
     if (!old || !old.problem || old.problem.code !== problem.code) {
-      saveFeed_(p, { v: 1, latest: old ? old.latest : null, readings: old ? old.readings : [], problem: problem })
+      saveFeed_(p, { v: 1, latest: old ? old.latest : null, readings: old ? old.readings : [], sensorStart: old ? old.sensorStart : null, problem: problem })
     }
     console.warn(e.message)
   }
@@ -164,7 +164,10 @@ function buildFeed_(data, old, now) {
   if (old && old.latest && (!latest || old.latest.at > latest.at)) latest = old.latest
   var readings = Object.keys(byTime).map(Number).filter(function (t) { return t > now - KEEP_HOURS * 3600000 })
     .sort(function (a, b) { return a - b }).map(function (t) { return [t, byTime[t]] })
-  return { v: 1, latest: latest, readings: readings, problem: null }
+  // When the current sensor was put on (seconds): readings are less exact on the first day.
+  var sensor = (data.connection || {}).sensor || ((data.activeSensors || [])[0] || {}).sensor || {}
+  var started = Number(sensor.a) * 1000 || (old && old.sensorStart) || null
+  return { v: 1, latest: latest, readings: readings, sensorStart: started, problem: null }
 }
 
 // FactoryTimestamp is UTC. Timestamp is the phone's local time, so it is not used.

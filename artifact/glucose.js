@@ -32,6 +32,7 @@ const GlucoseLab = (() => {
   //     nextAt        when the next meal or injection that isn't part of this one happened
   //     activeBefore  units from earlier doses still working at the start
   //     foodBefore    insulin only: carbs eaten in the hours before
+  //     disturbed     exercise, illness or alcohol logged around it
   // `spoiled` says why this one can't be used to judge a ratio or correction factor.
   function follow(log, ev, now) {
     const last = Math.max(ev.at, ...ev.doses.map(d => d.at))
@@ -53,7 +54,7 @@ const GlucoseLab = (() => {
     }
     const cut = until < end
     const spoiled = !finished ? 'unfinished' : low[1] < LOW ? 'low' : cut ? 'overlap' : gap || !close ? 'gap'
-      : !ev.confirmed ? 'unconfirmed' : ev.activeBefore > LEFT_OVER_MAX ? 'earlier' : ev.foodBefore ? 'food' : ''
+      : !ev.confirmed ? 'unconfirmed' : ev.activeBefore > LEFT_OVER_MAX ? 'earlier' : ev.foodBefore ? 'food' : ev.disturbed ? 'disturbed' : ''
     const m = r => Math.round((r[0] - ev.at) / MIN)
     return {
       at: ev.at, until, finished, spoiled, gap,
