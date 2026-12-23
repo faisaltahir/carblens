@@ -11,8 +11,9 @@
   bin), one JPEG per photo, a daily `snapshot YYYY-MM-DD.json` and a `CarbLens meal log` Google Sheet.
   Failed writes stay queued and retry.
 - **Second dose reminder**: a split dose creates a private event in the viewer's primary Google Calendar
-  with a popup at the due time, so the phone alerts even when CarbLens is closed. It follows changes to the
-  dose, and is removed when the dose is marked taken, logged as 0 units, or the meal is deleted. Events are
+  with a popup when the second dose is due, so the phone alerts even when CarbLens is closed. The event asks for a
+  glucose check in CarbLens, not for a fixed dose. It follows changes to the dose, moves when the check is put
+  off, and is removed when the second dose is logged or skipped, 0 units are logged, or the meal is deleted. Events are
   found again by a ref in their description. Settings has a test button. The artifact must declare the
   Google Calendar tools `list_events`, `create_event`, `update_event` and `delete_event`.
 - Downloads, confirm dialogs and dictation go through artifact capabilities, since the frame blocks

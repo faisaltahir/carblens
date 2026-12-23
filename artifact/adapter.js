@@ -410,8 +410,8 @@ async function calSync() {
         if (job.meal) {
           calPaint(job.id)
           const name = String(job.meal.description || 'your meal').replace(/[<>&]/g, ' ').slice(0, 80)
-          await calPut(job.id, job.due, `Second dose due: ${job.meal.dose.later}u`,
-            `${job.meal.dose.later}u planned for: ${name}. Check your glucose first, and skip this if you already took it.`)
+          await calPut(job.id, job.due, `Second dose check: up to ${job.meal.dose.later}u`,
+            `For: ${name}. Do not dose from this reminder alone. Open CarbLens, enter your glucose, and it will suggest how much to take, or to hold.`)
         } else await calRemove(job.id, job.due)
         if (job.drop) delete Cal.done[job.id]
         else Cal.done[job.id] = { key: job.key, due: job.due }
@@ -658,7 +658,7 @@ window.cloudSettingsHTML = function () {
     <div class="set-sec">
       <div class="set-ttl">Second dose reminder</div>
       <div class="group pad">
-        <p class="set-note" style="margin:0">When a dose is split, CarbLens adds the second part to your Google Calendar and your phone alerts you when it is due, even with CarbLens closed. Marking it taken removes it.</p>
+        <p class="set-note" style="margin:0">When a dose is split, CarbLens adds a glucose check to your Google Calendar and your phone alerts you when it is due, even with CarbLens closed. Logging or skipping the second dose removes it.</p>
         <button class="btn-sec" id="calTestBtn" onclick="testPhoneReminder()">Send a test reminder</button>
         <p class="set-note" style="margin:0" id="calTestOut" role="status"></p>
       </div>
