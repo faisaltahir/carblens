@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the Claude artifact version of CarbLens.
 
-Reads ../index.html (the PWA), libre-feed.js and adapter.js, writes artifact/index.html.
+Reads ../index.html (the PWA), libre-feed.js, glucose.js, sport.js and adapter.js, writes artifact/index.html.
 Run after changing either file, then publish artifact/index.html to the artifact.
 
     python3 artifact/build.py
@@ -10,7 +10,7 @@ import pathlib, re
 
 here = pathlib.Path(__file__).resolve().parent
 src = (here.parent / 'index.html').read_text()
-adapter = (here / 'libre-feed.js').read_text() + (here / 'adapter.js').read_text()
+adapter = (here / 'libre-feed.js').read_text() + (here / 'glucose.js').read_text() + (here / 'sport.js').read_text() + (here / 'adapter.js').read_text()
 
 
 def replace(s, old, new):

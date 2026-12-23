@@ -1,7 +1,8 @@
 // CarbLens Libre feed (Google Apps Script)
 //
 // Every 5 minutes this reads your FreeStyle Libre glucose from LibreLinkUp and
-// saves it to one small file in your own Google Drive, which CarbLens reads.
+// saves it to one small file in your own Google Drive, which CarbLens reads. Once a
+// day it also adds the readings to a monthly file, so none are lost.
 // It runs in your Google account. Nothing is sent anywhere else.
 //
 // Before running `setup`, add two script properties (gear icon > Script properties):
@@ -10,10 +11,13 @@
 // Never type them into this code. Steps are in libre/README.md.
 //
 // LibreLinkUp has no official public API, so Abbott can break this at any time.
+//
+// WHOOP is optional: add WHOOP_CLIENT_ID and WHOOP_CLIENT_SECRET, then run `connectWhoop`.
 
 var FEED_NAME = 'CarbLens Libre feed.json'
 var EVERY_MIN = 5
 var KEEP_HOURS = 48
+var ARCHIVE_NAME = 'CarbLens glucose '   // + 2026-12.json, one file a month, kept for good
 var DEFAULT_VERSION = '4.16.0'
 var TRENDS = { 1: 'falling-fast', 2: 'falling', 3: 'steady', 4: 'rising', 5: 'rising-fast' }
 
@@ -45,17 +49,23 @@ function removeTimer_() {
 // The timer runs this.
 function syncLibre() {
   var p = PropertiesService.getScriptProperties()
+  try { syncReadings_(p) } finally { syncWhoop_(p) }
+}
+
+function syncReadings_(p) {
   if (p.getProperty('STOPPED') || Number(p.getProperty('WAIT_UNTIL') || 0) > Date.now()) return
   var old = readFeed_(p)
   try {
-    saveFeed_(p, fetchFeed_(p, old))
+    var feed = fetchFeed_(p, old)
+    saveFeed_(p, feed)
+    try { archive_(p, feed) } catch (e) { console.warn('Monthly file not saved: ' + e.message) }
   } catch (e) {
     // Keep the old readings (CarbLens checks their age) and say what went wrong.
     if (e.stop) p.setProperty('STOPPED', '1')          // needs you: retrying could lock the account
     else p.setProperty('WAIT_UNTIL', String(Date.now() + (e.waitMin || 0) * 60000))
     var problem = { code: e.code || 'unavailable', message: e.message, at: Date.now() }
     if (!old || !old.problem || old.problem.code !== problem.code) {
-      saveFeed_(p, { v: 1, latest: old ? old.latest : null, readings: old ? old.readings : [], problem: problem })
+      saveFeed_(p, { v: 1, latest: old ? old.latest : null, readings: old ? old.readings : [], sensorStart: old ? old.sensorStart : null, problem: problem })
     }
     console.warn(e.message)
   }
@@ -160,7 +170,10 @@ function buildFeed_(data, old, now) {
   if (old && old.latest && (!latest || old.latest.at > latest.at)) latest = old.latest
   var readings = Object.keys(byTime).map(Number).filter(function (t) { return t > now - KEEP_HOURS * 3600000 })
     .sort(function (a, b) { return a - b }).map(function (t) { return [t, byTime[t]] })
-  return { v: 1, latest: latest, readings: readings, problem: null }
+  // When the current sensor was put on (seconds): readings are less exact on the first day.
+  var sensor = (data.connection || {}).sensor || ((data.activeSensors || [])[0] || {}).sensor || {}
+  var started = Number(sensor.a) * 1000 || (old && old.sensorStart) || null
+  return { v: 1, latest: latest, readings: readings, sensorStart: started, problem: null }
 }
 
 // FactoryTimestamp is UTC. Timestamp is the phone's local time, so it is not used.
@@ -189,6 +202,149 @@ function saveFeed_(p, feed) {
   var folders = DriveApp.getFoldersByName('CarbLens')
   f = (folders.hasNext() ? folders.next() : DriveApp.getRootFolder()).createFile(FEED_NAME, text, 'application/json')
   p.setProperty('FILE_ID', f.getId())
+}
+
+// Once a day, add the last two days to this month's file. Overlap is harmless: each
+// reading is stored under its own time.
+function archive_(p, feed) {
+  var day = new Date().toISOString().slice(0, 10)
+  if (p.getProperty('ARCHIVED') === day || !feed.readings.length) return
+  var months = {}
+  feed.readings.forEach(function (r) { var m = new Date(r[0]).toISOString().slice(0, 7); (months[m] = months[m] || []).push(r) })
+  var folder = feedFile_(p).getParents().next()
+  for (var m in months) {
+    var name = ARCHIVE_NAME + m + '.json', found = folder.getFilesByName(name), file = found.hasNext() ? found.next() : null
+    var all = file ? JSON.parse(file.getBlob().getDataAsString()).readings : [], byTime = {}
+    all.concat(months[m]).forEach(function (r) { byTime[r[0]] = r[1] })
+    var text = JSON.stringify({ v: 1, latest: null, readings: Object.keys(byTime).map(Number).sort(function (a, b) { return a - b }).map(function (t) { return [t, byTime[t]] }) })
+    if (file) file.setContent(text); else folder.createFile(name, text, 'application/json')
+  }
+  p.setProperty('ARCHIVED', day)
+}
+
+// ── WHOOP (optional) ─────────────────────────────────────────
+// Uses WHOOP's official API, which is free with a membership. Every 15 minutes it saves the
+// last 30 days of workouts, recovery and sleep to a second file. WHOOP's API has no
+// minute-by-minute heart rate, only averages and time in each zone.
+
+var WHOOP_FEED = 'CarbLens WHOOP feed.json'
+var WHOOP_API = 'https://api.prod.whoop.com'
+var WHOOP_DAYS = 30
+
+// Run this once by hand, then open the link it logs.
+function connectWhoop() {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty('WHOOP_CLIENT_ID')
+  var back = 'https://script.google.com/macros/d/' + ScriptApp.getScriptId() + '/usercallback'
+  if (!id || !p.getProperty('WHOOP_CLIENT_SECRET')) {
+    throw new Error('In WHOOP\'s developer dashboard create an app with this redirect URL: ' + back + ' . Then add WHOOP_CLIENT_ID and WHOOP_CLIENT_SECRET under Project Settings > Script properties and run this again.')
+  }
+  var state = ScriptApp.newStateToken().withMethod('whoopConnected').withTimeout(3600).createToken()
+  p.setProperty('WHOOP_REDIRECT', back)
+  console.log('Open this link and allow access:\n' + WHOOP_API + '/oauth/oauth2/auth?response_type=code&client_id=' + encodeURIComponent(id) +
+    '&redirect_uri=' + encodeURIComponent(back) + '&scope=' + encodeURIComponent('offline read:workout read:recovery read:sleep') + '&state=' + encodeURIComponent(state))
+}
+
+// WHOOP sends you back here. Google checks the state token before calling it.
+function whoopConnected(e) {
+  var p = PropertiesService.getScriptProperties(), text
+  try {
+    if (!e.parameter.code) throw new Error('WHOOP did not give access.')
+    whoopToken_(p, { grant_type: 'authorization_code', code: e.parameter.code, redirect_uri: p.getProperty('WHOOP_REDIRECT') })
+    p.deleteProperty('WHOOP_NEXT')
+    text = 'WHOOP is connected. You can close this page.'
+    var problem = syncWhoop_(p)
+    if (problem) text = 'WHOOP is connected, but the first sync failed: ' + problem
+  } catch (err) { text = 'Not connected. ' + err.message }
+  return HtmlService.createHtmlOutput(text.replace(/&/g, '&amp;').replace(/</g, '&lt;'))
+}
+
+function stopWhoop() {
+  var p = PropertiesService.getScriptProperties()
+  ;['WHOOP_ACCESS', 'WHOOP_EXPIRES', 'WHOOP_REFRESH', 'WHOOP_NEXT'].forEach(function (k) { p.deleteProperty(k) })
+  console.log('WHOOP sync stopped. To remove access fully, also delete the app in WHOOP\'s developer dashboard.')
+}
+
+function whoopToken_(p, body) {
+  body.client_id = p.getProperty('WHOOP_CLIENT_ID')
+  body.client_secret = p.getProperty('WHOOP_CLIENT_SECRET')
+  var res = UrlFetchApp.fetch(WHOOP_API + '/oauth/oauth2/token', { method: 'post', payload: body, muteHttpExceptions: true })
+  var code = res.getResponseCode(), json = null
+  try { json = JSON.parse(res.getContentText()) } catch (e) {}
+  if (code !== 200 || !json || !json.access_token) {
+    throw problem_(code === 400 || code === 401 ? 'whoop-signed-out' : 'unavailable', code === 400 || code === 401 ? 'WHOOP signed out. Run connectWhoop again.' : 'WHOOP did not answer properly (' + code + ').')
+  }
+  // Each refresh token works once, so the new one is saved straight away.
+  if (json.refresh_token) p.setProperty('WHOOP_REFRESH', json.refresh_token)
+  p.setProperty('WHOOP_ACCESS', json.access_token)
+  p.setProperty('WHOOP_EXPIRES', String(Date.now() + Number(json.expires_in || 3600) * 1000))
+}
+
+function whoopList_(p, path) {
+  var out = [], next = ''
+  for (var page = 0; page < 8; page++) {
+    var res = UrlFetchApp.fetch(WHOOP_API + '/developer/v2/' + path + '?limit=25&start=' + new Date(Date.now() - WHOOP_DAYS * 86400000).toISOString() + (next ? '&nextToken=' + encodeURIComponent(next) : ''),
+      { headers: { Authorization: 'Bearer ' + p.getProperty('WHOOP_ACCESS') }, muteHttpExceptions: true })
+    if (res.getResponseCode() === 401) p.deleteProperty('WHOOP_EXPIRES')   // ask for a new one next time
+    if (res.getResponseCode() !== 200) throw problem_('unavailable', 'WHOOP did not answer properly (' + res.getResponseCode() + ').')
+    var j = JSON.parse(res.getContentText())
+    out = out.concat(j.records || [])
+    next = j.next_token
+    if (!next) break
+  }
+  return out
+}
+
+// Returns what went wrong, or ''. It never stops the glucose feed.
+function syncWhoop_(p) {
+  if (!p.getProperty('WHOOP_REFRESH') || Number(p.getProperty('WHOOP_NEXT') || 0) > Date.now()) return ''
+  var lock = LockService.getScriptLock()
+  if (!lock.tryLock(1000)) return ''       // two refreshes at once would sign WHOOP out
+  try {
+    p.setProperty('WHOOP_NEXT', String(Date.now() + 14 * 60000))
+    if (Number(p.getProperty('WHOOP_EXPIRES') || 0) < Date.now() + 120000) whoopToken_(p, { grant_type: 'refresh_token', refresh_token: p.getProperty('WHOOP_REFRESH'), scope: 'offline' })
+    saveWhoop_(p, buildWhoop_(whoopList_(p, 'activity/workout'), whoopList_(p, 'recovery'), whoopList_(p, 'activity/sleep')))
+    return ''
+  } catch (e) {
+    console.warn('WHOOP: ' + e.message)
+    if (e.code === 'whoop-signed-out') {
+      p.deleteProperty('WHOOP_REFRESH')
+      try { var old = readWhoop_(p) || { v: 1, workouts: [], days: [] }; old.problem = { message: e.message }; saveWhoop_(p, old) } catch (err) {}
+    }
+    return e.message
+  } finally { lock.releaseLock() }
+}
+
+function buildWhoop_(workouts, recoveries, sleeps) {
+  var t = function (s) { return new Date(s).getTime() }, slept = {}
+  sleeps.forEach(function (s) { if (s.score && s.score.stage_summary) slept[s.id] = s })
+  return {
+    v: 1, problem: null,
+    workouts: workouts.filter(function (w) { return w.score_state === 'SCORED' && w.score }).map(function (w) {
+      var z = w.score.zone_durations || {}
+      return {
+        id: String(w.id), start: t(w.start), end: t(w.end), sport: w.sport_name, strain: Math.round(w.score.strain * 10) / 10,
+        avg: w.score.average_heart_rate, max: w.score.max_heart_rate, kj: Math.round(w.score.kilojoule),
+        zones: ['zero', 'one', 'two', 'three', 'four', 'five'].map(function (k) { return Math.round((z['zone_' + k + '_milli'] || 0) / 60000) })
+      }
+    }),
+    days: recoveries.filter(function (r) { return r.score_state === 'SCORED' && r.score }).map(function (r) {
+      var s = slept[r.sleep_id], g = s && s.score.stage_summary
+      return {
+        id: String(r.sleep_id || r.cycle_id), at: s ? t(s.end) : t(r.created_at), recovery: r.score.recovery_score, hrv: Math.round(r.score.hrv_rmssd_milli), rhr: r.score.resting_heart_rate,
+        sleepMin: g ? Math.round((g.total_light_sleep_time_milli + g.total_slow_wave_sleep_time_milli + g.total_rem_sleep_time_milli) / 60000) : null
+      }
+    })
+  }
+}
+function whoopFile_(p) {
+  try { var f = DriveApp.getFileById(p.getProperty('WHOOP_FILE_ID')); return f.isTrashed() ? null : f } catch (e) { return null }
+}
+function readWhoop_(p) { var f = whoopFile_(p); return f ? JSON.parse(f.getBlob().getDataAsString()) : null }
+function saveWhoop_(p, feed) {
+  var text = JSON.stringify(feed), f = p.getProperty('WHOOP_FILE_ID') ? whoopFile_(p) : null
+  if (f) { f.setContent(text); return }
+  var folders = DriveApp.getFoldersByName('CarbLens')
+  p.setProperty('WHOOP_FILE_ID', (folders.hasNext() ? folders.next() : DriveApp.getRootFolder()).createFile(WHOOP_FEED, text, 'application/json').getId())
 }
 
 function sha256_(s) {

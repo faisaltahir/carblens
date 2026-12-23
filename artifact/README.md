@@ -20,13 +20,23 @@
   under 10 minutes old fills the glucose box and the second dose check, with its age shown. Typed numbers are
   never replaced. A reading above target within 3 hours of a dose is offered, not filled in. The app runs no
   check and logs nothing by itself. `libre-feed.js` holds the rules that don't need the page.
+- **Glucose log and dose results**: every sensor reading is kept in `glucose/<UTC day>` (owner-only rule) and in the
+  daily Drive snapshot (last 30 days). `glucose.js` follows each meal or insulin-only dose for 4 hours after its last injection. Results
+  spoiled by a low, other food or insulin, missing readings, or an unlogged dose are shown but never used for a ratio.
+  Nothing here changes a dose or a setting.
+- **Event log**: `events/<id>` (owner-only rule) holds low treatments, exercise, long-acting insulin, illness, alcohol and notes,
+  plus sensor changes and every settings change, added automatically. Each meal keeps `ctx` (settings, active insulin, sensor value and trend
+  when it was logged) and `timing`. Events never change a dose. All of it is in the daily Drive snapshot.
+- **Sport**: `sport.js` (`SportLab`) holds the advice rules with their sources. A session is an `exercise` event. The advice never logs
+  anything or changes a dose, and insulin is only mentioned above 270 before sport, at half a correction after active insulin.
+  WHOOP workouts come from `CarbLens WHOOP feed.json` in Drive (written by `libre/Code.gs`) or from a screenshot read by Claude.
 - Downloads, confirm dialogs and dictation go through artifact capabilities, since the frame blocks
   the browser versions. There is no service worker.
 
 ## Build and publish
 
 ```
-python3 artifact/build.py   # ../index.html + libre-feed.js + adapter.js -> artifact/index.html
+python3 artifact/build.py   # ../index.html + libre-feed.js + glucose.js + adapter.js -> artifact/index.html
 ```
 
 Then publish `artifact/index.html` to the CarbLens artifact. Dose maths, UI and prompts live in
