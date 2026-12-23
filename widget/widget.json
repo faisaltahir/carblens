@@ -1,0 +1,4 @@
+{"harness": "2.0", "platform": "android", "name":"CarbLens Now","prompt":"Could we also have a widget for android that shows the combined now chart with a button for logging which opens the app? It needs to show how old the reading is, and make a stale one obvious.",
+"look":{"level":2,"style":"Reading over day line","move":"curve","idea":"Glucose now, how old, and the day behind it","hero":"The latest Libre reading with its trend","archetype":"chart","palette":"deep blue","type":"default, reading bold"},
+"hosts": [],"connector":{"name":"Google Drive","tools":["search_files","read_file_content"]},
+"updates":[{"kind":"clock","origin":"inferred","every":"second"},{"kind":"clock","origin":"inferred","every":10},{"kind":"poll","origin":"inferred","minutes":5}]}
