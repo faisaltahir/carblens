@@ -108,7 +108,7 @@ html[data-theme="light"] {
 }
 html[data-theme="light"] .hdr{background:rgba(244,247,244,0.92)}
 *{box-sizing:border-box;margin:0;padding:0}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 button{cursor:pointer;font-family:var(--sans);border:none;background:none}
 
@@ -149,7 +149,7 @@ button{cursor:pointer;font-family:var(--sans);border:none;background:none}
 .ni-lb{font-size:9px;letter-spacing:.5px}
 
 /* PAGE COMMON */
-.pg{padding:20px 18px;animation:fadein .25s ease}
+.pg{padding:20px 18px}
 @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 .pg-title{font-size:22px;font-weight:800;margin-bottom:4px}
 .pg-sub{font-size:11px;color:var(--dim);margin-bottom:18px}
@@ -738,7 +738,7 @@ html[data-theme="light"] .nm-sug .nut-val,html[data-theme="light"] .nm-sug .stat
   --text:#f2f0eb;--muted:#b2afa8;--dim:#94918a;--ink:#f2f0eb;--ink-on:#0f1114;
   --accent:#4cc07a;--accent-d:#13281c;--accent-g:rgba(76,192,122,.14);
   --warn:#f2b13b;--warn-d:#2c2312;--danger:#ff6b6b;--danger-d:#311616;
-  --split:#86a8ff;--split-d:#18213a;--carb:#ff9152;--carb-d:#33200f;
+  --danger-solid:#c9302c;--split:#86a8ff;--split-d:#18213a;--carb:#ff9152;--carb-d:#33200f;
   --r:16px;--sans:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:var(--sans);
   --inset:rgba(0,0,0,.25);--line:rgba(255,255,255,.08);
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
@@ -746,9 +746,9 @@ html[data-theme="light"] .nm-sug .nut-val,html[data-theme="light"] .nm-sug .stat
 }
 html[data-theme="light"]{
   --bg:#f4f2ec;--surface:#ffffff;--surface2:#ebe8e0;--border:#dedacf;--border-b:#c9c4b6;
-  --text:#15171a;--muted:#55534e;--dim:#6b6962;--ink:#15171a;--ink-on:#ffffff;
-  --accent:#1d7f47;--accent-d:#e3f2e8;--accent-g:rgba(29,127,71,.10);
-  --warn:#9a5f00;--warn-d:#fbf0d9;--danger:#c42b2b;--danger-d:#fbe7e5;
+  --text:#15171a;--muted:#55534e;--dim:#64625b;--ink:#15171a;--ink-on:#ffffff;
+  --accent:#1a7641;--accent-d:#e3f2e8;--accent-g:rgba(29,127,71,.10);
+  --warn:#9a5f00;--warn-d:#fbf0d9;--danger:#c42b2b;--danger-solid:#c42b2b;--danger-d:#fbe7e5;
   --split:#2a57c2;--split-d:#e7edfb;--carb:#c4470d;--carb-d:#fbeadf;
   --inset:rgba(0,0,0,.04);--line:rgba(0,0,0,.08);
   --shadow:0 1px 2px rgba(21,23,26,.06),0 8px 24px rgba(21,23,26,.06);
@@ -927,7 +927,7 @@ body{overflow-x:clip!important}
 .label .parts .t{font-size:14px;font-weight:700}.label .parts .t span{display:block;font-weight:400;color:var(--muted);font-size:13px}
 .label .foot{font-size:13px;color:var(--muted);padding-top:6px;line-height:1.4}
 .label.held{border-style:dashed;opacity:.55}
-.hypo{border-radius:var(--r);background:var(--danger);color:#fff;padding:16px}
+.hypo{border-radius:var(--r);background:var(--danger-solid);color:#fff;padding:16px}
 .hypo b{display:block;font-size:20px;font-weight:800;margin-bottom:4px}
 .hypo p{font-size:15px;line-height:1.45}
 .warn{border-radius:var(--r);border:1px solid var(--warn);background:var(--warn-d);padding:12px 14px;font-size:14px}
@@ -990,7 +990,7 @@ details.notes ul{margin:0 0 14px 18px;font-size:14px;color:var(--muted)}details.
 .ref-row{min-height:52px}.ref-row .v{font-weight:800;font-size:17px;font-stretch:112%;white-space:nowrap}
 .seg2{grid-template-columns:1fr 1fr;min-width:160px}
 .btn-link{min-height:44px;padding:0 4px;font:600 15px var(--sans);color:var(--split);background:none;border:0}
-.danger-t{color:var(--danger)!important}.danger-b{background:var(--danger)!important;color:#fff!important}
+.danger-t{color:var(--danger)!important}.danger-b{background:var(--danger-solid)!important;color:#fff!important}
 .set-about{font-size:13px;color:var(--muted);line-height:1.5;padding:4px 2px 8px}
 .set-about b{color:var(--text)}
 .ins-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
@@ -1011,7 +1011,7 @@ details.notes ul{margin:0 0 14px 18px;font-size:14px;color:var(--muted)}details.
 .ins-prepost{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .ins-prepost div{display:flex;flex-direction:column}.ins-prepost b{font-size:22px;font-weight:800;font-stretch:112%}
 .ins-li{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
-.ins-li:nth-child(2){border-top:0}
+.ins-li:first-child,.ins-row-h+.ins-li{border-top:0}
 .ins-li>span:first-child{font-weight:600}.ins-li>b{grid-row:1/3;grid-column:2;align-self:center;font-size:18px;font-weight:800;font-stretch:112%;color:var(--split)}
 .ins-li .lbl{grid-column:1;font-weight:400}
 .ins-li b.dim{color:var(--dim)}.ins-li b.warn-t{color:var(--warn)}
@@ -1068,7 +1068,7 @@ details.notes ul{margin:0 0 14px 18px;font-size:14px;color:var(--muted)}details.
 @media (prefers-reduced-motion:reduce){
   .main.fresh .enter,.fb.opening,.hcard.opening .hcard-body,.main.fresh .insp>*,.main.fresh .label:not(.held),.toast,.sheet-note,.theme-toggle .tt-svg{animation:fade .2s ease both!important}
   .insp>*{animation-delay:0s!important}
-  :active{transform:none!important}
+  button:active,summary:active,[role=button]:active,.tile:active,.ni:active .ni-ic{transform:none!important}
   .toast.out{transform:translateX(-50%)}
 }
 @keyframes fade{from{opacity:0}}
@@ -1098,12 +1098,85 @@ html:not([data-theme="light"]) .toast.info i{background:#2a57c2}
 .ref{display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;font-size:14px;align-items:baseline}
 .ref b{font-weight:800}.ref span{color:var(--muted)}
 
+
+/* ── polish pass (Emil design-eng + Impeccable reviews, Dec 2026) ── */
+/* native pickers, selects and scrollbars follow the theme */
+:root,html[data-theme="dark"]{color-scheme:dark;--on:#3a404a}
+html[data-theme="light"]{color-scheme:light;--on:#ffffff}
+html.theming *,html.theming *::before,html.theming *::after{transition:none!important}
+/* the chosen option is lifted in both themes; in dark it used to sink into its track */
+.seg button.on,.day-s button.on{background:var(--on)}
+html:not([data-theme="light"]) .ni.on .ni-ic{background:var(--on)}
+/* touch: no grey flash, no double-tap zoom, no text selected by a fast finger */
+button,summary,[role=button],.tile{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+[role=button]{cursor:pointer}
+/* every press eases in and out, instead of snapping to its smaller size */
+.seg button,.day-s button,.ni-ic{transition:background-color .2s var(--ease-out),color .2s ease,transform .16s var(--ease-out)}
+.chip,.btn-link,.h-act-btn,.h-gluco-add,.h-gluco-save,.rem-act,.rem-dismiss,.ev-chip,.photo-prev button,.fav-del-btn{transition:transform .16s var(--ease-out)}
+.day-s button:active,.ev-chip:active,.rem-dismiss:active,.photo-prev button:active,.ch-btn:active,.view-toggle:active,.h-gluco-edit:active,.h-gluco-save:active{transform:scale(.97)}
+.today-row,summary{transition:opacity .16s var(--ease-out)}
+.today-row:active,summary:active{opacity:.6}
+/* one hairline where two met */
+.label .rule-x+.row,.label .rule-m+.row{border-top:0}
+.now-h+.fc{border-top:0;padding-top:0}
+/* the first favourite starts in line with the page */
+.again{scroll-padding-inline:16px}
+.fav-chip-name svg{width:14px;height:14px;margin-right:5px;vertical-align:-2px}
+.btn-sec>svg,.view-toggle>svg{width:18px;height:18px;margin-right:7px;vertical-align:-4px}
+.rem-dismiss,.sheet-x,.h-gluco-edit,.h-gluco-cancel{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:var(--muted)}
+.rem-dismiss svg,.sheet-x svg,.h-gluco-edit svg,.h-gluco-cancel svg{width:18px;height:18px}
+.sheet-x{color:inherit}
+.btn-link{min-width:44px}.btn-link svg{width:18px;height:18px;vertical-align:middle}
+.brand,.sync-btn{min-height:44px!important}.took input{min-height:48px}
+.btn-sec:disabled>svg{fill:currentColor}
+.stt-btn.listening{background:var(--danger-solid)}
+/* small phones: five tabs always fit */
+.nav{padding-inline:4px}.ni{min-width:0;padding-inline:2px}.ni-ic{width:min(56px,100%)}
+/* history: readable sizes, one card deep, days closer together */
+.day-grp{margin-bottom:6px}.hcard{margin-bottom:8px}.hist-search-wrap{margin-bottom:0}
+.view-toggle{min-height:44px;padding:0 14px;border-radius:12px;font-size:14px;font-weight:600;color:var(--text)}
+.hist-search{min-height:48px}
+.h-name{font-size:15px;line-height:1.3;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.h-time,.h-dose{font-size:13px;line-height:1.35;color:var(--muted)}.h-dose{white-space:nowrap}.h-dose.sp{font-weight:600}
+.h-carbs,.h-num{font-size:15px}
+.h-nut-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}
+.hnut{background:none;padding:0;align-items:flex-start;min-width:0;flex-direction:column-reverse}
+.hnut-v{font-size:18px;font-weight:800;font-stretch:112%;line-height:1.2}.hnut-v small{font-size:13px;font-weight:600;color:var(--muted);margin-left:3px}
+.hnut-l{font-size:13px;text-transform:none;color:var(--muted)}
+.h-split-note{border:0;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.4}
+.h-gluco-card,.hcard .fb.card{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:14px 0 0}
+.h-gluco-title{font-size:15px;font-weight:700;color:var(--text);margin:0}
+.h-gluco-lbl{font-size:14px}.h-gluco-val{font-size:16px}.h-gluco-unit{font-size:13px;color:var(--muted)}
+.h-gluco-add,.h-gluco-save{min-height:44px;font-size:14px;border-radius:10px}
+.h-gluco-inp{min-height:44px}
+.h-rise{font-size:14px;line-height:1.4;padding:10px 12px;border:0!important;border-radius:10px;text-align:left}
+.h-notes ul{display:grid;gap:6px}
+.h-notes li{font-size:14px;line-height:1.45;color:var(--muted);padding:0 0 0 14px}
+.h-notes li::before{content:'';left:2px;top:.62em;width:4px;height:4px;border-radius:50%;background:var(--dim)}
+.h-act-btn{min-height:44px;font-size:14px;font-weight:600;border-radius:12px;color:var(--text)}.h-act-del{color:var(--danger)}
+.h-edit-fld label{font-size:13px;font-weight:600;color:var(--muted)}.h-edit-note{font-size:13px;color:var(--muted)}
+.hist-none{font-size:15px}.pg-dose{font-size:12px}.pg-carbs{font-size:13px}
+/* Claude's question: answers the size of a thumb */
+.ch-btn{min-height:44px;padding:0 16px;border-radius:12px;font-size:15px;font-weight:600;color:var(--text)}
+.ch-btn.on{background:var(--ink);border-color:var(--ink);color:var(--ink-on)}
+.clarify-q label{font-size:16px}
+.empty-ico svg{width:46px;height:46px}.empty p{font-size:15px}
+/* insights: blue means insulin, so other results are in ink; long titles keep one line each */
+.ins-li>b{color:var(--text)}
+.ins-head{align-items:center}
+.ins-row-h{flex-wrap:wrap;gap:2px 10px}
+/* a list of openable rows shares hairlines, not a box around each */
+.note-list details.notes{border:0;border-top:1px solid var(--line);border-radius:0;padding:0;background:none}
+.note-list details.notes:first-child{border-top:0}
+.note-list details.notes summary{min-height:52px;padding-right:4px}
+.io-time input{min-height:48px}
+@media (prefers-reduced-motion:reduce){.stt-btn.listening{animation:none}}
 </style>
 </head>
 <body>
 <div class="shell">
   <header class="hdr">
-    <div class="brand" onclick="nav('now')">
+    <div class="brand" role="button" tabindex="0" aria-label="CarbLens, go to Now" onclick="nav('now')">
       <div class="brand-mark">
         <svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#2a57c2"/><path d="M15 15 L15 6.2 A8.8 8.8 0 0 1 22.6 19.4 Z" fill="#ff9152"/><circle cx="15" cy="15" r="10" fill="none" stroke="#f4f2ec" stroke-width="2.6"/><circle cx="15" cy="15" r="1.8" fill="#f4f2ec"/></svg>
       </div>
@@ -1126,8 +1199,8 @@ html:not([data-theme="light"]) .toast.info i{background:#2a57c2}
 
   <main class="main" id="main"></main>
 
-  <nav class="nav">
-    <button class="ni on" id="nav-now" onclick="nav('now')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span><span class="ni-lb">Now</span></button>
+  <nav class="nav" aria-label="Main">
+    <button class="ni on" id="nav-now" aria-current="page" onclick="nav('now')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span><span class="ni-lb">Now</span></button>
     <button class="ni" id="nav-log" onclick="nav('log')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span><span class="ni-lb">Log</span></button>
     <button class="ni" id="nav-history" onclick="nav('history')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></span><span class="ni-lb">History</span></button>
     <button class="ni" id="nav-stats" onclick="nav('stats')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="11"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="14"/></svg></span><span class="ni-lb">Insights</span></button>
@@ -1526,7 +1599,12 @@ function notify(msg, kind) {
     t.lastChild.textContent = msg
     t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''
     clearTimeout(window._toastTimer)
-    window._toastTimer = setTimeout(() => { if (!t) return; t.classList.add('out'); setTimeout(() => t.remove(), 160) }, kind === 'err' ? 6000 : 3500)
+    // One timer covers waiting and leaving, so a new message is never removed with the old one.
+    const leave = () => {
+      if (document.hidden) { window._toastTimer = setTimeout(leave, 1000); return }   // still there when the person comes back
+      t.classList.add('out'); window._toastTimer = setTimeout(() => t.remove(), 160)
+    }
+    window._toastTimer = setTimeout(leave, kind === 'err' ? 6000 : 3500)
   } catch (e) { console.warn('notify failed', e) }
 }
 
@@ -1544,6 +1622,9 @@ const ICONS = {
   mic:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>',
   stop:     '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor"/></svg>',
   camera:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l2-3h8l2 3h3a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+  x:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  star:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg>',
+  list:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
   gallery:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg>'
 }
 
@@ -1663,9 +1744,9 @@ function nav(page) {
   state.page = page
   state.setPage = null
   if (page === 'log') state.logTab = 'food'
-  document.querySelectorAll('.ni').forEach(b => b.classList.remove('on'))
+  document.querySelectorAll('.ni').forEach(b => { b.classList.remove('on'); b.removeAttribute('aria-current') })
   const nb = document.getElementById('nav-' + page)
-  if (nb) nb.classList.add('on')
+  if (nb) { nb.classList.add('on'); nb.setAttribute('aria-current', 'page') }
   document.getElementById('icrDisplay').textContent = state.settings.icr
   render()
 }
@@ -1965,6 +2046,7 @@ async function doRefineAnalysis(extraContext) {
     const meal = state.meals.find(m => m.id === L.currentMealId)
     if (meal) {
       meal.nutrition = result.nutrition
+      if (window.answeredBy) meal.model = window.answeredBy
       // Keep a dose the user already logged as taken; update the recommendation.
       Object.assign(result.dose, loggedParts(meal.dose))
       meal.dose = result.dose
@@ -2006,6 +2088,7 @@ async function doAnalyze(clarifications) {
         id, timestamp: new Date().toISOString(),
         aiCarbs: result.nutrition.carbs,
         lessonsUsed: _lastLessons.length,
+        ...(window.answeredBy ? { model: window.answeredBy } : {}),
         description: L.description || result.nutrition.mealDescription || 'Photo meal',
         imageB64: L.imageB64 || null,
         imageMime: L.imageMime,
@@ -2285,7 +2368,7 @@ function renderNow() {
 function justSaved(id) { return state.just && state.just.id === id && Date.now() - state.just.at < 2500 ? ' just' : '' }
 function todayMealHTML(m) {
   return `
-        <div class="today-row${justSaved(m.id)}" onclick="openLastMeal('${m.id}')" style="cursor:pointer">
+        <div class="today-row${justSaved(m.id)}" role="button" tabindex="0" onclick="openLastMeal('${m.id}')">
           ${m.imageB64 ? `<img src="data:${m.imageMime || 'image/jpeg'};base64,${m.imageB64}" alt="">` : (m.hasImage && !m._noPhoto) ? '<div class="ph loading" aria-label="Photo loading"></div>' : isInsulinOnly(m) ? '<div class="ph pic in" aria-hidden="true">💉</div>' : '<div class="ph pic" aria-hidden="true">🍽️</div>'}
           <div style="min-width:0"><div class="nm">${escapeHTML(m.description || m.nutrition.mealDescription)}</div><div class="tm">${fmtTime(m.timestamp)}${m.preGlucose ? ` · ${m.preGlucose.value}${m.postGlucose ? ` → ${m.postGlucose.value}` : ''} mg/dL` : ''}</div></div>
           <div class="vals">${isInsulinOnly(m) ? '' : `<div class="carb">${m.nutrition.carbs} g</div>`}<div class="ins">${DoseMath.insulinGiven(m.dose)} u</div></div>
@@ -2300,7 +2383,7 @@ function splitBannerHTML() {
   return `<div class="rem-banner ${overdue ? 'rem-due' : ''} enter">
         <div class="rem-txt">
           <div class="rem-title">${overdue ? 'Second dose: check first' : `Second dose check in <span id="splitTimerVal">${fmtCountdown(due - Date.now())}</span>`}</div>
-          <div class="rem-sub">Up to ${sp.dose.later}u · ${escapeHTML((sp.description || 'meal').slice(0, 40))}</div>
+          <div class="rem-sub">Up to ${sp.dose.later} u · ${escapeHTML((sp.description || 'meal').slice(0, 40))}</div>
           ${window.phoneReminderHTML ? phoneReminderHTML(sp) : ''}
         </div>
         <button class="rem-act" onclick="openSplitCheck('${sp.id}')">Check</button>
@@ -2320,7 +2403,7 @@ function attentionHTML() {
         </div>
         <div style="display:flex;align-items:center">
           <button class="rem-act" onclick="openMealForPost('${nudge.id}')">Add</button>
-          <button class="rem-dismiss" onclick="dismissNudge('${nudge.id}')" aria-label="Dismiss">✕</button>
+          <button class="rem-dismiss" onclick="dismissNudge('${nudge.id}')" aria-label="Dismiss">${ICONS.x}</button>
         </div>
       </div>` : ''}`
 }
@@ -2385,12 +2468,12 @@ function renderInput() {
     <div>
       <div class="lbl" style="margin-bottom:8px">Again</div>
       <div class="again">
-        ${state.favourites.map(f => `<button class="fav-chip" onclick="useFavourite('${f.id}')"><span class="fav-chip-name">★ ${escapeHTML(f.name)}</span><span class="fav-chip-carbs">${f.nutrition.carbs} g</span></button>`).join('')}
+        ${state.favourites.map(f => `<button class="fav-chip" onclick="useFavourite('${f.id}')"><span class="fav-chip-name">${ICONS.star}${escapeHTML(f.name)}</span><span class="fav-chip-carbs">${f.nutrition.carbs} g</span></button>`).join('')}
         ${recents.map(m => `<button class="fav-chip" onclick="reuseMeal('${m.id}')"><span class="fav-chip-name">${escapeHTML(m.nutrition?.mealDescription || m.description)}</span><span class="fav-chip-carbs">${m.nutrition.carbs} g</span></button>`).join('')}
       </div>
     </div>` : ''}
 
-    ${L.error ? `<div class="err-box">${escapeHTML(L.error)}</div>` : ''}
+    ${L.error ? `<div class="err-box" role="alert">${escapeHTML(L.error)}</div>` : ''}
     <div class="cta">
       <button class="btn-main" id="analyzeBtn" ${!hasInput || L.loading ? 'disabled' : ''} onclick="doAnalyze()">
         ${L.loading ? '<span class="dots">Counting carbs<span>.</span><span>.</span><span>.</span></span>' : 'Count carbs'}
@@ -2497,7 +2580,7 @@ function renderResult() {
     <div>
       <div class="lbl" style="margin-bottom:6px">How much are you eating?</div>
       <div class="seg" role="group" aria-label="Portion">
-        ${[[0.5, 'Half'], [0.75, 'Three quarters'], [1, 'All of it']].map(([f, t]) => `<button class="${(L.portionScale || 1) === f ? 'on' : ''}" onclick="scalePortion(${f})">${t}</button>`).join('')}
+        ${[[0.5, 'Half'], [0.75, 'Three quarters'], [1, 'All of it']].map(([f, t]) => `<button class="${(L.portionScale || 1) === f ? 'on' : ''}" aria-pressed="${(L.portionScale || 1) === f}" onclick="scalePortion(${f})">${t}</button>`).join('')}
       </div>
     </div>
 
@@ -2523,7 +2606,7 @@ function renderResult() {
       ${(() => {
         const full = d.correctionFull ?? d.correctionDose ?? 0, act = d.activeInsulin || 0
         const used = Math.round((full - d.correctionDose) * 10) / 10
-        return (full !== 0 ? `<div class="row"><span class="k">${full > 0 ? 'Correction' : 'Reduction'}<small>(${L.currentGlucose} − ${s.targetGlucose}) ÷ ${s.isf}</small></span><span class="v">${full > 0 ? '+' : ''}${full} u</span></div>` : '')
+        return (full !== 0 ? `<div class="row"><span class="k">${full > 0 ? 'Correction' : 'Reduction'}<small>(${L.currentGlucose} − ${s.targetGlucose}) ÷ ${s.isf}</small></span><span class="v">${full > 0 ? '+' : '−'}${Math.abs(full)} u</span></div>` : '')
           + (act ? `<div class="row"><span class="k">Earlier insulin<small>about ${act} u still working${d.activeFrom ? ` (${escapeHTML(d.activeFrom)})` : ''}${full > 0 ? '' : ', no correction to take it off'}</small></span><span class="v">${used > 0 ? '−' + used : 0} u</span></div>` : '')
       })()}
       ${d.exactTotal != null && d.exactTotal !== d.total && !d.capped ? `<div class="row"><span class="k">Rounded<small>${d.exactTotal < 0 ? 'nothing to give' : 'to your pen'}</small></span><span class="v">${Math.max(0, d.exactTotal)} → ${d.uncappedTotal} u</span></div>` : ''}
@@ -2542,7 +2625,7 @@ function renderResult() {
       <div class="lbl" style="margin-bottom:8px">${d.split ? 'What did you take now?' : 'What did you take?'}</div>
       <div class="took">
         <button class="step-btn" onclick="stepTaken(-1)" aria-label="One step less">−</button>
-        <input id="takenInput" type="number" inputmode="decimal" min="0" max="100" step="${d.increment || 1}" value="${hypo ? 0 : d.split ? d.now : d.total}" oninput="document.getElementById('takenBtn').textContent='Log '+(this.value||0)+' u taken'">
+        <input id="takenInput" aria-label="Units taken" type="number" inputmode="decimal" min="0" max="100" step="${d.increment || 1}" value="${hypo ? 0 : d.split ? d.now : d.total}" oninput="document.getElementById('takenBtn').textContent='Log '+(this.value||0)+' u taken'">
         <button class="step-btn" onclick="stepTaken(1)" aria-label="One step more">+</button>
       </div>
       <button class="btn-main" id="takenBtn" style="width:100%;margin-top:12px" onclick="confirmDoseTaken()">Log ${hypo ? 0 : d.split ? d.now : d.total} u taken</button>
@@ -2563,6 +2646,7 @@ function renderResult() {
     </div>
 
     ${(() => { const cm = state.meals.find(x => x.id === L.currentMealId); return cm && cm.lessonsUsed ? `<p class="set-note" style="margin:0">Claude took ${cm.lessonsUsed} of your past meal notes into account.</p>` : '' })()}
+    ${meal && window.modelLineHTML ? modelLineHTML(meal) : ''}
     ${n.notes && n.notes.length ? `<details class="notes"><summary>Why these numbers</summary><ul>${n.notes.map(x => `<li>${escapeHTML(x)}</li>`).join('')}</ul></details>` : ''}
 
     ${L.showRefine ? `
@@ -2575,7 +2659,7 @@ function renderResult() {
 
     <div class="row2">
       ${L.showRefine ? '' : `<button class="btn-sec" onclick="openRefine()">Add detail</button>`}
-      ${state.favourites.find(f => f.name === n.mealDescription) ? `<button class="btn-sec" disabled>★ Favourite</button>` : `<button class="btn-sec" onclick="saveAsFavourite()">☆ Favourite</button>`}
+      ${state.favourites.find(f => f.name === n.mealDescription) ? `<button class="btn-sec" disabled>${ICONS.star}Saved</button>` : `<button class="btn-sec" onclick="saveAsFavourite()">${ICONS.star}Favourite</button>`}
     </div>
     <button class="btn-sec" style="width:100%" onclick="resetLog()">Log another meal</button>
     ${meal ? `<button class="btn-link danger-t" style="align-self:center" onclick="deleteMeal('${meal.id}')">Delete this meal</button>` : ''}
@@ -2662,25 +2746,24 @@ function renderClarify() {
   return `
   <div class="pg">
     <div class="center-phase" style="align-items:flex-start;text-align:left;padding:20px 0">
-      <span style="font-size:36px">🔍</span>
       <div class="pg-title">Quick question${c.questions.length > 1 ? 's' : ''}</div>
-      <div class="pg-sub" style="margin-bottom:0">I can see ${escapeHTML(c.partial || 'your meal')} — just need a bit more info.</div>
+      <div class="pg-sub" style="margin-bottom:0">I can see ${escapeHTML(c.partial || 'your meal')}. I just need a bit more info.</div>
     </div>
     ${L.imageB64 ? `<div class="result-img mt-2" style="max-height:150px"><img src="data:${L.imageMime};base64,${L.imageB64}"></div>` : ''}
     <div class="gap-4 mt-4">
       ${c.questions.map(q => `
       <div class="clarify-q">
-        <label>${escapeHTML(q.question)}</label>
+        <label ${q.type === 'text' ? `for="clar_${q.id}"` : ''}>${escapeHTML(q.question)}</label>
         ${q.type === 'text'
           ? `<input class="field" id="clar_${q.id}" value="${escapeHTML(L.clarAnswers[q.id]||'')}" placeholder="Type your answer...">`
-          : `<div class="choices">${(q.options||[]).map((o, oi) => `<button class="ch-btn ${L.clarAnswers[q.id]===o?'on':''}" onclick="setClarChoice('${q.id}',${oi})">${escapeHTML(o)}</button>`).join('')}</div>`
+          : `<div class="choices">${(q.options||[]).map((o, oi) => `<button class="ch-btn ${L.clarAnswers[q.id]===o?'on':''}" aria-pressed="${L.clarAnswers[q.id]===o}" onclick="setClarChoice('${q.id}',${oi})">${escapeHTML(o)}</button>`).join('')}</div>`
         }
       </div>`).join('')}
-      ${L.error ? `<div class="err-box">${L.error}</div>` : ''}
+      ${L.error ? `<div class="err-box" role="alert">${escapeHTML(L.error)}</div>` : ''}
       <div class="row">
-        <button class="btn-sec" onclick="resetLog()">← Start over</button>
+        <button class="btn-sec" onclick="resetLog()">Start over</button>
         <button class="btn-main" id="clarifyContinueBtn" style="flex:1" ${!allAnswered || L.loading ? 'disabled' : ''} onclick="submitClarify()">
-          ${L.loading ? 'Analysing...' : 'Continue →'}
+          ${L.loading ? 'Counting carbs…' : 'Continue'}
         </button>
       </div>
     </div>
@@ -2690,7 +2773,7 @@ function renderClarify() {
 // ── HISTORY ───────────────────────────────────────────────────
 function renderHistory() {
   const others = window.historyEvents ? historyEvents() : []   // sport, lows, long-acting insulin, notes
-  if (!state.meals.length && !others.length) return `<div class="pg"><div class="empty"><span class="empty-ico">◷</span><h2>Nothing logged yet</h2><p>Everything you log will appear here</p></div></div>`
+  if (!state.meals.length && !others.length) return `<div class="pg"><div class="empty"><span class="empty-ico">${ICONS.history}</span><h2>Nothing logged yet</h2><p>Everything you log will appear here</p></div></div>`
 
   const isGrid = state.historyView === 'grid'
   // Search filter (applies before pagination)
@@ -2717,9 +2800,9 @@ function renderHistory() {
     const withPhotos = allPhotos.slice(0, state.gridLimit)
     const gridHasMore = allPhotos.length > state.gridLimit
     return `<div class="pg">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between">
         <div class="pg-title" style="margin-bottom:0">Food Diary</div>
-        <button class="view-toggle" onclick="state.historyView='list';render()">☰ List</button>
+        <button class="view-toggle" onclick="state.historyView='list';render()">${ICONS.list}List</button>
       </div>
       ${withPhotos.length === 0
         ? `<div style="text-align:center;padding:40px 20px;color:var(--muted);font-size:13px">No photos logged yet.<br>Take a photo when logging a meal to build your food diary.</div>`
@@ -2728,8 +2811,8 @@ function renderHistory() {
             <div class="pg-cell" onclick="state.historyView='list';state.meals.forEach(x=>x._expanded=false);toggleHistoryAndSwitch('${m.id}')">
               <img src="data:${m.imageMime||'image/jpeg'};base64,${m.imageB64}" loading="lazy">
               <div class="pg-overlay">
-                <span class="pg-carbs">${m.nutrition.carbs}g</span>
-                <span class="pg-dose">${DoseMath.insulinGiven(m.dose)}u${m.dose.split?'⚡':''}</span>
+                <span class="pg-carbs">${m.nutrition.carbs} g</span>
+                <span class="pg-dose">${DoseMath.insulinGiven(m.dose)} u</span>
               </div>
             </div>`).join('')}
           </div>
@@ -2741,12 +2824,12 @@ function renderHistory() {
   }
 
   return `<div class="pg">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
       <div class="pg-title" style="margin-bottom:0">History</div>
-      <button class="view-toggle" onclick="state.historyView='grid';render()">⊞ Photos</button>
+      <button class="view-toggle" onclick="state.historyView='grid';render()">${ICONS.gallery}Photos</button>
     </div>
     <div class="hist-search-wrap">
-      <input class="hist-search" id="histSearch" type="search" placeholder="Search…" value="${escapeHTML(state.historySearch || '')}">
+      <input class="hist-search" id="histSearch" type="search" aria-label="Search history" placeholder="Search…" value="${escapeHTML(state.historySearch || '')}">
       ${q ? `<span class="hist-search-n">${all.length} match${all.length === 1 ? '' : 'es'}</span>` : ''}
     </div>
     ${window.historyEvents ? `<div class="seg seg5 hk" role="group" aria-label="Show">${[['all', 'All'], ['food', 'Food'], ['insulin', 'Insulin'], ['sport', 'Sport'], ['other', 'Other']].map(([k, t]) => `<button class="${kind === k ? 'on' : ''}" aria-pressed="${kind === k}" onclick="state.historyKind='${k}';state.historyLimit=30;render()">${t}</button>`).join('')}</div>` : ''}
@@ -2792,7 +2875,7 @@ function feedbackHTML(m, sid) {
   return `
       <div class="fb card ${window._fbOpening ? 'opening' : ''}" onclick="event.stopPropagation()">
         <b>How was Claude's estimate?</b>
-        <div class="seg" style="margin-top:10px">${[['low', 'Too low'], ['right', 'About right'], ['high', 'Too high']].map(([k, t]) => `<button class="${v === k ? 'on' : ''}" onclick="setFbVerdict('${m.id}','${k}')">${t}</button>`).join('')}</div>
+        <div class="seg" style="margin-top:10px">${[['low', 'Too low'], ['right', 'About right'], ['high', 'Too high']].map(([k, t]) => `<button class="${v === k ? 'on' : ''}" aria-pressed="${v === k}" onclick="setFbVerdict('${m.id}','${k}')">${t}</button>`).join('')}</div>
         <textarea class="field" id="fb_${sid}" rows="3" style="margin-top:10px;width:100%" placeholder="Anything Claude should know next time? For example: the naan was twice that size, or I went low an hour later.">${escapeHTML(m._fbDraft ?? f?.text ?? '')}</textarea>
         <p class="set-note" style="margin:6px 0 0;font-size:13px">If the carbs were wrong, use Edit to put in the real number too.</p>
         <div class="row2" style="margin-top:10px"><button class="btn-sec" onclick="closeFeedback('${m.id}')">Cancel</button><button class="btn-main" style="min-height:44px;font-size:15px" onclick="saveFeedback('${m.id}','${sid}')">Save</button></div>
@@ -2824,12 +2907,12 @@ function saveFeedback(id, sid) {
 function insulinCardHTML(m) {
   return `
   <div class="hcard ${m._expanded ? 'exp' : ''}">
-    <div class="hcard-hdr" onclick="toggleHistory('${m.id}')">
+    <div class="hcard-hdr" role="button" tabindex="0" aria-expanded="${!!m._expanded}" onclick="toggleHistory('${m.id}')">
       <div class="hcard-l"><div class="h-thumb h-pic in" aria-hidden="true">💉</div><div class="h-info"><span class="h-name">Insulin without food</span><span class="h-time">${fmtTime(m.timestamp)}${m.preGlucose ? ` · ${m.preGlucose.value} mg/dL` : ''}</span></div></div>
-      <div class="hcard-r"><span class="h-num ins">${DoseMath.insulinGiven(m.dose)}u</span><span class="h-dose">rapid</span></div>
+      <div class="hcard-r"><span class="h-num ins">${DoseMath.insulinGiven(m.dose)} u</span><span class="h-dose">rapid</span></div>
     </div>
     ${m._expanded ? `<div class="hcard-body">${window.impactHTML && sensorResult(m) ? `<div class="h-gluco-card" style="margin-bottom:10px">${impactHTML(m)}</div>` : ''}<p class="set-note" style="margin:0 0 10px">Counts as insulin still working for 6 hours after ${fmtTime(m.timestamp)}. Logged wrongly? Delete it and log it again.</p>
-      <div class="h-actions" onclick="event.stopPropagation()"><button class="h-act-btn h-act-del" onclick="deleteMeal('${m.id}')">🗑 Delete</button></div></div>` : ''}
+      <div class="h-actions" onclick="event.stopPropagation()"><button class="h-act-btn h-act-del" onclick="deleteMeal('${m.id}')">Delete</button></div></div>` : ''}
   </div>`
 }
 
@@ -2847,7 +2930,7 @@ function renderHistoryCard(m) {
 
   return `
   <div class="hcard ${isExp ? 'exp' : ''} ${window._openingCard === m.id ? 'opening' : ''}">
-    <div class="hcard-hdr" onclick="toggleHistory('${m.id}')">
+    <div class="hcard-hdr" role="button" tabindex="0" aria-expanded="${!!m._expanded}" onclick="toggleHistory('${m.id}')">
       <div class="hcard-l">
         ${m.imageB64 ? `<img class="h-thumb" src="data:${m.imageMime||'image/jpeg'};base64,${m.imageB64}" alt="" loading="lazy">` : '<div class="h-thumb h-pic" aria-hidden="true">🍽️</div>'}
         <div class="h-info">
@@ -2856,8 +2939,8 @@ function renderHistoryCard(m) {
         </div>
       </div>
       <div class="hcard-r">
-        <span class="h-carbs">${n.carbs}g</span>
-        <span class="h-dose ${d.split ? 'sp' : ''}">${DoseMath.insulinGiven(d)}u ${d.split ? '⚡' : ''}</span>
+        <span class="h-carbs">${n.carbs} g</span>
+        <span class="h-dose ${d.split ? 'sp' : ''}">${DoseMath.insulinGiven(d)} u${d.split ? ' split' : ''}</span>
       </div>
     </div>
     ${isExp ? `
@@ -2865,15 +2948,15 @@ function renderHistoryCard(m) {
       ${m.imageB64 ? `<div class="h-full-img"><img src="data:${m.imageMime||'image/jpeg'};base64,${m.imageB64}" alt="" loading="lazy"></div>` : ''}
 
       <div class="h-nut-row">
-        ${[['Cal',n.calories,'kcal'],['Carbs',n.carbs,'g'],['Protein',n.protein,'g'],['Fat',n.fat,'g'],['Fiber',n.fiber,'g'],['Sugar',n.sugar,'g']].map(([lb,v,u])=>`
-        <div class="hnut"><span class="hnut-v">${v}<span style="font-size:9px;color:var(--dim)">${u}</span></span><span class="hnut-l">${lb}</span></div>`).join('')}
+        ${[['Energy',n.calories,'kcal'],['Carbs',n.carbs,'g'],['Protein',n.protein,'g'],['Fat',n.fat,'g'],['Fibre',n.fiber,'g'],['Sugar',n.sugar,'g']].map(([lb,v,u])=>`
+        <div class="hnut"><span class="hnut-v">${v}<small>${u}</small></span><span class="hnut-l">${lb}</span></div>`).join('')}
       </div>
 
-      ${d.split ? `<div class="h-split-note">⚡ ${splitNoteText(m)}</div>` : ''}
+      ${d.split ? `<div class="h-split-note">${splitNoteText(m)}</div>` : ''}
 
       <!-- GLUCOSE SECTION -->
       <div class="h-gluco-card">
-        <div class="h-gluco-title">🩸 Glucose</div>
+        <div class="h-gluco-title">Glucose</div>
         ${sensed ? impactHTML(m) : ''}
 
         <!-- Pre-meal -->
@@ -2882,13 +2965,13 @@ function renderHistoryCard(m) {
           ${m.preGlucose
             ? `<div class="h-gluco-val-row">
                 <span class="h-gluco-val">${m.preGlucose.value} <span class="h-gluco-unit">mg/dL</span></span>
-                <button class="h-gluco-edit" onclick="event.stopPropagation();clearHistoryGluco('${m.id}','pre')">✕</button>
+                <button class="h-gluco-edit" onclick="event.stopPropagation();clearHistoryGluco('${m.id}','pre')" aria-label="Clear the reading before the meal">${ICONS.x}</button>
                </div>`
             : showPreInput
               ? `<div class="h-gluco-input-row" onclick="event.stopPropagation()">
-                  <input class="h-gluco-inp" id="pre_${sid}" type="number" inputmode="decimal" min="40" max="600" placeholder="mg/dL" autofocus>
+                  <input class="h-gluco-inp" id="pre_${sid}" type="number" inputmode="decimal" min="40" max="600" placeholder="mg/dL" aria-label="Glucose in mg/dL" autofocus>
                   <button class="h-gluco-save" onclick="event.stopPropagation();saveHistoryGluco('${m.id}','pre','pre_${sid}')">Save</button>
-                  <button class="h-gluco-cancel" onclick="event.stopPropagation();cancelHistoryGluco('${m.id}','pre')">✕</button>
+                  <button class="h-gluco-cancel" onclick="event.stopPropagation();cancelHistoryGluco('${m.id}','pre')" aria-label="Cancel">${ICONS.x}</button>
                  </div>`
               : `<button class="h-gluco-add" onclick="event.stopPropagation();editHistoryGluco('${m.id}','pre')">+ Add</button>`
           }
@@ -2900,13 +2983,13 @@ function renderHistoryCard(m) {
           ${m.postGlucose
             ? `<div class="h-gluco-val-row">
                 <span class="h-gluco-val">${m.postGlucose.value} <span class="h-gluco-unit">mg/dL</span></span>
-                <button class="h-gluco-edit" onclick="event.stopPropagation();clearHistoryGluco('${m.id}','post')">✕</button>
+                <button class="h-gluco-edit" onclick="event.stopPropagation();clearHistoryGluco('${m.id}','post')" aria-label="Clear the reading after the meal">${ICONS.x}</button>
                </div>`
             : showPostInput
               ? `<div class="h-gluco-input-row" onclick="event.stopPropagation()">
-                  <input class="h-gluco-inp" id="post_${sid}" type="number" inputmode="decimal" min="40" max="600" placeholder="mg/dL" autofocus>
+                  <input class="h-gluco-inp" id="post_${sid}" type="number" inputmode="decimal" min="40" max="600" placeholder="mg/dL" aria-label="Glucose in mg/dL" autofocus>
                   <button class="h-gluco-save" onclick="event.stopPropagation();saveHistoryGluco('${m.id}','post','post_${sid}')">Save</button>
-                  <button class="h-gluco-cancel" onclick="event.stopPropagation();cancelHistoryGluco('${m.id}','post')">✕</button>
+                  <button class="h-gluco-cancel" onclick="event.stopPropagation();cancelHistoryGluco('${m.id}','post')" aria-label="Cancel">${ICONS.x}</button>
                  </div>`
               : `<button class="h-gluco-add" onclick="event.stopPropagation();editHistoryGluco('${m.id}','post')">+ Add</button>`
           }
@@ -2946,15 +3029,16 @@ function renderHistoryCard(m) {
 
       ${n.notes && n.notes.length ? `<div class="h-notes"><ul>${n.notes.map(nt=>`<li>${escapeHTML(nt)}</li>`).join('')}</ul></div>` : ''}
 
+      ${window.modelLineHTML ? modelLineHTML(m) : ''}
       ${m._editing ? `
       <div class="h-edit-form" onclick="event.stopPropagation()">
         <div class="h-edit-fld">
-          <label>Description</label>
+          <label for="editDesc_${sid}">Description</label>
           <input class="field" id="editDesc_${sid}" value="${escapeHTML(m.description || '')}">
         </div>
         <div class="h-edit-grid">
-          <div class="h-edit-fld"><label>Carbs (g)</label><input class="field" id="editCarbs_${sid}" type="number" inputmode="decimal" min="0" max="300" value="${n.carbs}"></div>
-          <div class="h-edit-fld"><label>Dose taken (u)</label><input class="field" id="editDose_${sid}" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${DoseMath.insulinGiven(m.dose)}"></div>
+          <div class="h-edit-fld"><label for="editCarbs_${sid}">Carbs (g)</label><input class="field" id="editCarbs_${sid}" type="number" inputmode="decimal" min="0" max="300" value="${n.carbs}"></div>
+          <div class="h-edit-fld"><label for="editDose_${sid}">Dose taken (u)</label><input class="field" id="editDose_${sid}" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${DoseMath.insulinGiven(m.dose)}"></div>
         </div>
         <div class="h-edit-note">Edit to correct AI estimates or record what you actually took. Stats recalculate automatically.</div>
         <div class="h-edit-btns">
@@ -2964,8 +3048,8 @@ function renderHistoryCard(m) {
       </div>` : `
       ${feedbackHTML(m, sid)}
       <div class="h-actions" onclick="event.stopPropagation()">
-        <button class="h-act-btn" onclick="startMealEdit('${m.id}')">✎ Edit</button>
-        <button class="h-act-btn h-act-del" onclick="deleteMeal('${m.id}')">🗑 Delete</button>
+        <button class="h-act-btn" onclick="startMealEdit('${m.id}')">Edit</button>
+        <button class="h-act-btn h-act-del" onclick="deleteMeal('${m.id}')">Delete</button>
       </div>`}
     </div>` : ''}
   </div>`
@@ -3603,10 +3687,10 @@ function glucoseStripHTML(glu) {
   const c = Math.round(DoseMath.netCorrection(full, active) * 10) / 10
   const cut = full >= 0.05 && active >= 0.05
   return `
-    ${c > 0 ? `<div class="lgs-corr"><span class="lgs-corr-val">+${c}u</span><span class="lgs-corr-lbl">${cut ? 'correction, after insulin still working' : 'correction'}</span></div>` : ''}
+    ${c > 0 ? `<div class="lgs-corr"><span class="lgs-corr-val">+${c} u</span><span class="lgs-corr-lbl">${cut ? 'correction, after insulin still working' : 'correction'}</span></div>` : ''}
     ${c === 0 && cut ? `<div class="lgs-corr"><span class="lgs-corr-lbl">No correction: earlier insulin is still working</span></div>` : ''}
-    ${c < 0 ? `<div class="lgs-corr"><span class="lgs-corr-val" style="color:var(--split)">${c}u</span><span class="lgs-corr-lbl">reduction</span></div>` : ''}
-    ${read.value < DoseMath.HYPO_THRESHOLD ? `<div class="lgs-alert">⚠ Low — treat first</div>` : ''}`
+    ${c < 0 ? `<div class="lgs-corr"><span class="lgs-corr-val" style="color:var(--split)">−${-c} u</span><span class="lgs-corr-lbl">reduction</span></div>` : ''}
+    ${read.value < DoseMath.HYPO_THRESHOLD ? `<div class="lgs-alert">⚠ Low: treat first</div>` : ''}`
 }
 
 // ── FAVOURITES ────────────────────────────────────────────────
@@ -3987,7 +4071,7 @@ function showInstallBanner() {
   banner.innerHTML = `
     <div style="flex:1;min-width:0"><b>Install CarbLens</b><span>Add it to your home screen</span></div>
     <button class="btn-sm" onclick="doInstall()">Install</button>
-    <button class="sheet-x" onclick="dismissInstall()" aria-label="Dismiss">✕</button>
+    <button class="sheet-x" onclick="dismissInstall()" aria-label="Dismiss">${ICONS.x}</button>
   `;
   document.body.appendChild(banner);
 }
@@ -4016,7 +4100,7 @@ function showiOSHint() {
   hint.className = 'sheet-note'
   hint.innerHTML = `
     <div style="flex:1;min-width:0"><b>Install CarbLens</b><span>Tap Share in Safari, then Add to Home Screen</span></div>
-    <button class="sheet-x" onclick="this.parentElement.remove();localStorage.setItem('cl_install_dismissed','1')" aria-label="Dismiss">✕</button>
+    <button class="sheet-x" onclick="this.parentElement.remove();localStorage.setItem('cl_install_dismissed','1')" aria-label="Dismiss">${ICONS.x}</button>
   `;
   document.body.appendChild(hint);
 }
@@ -4524,10 +4608,10 @@ function snoozeSplit(id, min) {
 }
 function splitNoteText(m) {
   const d = m.dose
-  if (!d.parts && m.splitTaken) return `Split: ${d.now}u now + ${d.later}u after ${d.delay}min`
+  if (!d.parts && m.splitTaken) return `Split: ${d.now} u now + ${d.later} u after ${d.delay} min`
   const [a, b] = DoseMath.dosesOf(m)
-  if (!m.splitTaken) return `Split: ${a.units}u first, up to ${d.later}u later after a check`
-  return b ? `Split: ${a.units}u first + ${b.units}u at ${fmtTime(new Date(b.at).toISOString())}` : `Split: ${a.units}u first, no second dose`
+  if (!m.splitTaken) return `Split: ${a.units} u first, up to ${d.later} u later after a check`
+  return b ? `Split: ${a.units} u first + ${b.units} u at ${fmtTime(new Date(b.at).toISOString())}` : `Split: ${a.units} u first, no second dose`
 }
 
 function dismissNudge(id) {
@@ -4583,9 +4667,14 @@ function applyTheme() {
   if (pref === 'auto') {
     mode = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
   }
-  document.documentElement.setAttribute('data-theme', mode)
+  const root = document.documentElement
+  // Everything changes colour at once, instead of each part fading at its own speed.
+  root.classList.add('theming')
+  root.setAttribute('data-theme', mode)
+  void root.offsetWidth
+  requestAnimationFrame(() => root.classList.remove('theming'))
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.content = mode === 'light' ? '#f4f7f4' : '#09100d'
+  if (meta) meta.content = mode === 'light' ? '#f4f2ec' : '#0f1114'
   const moon = document.getElementById('themeIconMoon')
   const sun = document.getElementById('themeIconSun')
   if (moon && sun) {
@@ -4606,6 +4695,11 @@ window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', ()
   if ((localStorage.getItem('cl_theme') || 'auto') === 'auto') applyTheme()
 })
 applyTheme()
+
+// Rows that open something work from a keyboard or switch, like any button.
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[role=button]:not(button)')) { e.preventDefault(); e.target.click() }
+})
 
 window.addEventListener('load', () => { setTimeout(showiOSHint, 1500); });
 // Flush any pending debounced save when app is backgrounded or closed

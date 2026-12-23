@@ -2,7 +2,7 @@
 
 `artifact/index.html` is the same app as `../index.html`, built to run inside Claude:
 
-- **Meal analysis** uses Claude Sonnet through the artifact's `sample` capability, billed to the
+- **Meal analysis** uses the newest Claude Sonnet (`CLAUDE_MODELS` in `adapter.js`; each meal keeps `model`, the one that answered) through the artifact's `sample` capability, billed to the
   viewer's Claude plan. No API key. The old `callGemini(parts)` signature is kept, so prompts are unchanged.
 - **Storage** is the artifact database (owner-only rules on `meals/`, `photos/`, `config/`), mirrored
   to localStorage for a fast start. A new phone loads the same history.

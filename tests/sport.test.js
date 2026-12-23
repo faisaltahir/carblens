@@ -81,7 +81,7 @@ test('foods for sport carbs land near the grams asked for', () => {
 })
 test('a low gets fast sugar only', () => {
   const t = S.portions(17.5, S.FAST).map(x => x.text).join(', ')
-  assert.equal(t, '4 glucose tablets, 200 ml of fruit juice, 150 ml of regular soft drink, not diet')
+  assert.equal(t, '4 glucose tablets, 200 ml of fruit juice, 150 ml of regular (not diet) soft drink')
   assert.ok(!/banana|date|bar/.test(S.FAST.map(f => f.one || f.ml).join(' ')))
 })
 

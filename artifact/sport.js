@@ -193,7 +193,7 @@ const SportLab = (() => {
   const FAST = [
     { one: 'glucose tablet', many: 'glucose tablets', g: 4, step: 1 },
     { ml: 'fruit juice', per100: 10 },
-    { ml: 'regular soft drink, not diet', per100: 10.5 }
+    { ml: 'regular (not diet) soft drink', per100: 10.5 }
   ]
   // Up to three portions that come within 30% of the grams asked for. Each says what it really holds.
   function portions(grams, list, max = 3) {
