@@ -5669,7 +5669,7 @@ function whoopApply() {
     }
   }
   // The first script named a day after its sleep. The newer one uses WHOOP's day, so drop the old copies.
-  const isOld = id => /^whoop-day-.*-/.test(id)
+  const isOld = id => /^whoop-day-[0-9a-f]{8}-/.test(id)      // a sleep's UUID; WHOOP day ids are numbers, often negative
   if (Whoop.feed.days.some(d => !isOld('whoop-day-' + d.id))) {
     for (const e of Ev.list.filter(e => e.kind === 'body' && isOld(e.id))) {
       Cloud.db.doc('events/' + e.id).delete().catch(err => console.error('old WHOOP day not removed', err))
