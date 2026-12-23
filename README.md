@@ -14,7 +14,8 @@ storage access.
 - Never negative; capped at your max bolus (the breakdown shows how much was cut).
 - Carb estimates above 300 g are capped and flagged.
 - Glucose is mg/dL. Values under 20 (looks like mmol/L) or above 600 are ignored with a warning.
-- Split doses: correction plus 60% of the food insulin now, the rest 90 min later. The two parts always add up to the total.
+- Split doses: correction plus 60% of the food insulin now, the rest 60 to 180 min
+  later depending on the meal's fat and protein (`splitDelay`), or at a time you pick. The two parts always add up to the total.
 
 ## Tests
 
