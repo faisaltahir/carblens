@@ -493,7 +493,6 @@ window.testPhoneReminder = async function () {
 // box, with its age beside it. It never runs a check or logs anything by itself.
 const LIBRE_FILE = 'CarbLens Libre feed.json'
 const LS_LIBRE = 'cl_libre_file'
-const LIBRE_STACK_MIN = 180   // after a dose this recent, a reading above target is offered, not filled in
 const Libre = { fileId: localStorage.getItem(LS_LIBRE) || '', feed: null, busy: false, triedAt: 0, error: '' }
 window.Libre = Libre
 
@@ -540,24 +539,17 @@ async function libreFetch() {
 const libreOn = window.libreOn = () => !!Libre.fileId
 const libreFresh = () => { const l = Libre.feed && Libre.feed.latest; return l && LibreFeed.isFresh(l.at, Date.now()) ? l : null }
 const libreAge = at => { const m = Math.max(0, Math.round((Date.now() - at) / 60000)); return m < 1 ? 'just now' : `${m} min ago` }
-// The dose still working that makes filling in a high reading risky, or null.
-function libreHold(l) {
-  if (!(calcCorrectionDose(l.value) > 0)) return null
-  return recentDoses().filter(d => Date.now() - d.at < LIBRE_STACK_MIN * 60000).pop() || null
-}
-
 // Bring the open boxes in line with the feed. A number the person typed is never replaced.
 function libreApply() {
   const L = state.log, l = libreFresh()
   if ((L.phase === 'input' || L.phase === 'clarifying') && !L.loading && (L.libreAt || !L.currentGlucose)) {
     const inp = document.getElementById('currentGluInput')
     const typing = inp && document.activeElement === inp
-    const use = l && (L.libreUse || !libreHold(l)) ? l : null
+    const use = l
     if (!typing || (L.libreAt && !use)) {
       const v = use ? use.value : null
       if (v !== L.currentGlucose) { _setGlucose(v); if (inp) inp.value = v || '' }
       L.libreAt = use ? use.at : null
-      if (!use) L.libreUse = false
     }
   }
   const line = document.getElementById('libreLine')
@@ -578,7 +570,7 @@ function libreFillSplit(c) {
 }
 const _setGlucose = window.setCurrentGlucose
 window.setCurrentGlucose = function (v) {
-  state.log.libreAt = null; state.log.libreUse = false
+  state.log.libreAt = null
   _setGlucose(v)
   const line = document.getElementById('libreLine')
   if (line) line.innerHTML = libreLine()
@@ -620,7 +612,6 @@ for (const fn of ['doAnalyze', 'useFavourite']) {
 }
 
 const libreTrend = l => l.trend ? ` <span aria-hidden="true">${l.trend.arrow}</span> ${l.trend.text}` : ''
-const librePrick = l => l.value < 70 || (l.trend && /fast/.test(l.trend.text)) ? ' Do a finger-prick to confirm.' : ''
 function libreLine() {
   if (!libreOn()) return ''
   const L = state.log, l = libreFresh(), last = Libre.feed && Libre.feed.latest
@@ -629,9 +620,8 @@ function libreLine() {
     const why = (Libre.feed && Libre.feed.problem) || Libre.error
     return `<b>No current Libre reading.</b> ${last ? `The last was ${last.value} at ${localStamp(new Date(last.at).toISOString()).slice(0, 10) === today() ? '' : 'an earlier day, '}${fmtTime(new Date(last.at).toISOString())}. ` : ''}${escapeHTML(why)} Enter your glucose yourself. <button class="btn-link" onclick="libreRefresh()">Try again</button>`
   }
-  if (L.libreAt) return `From your Libre, ${libreAge(l.at)}${libreTrend(l)}.${librePrick(l)}`
-  const hold = !L.currentGlucose && libreHold(l)
-  return `Libre: <strong>${l.value}</strong>${libreTrend(l)}, ${libreAge(l.at)}. ${hold ? `Not filled in, because insulin from ${fmtTime(new Date(hold.at).toISOString())} is still working and a correction could stack on it.` : ''}${librePrick(l)} <button class="btn-link" onclick="libreUse()">Use it</button>`
+  if (L.libreAt) return `From your Libre, ${libreAge(l.at)}${libreTrend(l)}.`
+  return `Libre: <strong>${l.value}</strong>${libreTrend(l)}, ${libreAge(l.at)}. <button class="btn-link" onclick="libreUse()">Use it</button>`
 }
 window.libreLineHTML = () => `<div class="libre-line" id="libreLine" role="status">${libreLine()}</div>`
 window.libreSplitHTML = () => {
@@ -642,7 +632,7 @@ window.libreRefresh = () => libreFetch()
 window.libreUse = function () {
   const l = libreFresh(), L = state.log
   if (!l) { libreApply(); return }
-  L.currentGlucose = null; L.libreUse = true
+  L.currentGlucose = null
   if (document.activeElement) document.activeElement.blur()
   libreApply()
 }

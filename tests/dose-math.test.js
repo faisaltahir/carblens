@@ -165,12 +165,26 @@ test('split skipped with a reason when it cannot work', () => {
   assert.match(allNow.splitNote, /nothing to give later/)
 })
 
-test('stacking note only for a correction within 2h of a real dose', () => {
-  const recent = calc({ carbs: 30, glucose: 200, lastDose: { units: 8, minutesAgo: 45 } })
-  assert.match(recent.warnings.join(' '), /8u 45 min ago/)
-  assert.equal(calc({ carbs: 30, glucose: 200, lastDose: { units: 8, minutesAgo: 150 } }).warnings.length, 0)
-  assert.equal(calc({ carbs: 30, glucose: 90, lastDose: { units: 8, minutesAgo: 30 } }).warnings.length, 0)
-  assert.equal(calc({ carbs: 30, glucose: 200, lastDose: null }).warnings.length, 0)
+test('earlier insulin comes off a correction, never off food', () => {
+  const at = o => calc({ carbs: 55, glucose: 200, ...o })      // food 10, correction 2.5
+  assert.equal(at({}).total, 13)
+  assert.equal(at({ active: 1.5 }).correctionDose, 1)
+  assert.equal(at({ active: 1.5 }).correctionFull, 2.5)
+  assert.equal(at({ active: 1.5 }).total, 11)
+  assert.equal(at({ active: 9 }).correctionDose, 0)
+  assert.equal(at({ active: 9 }).total, 10)
+  assert.equal(at({ active: 9, glucose: 60 }).correctionDose, -1)     // a low reading still cuts the dose
+  assert.equal(at({ active: NaN }).total, 13)
+  for (let a = 0, last = 99; a <= 12; a += 0.25) { const t = at({ active: a }).total; assert.ok(t <= last && t >= 10); last = t }
+})
+
+test('warns about earlier insulin only when it matters', () => {
+  const w = o => calc({ carbs: 55, ...o }).warnings.join(' ')
+  assert.match(w({ active: 3 }), /Enter your glucose/)
+  assert.equal(w({ active: 0.5 }), '')
+  assert.equal(w({ active: 3, glucose: 110 }), '')
+  assert.match(w({ active: 3, activeNoFood: 3, glucose: 110 }), /without food/)
+  assert.equal(w({ active: 2, activeNoFood: 2, glucose: 200 }), '')
 })
 
 test('settings validation matches the calculator', () => {
