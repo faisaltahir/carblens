@@ -892,7 +892,15 @@ body{overflow-x:clip!important}
 .meta .state{font-weight:600}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--surface2)}
 .seg button{min-height:44px;border-radius:11px;font-size:15px;font-weight:600;color:var(--muted);transition:background-color .2s var(--ease),color .2s ease}
-.seg5{grid-template-columns:repeat(5,1fr)}.seg button:disabled{opacity:.35}
+.seg5{grid-template-columns:repeat(5,1fr)}.hk{margin-bottom:4px}.hk button{font-size:14px}
+.logtabs{padding-bottom:0}.logtabs+.pg{padding-top:14px}
+.qa{display:grid;gap:8px}.qa button{display:grid;justify-items:center;align-content:center;gap:6px;min-height:72px;border-radius:var(--r);border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 14px var(--sans);transition:transform .16s var(--ease)}
+.qa svg{width:24px;height:24px}.qa .primary{background:var(--ink);border-color:var(--ink);color:var(--ink-on)}.qa button:active{transform:scale(.97)}
+.today-row .ph svg{width:20px;height:20px}
+.today-row.just{animation:justIn 1.8s ease-out both;border-radius:10px}
+@keyframes justIn{from{background:var(--split-d);box-shadow:0 0 0 6px var(--split-d)}to{background:transparent;box-shadow:0 0 0 6px transparent}}
+@media (prefers-reduced-motion:reduce){.today-row.just{animation:none}}
+.seg button:disabled{opacity:.35}
 .sc{display:grid;gap:12px}.sc #scResult{display:grid;gap:12px}.sc p{margin:0;font-size:15px;line-height:1.45}.sc .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sc .big{display:flex;align-items:center;gap:14px}.sc .big .n{font:900 64px/.95 var(--sans);font-stretch:122%;color:var(--split)}.sc .big .n small{font-size:.45em}.sc .big .w{font-weight:700}.sc .big .w span{display:block;font-weight:500;font-size:14px;color:var(--muted)}.sc .btn-sec{min-height:48px}.sc .seg button{padding:6px 0;line-height:1.2}.sc-arr{display:block;font-size:19px;font-weight:700}.sc .row{justify-content:space-between;align-items:baseline;padding:8px 0;border-top:1px solid var(--border);font-size:15px}.sc .row .k{font-weight:600}.sc .row .k small{display:block;font-weight:400;font-size:13px;color:var(--muted)}.sc .row .v{font-weight:800;white-space:nowrap}.sc details .set-note{padding:8px 0 12px;font-size:13px}
 .io-time{display:flex;justify-content:space-between;align-items:center;font-weight:600}.io-time input{min-height:48px;padding:0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text);font:700 17px var(--sans)}
 .split-when{margin-top:12px}.split-when .lbl{margin-bottom:6px}.split-when p{margin:8px 0 0;font-size:14px;line-height:1.45;color:var(--muted)}
@@ -1047,7 +1055,7 @@ details.notes ul{margin:0 0 14px 18px;font-size:14px;color:var(--muted)}details.
 }
 @keyframes fade{from{opacity:0}}
 /* toast: ink pill, kind shown by a small dot (not a coloured border) */
-.toast{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top));z-index:300;display:flex;align-items:flex-start;gap:10px;width:max-content;max-width:min(440px,calc(100% - 32px));padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--ink-on);font-family:var(--sans);font-size:15px;font-weight:500;line-height:1.35;box-shadow:0 8px 28px rgba(0,0,0,.22);transform:translateX(-50%);animation:toastIn .22s var(--ease) both}
+.toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));z-index:300;display:flex;align-items:flex-start;gap:10px;width:max-content;max-width:min(440px,calc(100% - 32px));padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--ink-on);font-family:var(--sans);font-size:15px;font-weight:500;line-height:1.35;box-shadow:0 8px 28px rgba(0,0,0,.22);transform:translateX(-50%);animation:toastIn .22s var(--ease) both}
 .toast i{flex:none;width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--split)}
 html:not([data-theme="light"]) .toast.info i{background:#2a57c2}
 .toast.ok i{background:var(--carb)}
@@ -1061,6 +1069,9 @@ html:not([data-theme="light"]) .toast.info i{background:#2a57c2}
 /* history, stats, settings: lighter touch on existing parts */
 .hcard,.stat-card,.integ-card,.about-card,.narrative-card,.tod-card,.sum-cell{border-radius:var(--r)!important}
 .h-name{font-weight:700}.h-carbs{color:var(--carb)!important;font-weight:800}
+.h-pic,.today-row .ph.pic{display:grid;place-items:center;font-size:22px;line-height:1;background:var(--surface2);border:0}
+.h-pic.sp,.today-row .ph.pic.sp{background:var(--accent-d)}.h-pic.in,.today-row .ph.pic.in{background:var(--split-d)}.h-pic.lo,.today-row .ph.pic.lo{background:var(--danger-d)}.h-pic.cb,.today-row .ph.pic.cb{background:var(--carb-d)}
+.h-num{font-size:13px;font-weight:800;font-family:var(--mono);color:var(--text);white-space:nowrap}.h-num.ins{color:var(--split)}.h-num.carb{color:var(--carb)}
 .stat-v,.sv,.sum-v,.iv-num{font-family:var(--sans)!important;font-stretch:112%;font-weight:800}
 .nm-carb .nut-val,.nm-carb .stat-v{color:var(--carb)!important}
 .nut-cell,.stat-card{background:var(--surface)!important;border-color:var(--border)!important}
@@ -1074,7 +1085,7 @@ html:not([data-theme="light"]) .toast.info i{background:#2a57c2}
 <body>
 <div class="shell">
   <header class="hdr">
-    <div class="brand" onclick="nav('log')">
+    <div class="brand" onclick="nav('now')">
       <div class="brand-mark">
         <svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#2a57c2"/><path d="M15 15 L15 6.2 A8.8 8.8 0 0 1 22.6 19.4 Z" fill="#ff9152"/><circle cx="15" cy="15" r="10" fill="none" stroke="#f4f2ec" stroke-width="2.6"/><circle cx="15" cy="15" r="1.8" fill="#f4f2ec"/></svg>
       </div>
@@ -1098,7 +1109,8 @@ html:not([data-theme="light"]) .toast.info i{background:#2a57c2}
   <main class="main" id="main"></main>
 
   <nav class="nav">
-    <button class="ni on" id="nav-log" onclick="nav('log')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span><span class="ni-lb">Log</span></button>
+    <button class="ni on" id="nav-now" onclick="nav('now')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span><span class="ni-lb">Now</span></button>
+    <button class="ni" id="nav-log" onclick="nav('log')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span><span class="ni-lb">Log</span></button>
     <button class="ni" id="nav-history" onclick="nav('history')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></span><span class="ni-lb">History</span></button>
     <button class="ni" id="nav-stats" onclick="nav('stats')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="11"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="14"/></svg></span><span class="ni-lb">Insights</span></button>
     <button class="ni" id="nav-settings" onclick="nav('settings')"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="8" x2="13" y2="8"/><line x1="17" y1="8" x2="21" y2="8"/><circle cx="15" cy="8" r="2"/><line x1="3" y1="16" x2="9" y2="16"/><line x1="13" y1="16" x2="21" y2="16"/><circle cx="11" cy="16" r="2"/></svg></span><span class="ni-lb">Settings</span></button>
@@ -1408,7 +1420,9 @@ if (typeof module !== 'undefined') module.exports = DoseMath
 // ── GEMINI CONFIG — key stored in localStorage as cl_gemini_key ──
 
 let state = {
-  page: 'log',
+  page: 'now',    // now | log | history | stats | settings
+  logTab: 'food', // food | insulin | sport | other
+  historyKind: 'all',
   meals: [],
   favourites: [], // saved meal templates
   settings: { icr: 5.5, isf: 40, targetGlucose: 100, maxBolus: 25, doseIncrement: 1 }, // ISF = mg/dL drop per 1u; maxBolus = safety cap (u); doseIncrement = pen step (1 or 0.5u)
@@ -1472,6 +1486,9 @@ function notify(msg, kind) {
 // Inline stroke icons (Lucide-style). They inherit colour via currentColor
 // and size via CSS, so they look identical on every device — unlike emoji.
 const ICONS = {
+  insulin:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2l4 4M20 4l-3.5 3.5M14 5l5 5M16.5 7.5L8 16l-3.5.5L5 13l8.5-8.5M4.5 16.5L2 22"/></svg>',
+  sport:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14.5" cy="4.5" r="1.8"/><path d="M6 10l4-2.5 4 1.5-2.5 5 3 2.5V21M11.5 14L9 17.5H5M14 9l2 2.5h3"/></svg>',
+  more:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>',
   log:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>',
   history:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>',
   stats:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="11"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="14"/></svg>',
@@ -1594,12 +1611,29 @@ load()
 // ── ROUTING ───────────────────────────────────────────────────
 function nav(page) {
   if (state.page !== page) window.scrollTo(0, 0)
+  if (state.page === 'log' && page !== 'log') finishLoggedMeal()
   state.page = page
+  if (page === 'log') state.logTab = 'food'
   document.querySelectorAll('.ni').forEach(b => b.classList.remove('on'))
   const nb = document.getElementById('nav-' + page)
   if (nb) nb.classList.add('on')
   document.getElementById('icrDisplay').textContent = state.settings.icr
   render()
+}
+
+// Go straight to one kind of entry. Half-filled forms are kept.
+function openLog(tab) { nav('log'); setLogTab(tab) }
+function setLogTab(tab) {
+  if (state.logTab !== tab) window.scrollTo(0, 0)
+  state.logTab = tab
+  if (tab === 'insulin' && !(state.insulinOnly && state.insulinOnly.touched)) state.insulinOnly = { units: state.insulinOnly?.units || '', time: hhmm(Date.now()), touched: false }
+  if (tab === 'sport' && window.prepSport) prepSport()
+  render()
+}
+// Once the dose is logged the result screen has done its job, so Log starts fresh next time.
+function finishLoggedMeal() {
+  const L = state.log, m = L.phase === 'result' && state.meals.find(x => x.id === L.currentMealId)
+  if (L.phase === 'result' && (!m || typeof m.dose.taken === 'number' || !(m.dose.total > 0))) resetLog()
 }
 
 // ── ANALYSIS ──────────────────────────────────────────────────
@@ -2144,7 +2178,8 @@ function render() {
     m.classList.add('fresh'); clearTimeout(_freshTimer)
     _freshTimer = setTimeout(() => m.classList.remove('fresh'), 700)
   }
-  if (state.page === 'log') m.innerHTML = renderLog()
+  if (state.page === 'now') m.innerHTML = renderNow()
+  else if (state.page === 'log') m.innerHTML = renderLog()
   else if (state.page === 'history') m.innerHTML = renderHistory()
   else if (state.page === 'stats') m.innerHTML = renderStats()
   else m.innerHTML = renderSettings()
@@ -2153,11 +2188,102 @@ function render() {
 
 // ── LOG PAGE ──────────────────────────────────────────────────
 function renderLog() {
-  const L = state.log
-  if (L.phase === 'input') return renderInput()
-  if (L.phase === 'clarifying') return renderClarify()
-  if (L.phase === 'result') return renderResult()
+  const L = state.log, tab = state.logTab
+  const tabs = [['food', 'Food', 1], ['insulin', 'Insulin', 1], ['sport', 'Sport', window.sportHTML], ['other', 'Other', window.eventsHTML]].filter(t => t[2])
+  const head = `<div class="pg logtabs"><div class="seg" style="grid-template-columns:repeat(${tabs.length},1fr)" role="group" aria-label="What to log">${tabs.map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" aria-pressed="${tab === k}" onclick="setLogTab('${k}')">${t}</button>`).join('')}</div></div>`
+  const page = html => `${head}<div class="pg">${html}</div>`
+  if (tab === 'insulin') return page(insulinOnlyHTML())
+  if (tab === 'sport') return page(`${glucoseCardHTML(true)}${window.libreLineHTML ? libreLineHTML() : ''}${sportHTML()}`)
+  if (tab === 'other') return page(eventsHTML())
+  if (L.phase === 'input') return head + renderInput()
+  if (L.phase === 'clarifying') return head + renderClarify()
+  if (L.phase === 'result') return head + renderResult()
   return ''
+}
+
+// ── NOW PAGE ──────────────────────────────────────────────────
+// Where things stand, what needs doing, and one tap to log anything.
+function renderNow() {
+  const today = state.meals.filter(m => isToday(m.timestamp))
+  const carbsToday = today.reduce((a, m) => a + (m.nutrition?.carbs || 0), 0)
+  const unitsToday = Math.round(today.reduce((a, m) => a + DoseMath.insulinGiven(m.dose), 0) * 10) / 10
+  const rows = [...today.map(m => ({ at: new Date(m.timestamp).getTime(), html: todayMealHTML(m) })), ...(window.todayEvents ? todayEvents() : [])].sort((a, b) => b.at - a.at)
+  const quick = [['food', 'Food', ICONS.camera], ['insulin', 'Insulin', ICONS.insulin], ['sport', 'Sport', ICONS.sport, window.sportHTML], ['other', 'Other', ICONS.more, window.eventsHTML]].filter(q => q.length < 4 || q[3])
+  return `
+  <div class="pg">
+    ${splitBannerHTML()}
+    ${window.dayHTML ? dayHTML() : glucoseCardHTML()}
+    ${attentionHTML()}
+    ${window.nowExtraHTML ? nowExtraHTML() : ''}
+    <div class="qa" role="group" aria-label="Log" style="grid-template-columns:repeat(${quick.length},1fr)">${quick.map(([k, t, ic]) => `<button class="${k === 'food' ? 'primary' : ''}" onclick="openLog('${k}')">${ic}<b>${t}</b></button>`).join('')}</div>
+    ${window.sportNowHTML ? sportNowHTML() : ''}
+    ${window.trackingHTML ? trackingHTML() : ''}
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <div class="lbl">Today</div>
+        ${today.length ? `<div class="totals"><div><span class="num carb">${Math.round(carbsToday)}<small style="font-size:14px"> g</small></span></div><div><span class="num ins">${unitsToday}<small style="font-size:14px"> u</small></span></div></div>` : ''}
+      </div>
+      <div style="margin-top:6px">${rows.length ? rows.map(r => r.html).join('') : '<p class="set-note" style="margin:0">Nothing logged yet today.</p>'}</div>
+    </div>
+  </div>`
+}
+// The row for what was saved a moment ago is lit briefly, so the eye finds it.
+function justSaved(id) { return state.just && state.just.id === id && Date.now() - state.just.at < 2500 ? ' just' : '' }
+function todayMealHTML(m) {
+  return `
+        <div class="today-row${justSaved(m.id)}" onclick="openLastMeal('${m.id}')" style="cursor:pointer">
+          ${m.imageB64 ? `<img src="data:${m.imageMime || 'image/jpeg'};base64,${m.imageB64}" alt="">` : (m.hasImage && !m._noPhoto) ? '<div class="ph loading" aria-label="Photo loading"></div>' : isInsulinOnly(m) ? '<div class="ph pic in" aria-hidden="true">💉</div>' : '<div class="ph pic" aria-hidden="true">🍽️</div>'}
+          <div style="min-width:0"><div class="nm">${escapeHTML(m.description || m.nutrition.mealDescription)}</div><div class="tm">${fmtTime(m.timestamp)}${m.preGlucose ? ` · ${m.preGlucose.value}${m.postGlucose ? ` → ${m.postGlucose.value}` : ''} mg/dL` : ''}</div></div>
+          <div class="vals">${isInsulinOnly(m) ? '' : `<div class="carb">${m.nutrition.carbs} g</div>`}<div class="ins">${DoseMath.insulinGiven(m.dose)} u</div></div>
+        </div>`
+}
+// The second dose check stays on top of both Now and the food form until it is dealt with.
+function splitBannerHTML() {
+  const sp = activeSplit()
+  if (!sp) return ''
+  const due = new Date(sp.splitDueAt).getTime(), overdue = Date.now() >= due
+  if (state.splitCheck && state.splitCheck.id === sp.id) return splitCheckHTML(sp)
+  return `<div class="rem-banner ${overdue ? 'rem-due' : ''} enter">
+        <div class="rem-txt">
+          <div class="rem-title">${overdue ? 'Second dose: check first' : `Second dose check in <span id="splitTimerVal">${fmtCountdown(due - Date.now())}</span>`}</div>
+          <div class="rem-sub">Up to ${sp.dose.later}u · ${escapeHTML((sp.description || 'meal').slice(0, 40))}</div>
+          ${window.phoneReminderHTML ? phoneReminderHTML(sp) : ''}
+        </div>
+        <button class="rem-act" onclick="openSplitCheck('${sp.id}')">Check</button>
+      </div>`
+}
+// Meals waiting for an answer: one still being logged, and one that needs a 2-hour reading.
+function attentionHTML() {
+  const L = state.log, nudge = pendingNudges()[0]
+  const m = L.phase === 'result' && state.meals.find(x => x.id === L.currentMealId)
+  const banner = (title, sub, act) => `<div class="rem-banner enter"><div class="rem-txt"><div class="rem-title">${title}</div><div class="rem-sub">${escapeHTML(String(sub).slice(0, 60))}</div></div><button class="rem-act" onclick="nav('log')">${act}</button></div>`
+  const open = L.phase === 'clarifying' ? banner('Claude has a question', L.description || 'About your meal', 'Answer')
+    : m && typeof m.dose.taken !== 'number' && m.dose.total > 0 ? banner('Confirm the dose you took', m.nutrition.mealDescription || m.description || 'Meal', 'Open') : ''
+  return `${open}${nudge ? `<div class="rem-banner rem-nudge enter">
+        <div class="rem-txt">
+          <div class="rem-title">How did it go?</div>
+          <div class="rem-sub">Add your 2-hour reading · ${escapeHTML((nudge.description || 'meal').slice(0, 40))}</div>
+        </div>
+        <div style="display:flex;align-items:center">
+          <button class="rem-act" onclick="openMealForPost('${nudge.id}')">Add</button>
+          <button class="rem-dismiss" onclick="dismissNudge('${nudge.id}')" aria-label="Dismiss">✕</button>
+        </div>
+      </div>` : ''}`
+}
+// The glucose box. It belongs to the meal being logged, so it is hidden once that meal has its result.
+function glucoseCardHTML(plain) {
+  const L = state.log, gs = gluState(L.currentGlucose)
+  if (L.phase !== 'input') return ''
+  return `<div class="card glu">
+      <div>
+        <label class="lbl" for="currentGluInput">Glucose now</label>
+        <div class="glu-in">
+          <input id="currentGluInput" type="number" inputmode="numeric" min="20" max="600" placeholder="—" value="${L.currentGlucose || ''}" oninput="setCurrentGlucose(this.value)">
+          <span class="glu-unit">mg/dL</span>
+        </div>
+      </div>
+      <div class="lgs-right">${gs ? `<span class="state ${gs.cls}" id="gluState">${gs.txt}</span>` : '<span id="gluState"></span>'}${plain ? '' : `<div id="gluCorr">${glucoseStripHTML(L.currentGlucose)}</div>`}</div>
+    </div>`
 }
 
 function gluState(v) {
@@ -2173,10 +2299,6 @@ function isToday(iso) { const d = new Date(iso), n = new Date(); return d.getFul
 function renderInput() {
   const L = state.log
   const hasInput = L.description.trim() || L.imageB64
-  const gs = gluState(L.currentGlucose)
-  const today = state.meals.filter(m => isToday(m.timestamp))
-  const carbsToday = today.reduce((a, m) => a + (m.nutrition?.carbs || 0), 0)
-  const unitsToday = Math.round(today.reduce((a, m) => a + DoseMath.insulinGiven(m.dose), 0) * 10) / 10
   // Quick picks: favourites first, then distinct recent meals
   const seen = new Set(state.favourites.map(f => (f.name || '').toLowerCase()))
   const recents = []
@@ -2185,46 +2307,11 @@ function renderInput() {
     if (!k || seen.has(k) || recents.length >= 6) continue
     seen.add(k); recents.push(m)
   }
-  const sp = activeSplit()
-  const nudge = pendingNudges()[0]
   return `
   <div class="pg">
-    ${sp ? (() => {
-      const due = new Date(sp.splitDueAt).getTime(), overdue = Date.now() >= due
-      if (state.splitCheck && state.splitCheck.id === sp.id) return splitCheckHTML(sp)
-      return `<div class="rem-banner ${overdue ? 'rem-due' : ''} enter">
-        <div class="rem-txt">
-          <div class="rem-title">${overdue ? 'Second dose: check first' : `Second dose check in <span id="splitTimerVal">${fmtCountdown(due - Date.now())}</span>`}</div>
-          <div class="rem-sub">Up to ${sp.dose.later}u · ${escapeHTML((sp.description || 'meal').slice(0, 40))}</div>
-          ${window.phoneReminderHTML ? phoneReminderHTML(sp) : ''}
-        </div>
-        <button class="rem-act" onclick="openSplitCheck('${sp.id}')">Check</button>
-      </div>` })() : ''}
-    ${nudge ? `<div class="rem-banner rem-nudge enter">
-        <div class="rem-txt">
-          <div class="rem-title">How did it go?</div>
-          <div class="rem-sub">Add your 2-hour reading · ${escapeHTML((nudge.description || 'meal').slice(0, 40))}</div>
-        </div>
-        <div style="display:flex;align-items:center">
-          <button class="rem-act" onclick="openMealForPost('${nudge.id}')">Add</button>
-          <button class="rem-dismiss" onclick="dismissNudge('${nudge.id}')" aria-label="Dismiss">✕</button>
-        </div>
-      </div>` : ''}
-
-    <div class="card glu">
-      <div>
-        <label class="lbl" for="currentGluInput">Glucose now</label>
-        <div class="glu-in">
-          <input id="currentGluInput" type="number" inputmode="numeric" min="20" max="600" placeholder="—" value="${L.currentGlucose || ''}" oninput="setCurrentGlucose(this.value)">
-          <span class="glu-unit">mg/dL</span>
-        </div>
-      </div>
-      <div class="lgs-right">${gs ? `<span class="state ${gs.cls}" id="gluState">${gs.txt}</span>` : '<span id="gluState"></span>'}<div id="gluCorr">${glucoseStripHTML(L.currentGlucose)}</div></div>
-    </div>
+    ${splitBannerHTML()}
+    ${glucoseCardHTML()}
     ${window.libreLineHTML ? libreLineHTML() : ''}
-
-    ${insulinOnlyHTML()}
-    ${window.sportHTML ? sportHTML() : ''}
 
     <h1 class="pg-title" style="margin-top:6px">What are you eating?</h1>
 
@@ -2255,25 +2342,6 @@ function renderInput() {
         ${L.loading ? '<span class="dots">Counting carbs<span>.</span><span>.</span><span>.</span></span>' : 'Count carbs'}
       </button>
     </div>
-
-    ${window.trackingHTML ? trackingHTML() : ''}
-    ${window.eventsHTML ? eventsHTML() : ''}
-
-    ${today.length ? `
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:baseline">
-        <div class="lbl">Today</div>
-        <div class="totals"><div><span class="num carb">${Math.round(carbsToday)}<small style="font-size:14px"> g</small></span></div><div><span class="num ins">${unitsToday}<small style="font-size:14px"> u</small></span></div></div>
-      </div>
-      <div style="margin-top:6px">
-      ${today.map(m => `
-        <div class="today-row" onclick="openLastMeal('${m.id}')" style="cursor:pointer">
-          ${m.imageB64 ? `<img src="data:${m.imageMime || 'image/jpeg'};base64,${m.imageB64}" alt="">` : (m.hasImage && !m._noPhoto) ? '<div class="ph loading" aria-label="Photo loading"></div>' : '<div class="ph typed" title="Typed, no photo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg></div>'}
-          <div style="min-width:0"><div class="nm">${escapeHTML(m.description || m.nutrition.mealDescription)}</div><div class="tm">${fmtTime(m.timestamp)}${m.preGlucose ? ` · ${m.preGlucose.value}${m.postGlucose ? ` → ${m.postGlucose.value}` : ''} mg/dL` : ''}</div></div>
-          <div class="vals">${isInsulinOnly(m) ? '' : `<div class="carb">${m.nutrition.carbs} g</div>`}<div class="ins">${DoseMath.insulinGiven(m.dose)} u</div></div>
-        </div>`).join('')}
-      </div>
-    </div>` : ''}
   </div>`
 }
 
@@ -2290,12 +2358,7 @@ function reuseMeal(id) {
 // ── INSULIN WITHOUT FOOD ─────────────────────────────────────
 // Only records what was injected, so later doses can count it. It never suggests one.
 const hhmm = ms => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-function openInsulinOnly() {
-  state.insulinOnly = { units: '', time: hhmm(Date.now()), touched: false }
-  render()
-  document.getElementById('ioUnits')?.focus()
-}
-function closeInsulinOnly() { state.insulinOnly = null; render() }
+function closeInsulinOnly() { state.insulinOnly = null; nav('now') }
 function stepInsulinOnly(delta) {
   const c = state.insulinOnly, inc = Number(state.settings.doseIncrement) === 0.5 ? 0.5 : 1
   c.units = Math.max(0, Math.round(((parseFloat(c.units) || 0) + delta * inc) * 10) / 10)
@@ -2303,10 +2366,12 @@ function stepInsulinOnly(delta) {
 }
 function insulinOnlyHTML() {
   const c = state.insulinOnly
-  if (!c) return `<button class="btn-sec" style="min-height:48px" onclick="openInsulinOnly()">Log insulin without food</button>`
+  if (!c) return ''
+  const active = Math.round(DoseMath.activeInsulin(recentDoses(), Date.now()) * 10) / 10
   return `<section class="card sc enter" aria-label="Log insulin without food">
       <div class="ins-row-h" style="margin:0"><b>Insulin without food</b><button class="btn-link" onclick="closeInsulinOnly()">Close</button></div>
-      <p class="set-note">Rapid insulin you have already taken, such as a correction. Don't log long-acting insulin here.</p>
+      <p class="set-note">Rapid insulin you have already taken, such as a correction. ${window.eventsHTML ? 'Long-acting insulin goes under Other.' : 'Don\'t log long-acting insulin here.'}</p>
+      ${active >= 0.1 ? `<p class="set-note">About <b>${active} u</b> from earlier doses is still working.</p>` : ''}
       <div class="took">
         <button class="step-btn" onclick="stepInsulinOnly(-1)" aria-label="One step less">−</button>
         <input id="ioUnits" aria-label="Units taken" type="number" inputmode="decimal" min="0" max="100" placeholder="0" value="${escapeHTML(String(c.units))}" oninput="state.insulinOnly.units=this.value">
@@ -2336,7 +2401,8 @@ function saveInsulinOnly() {
   })
   state.meals.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
   state.insulinOnly = null
-  save(); render()
+  state.just = { id: state.meals.find(m => m.timestamp === ts && isInsulinOnly(m))?.id, at: now }
+  save(); nav('now')
   notify(`Logged ${units}u at ${fmtTime(ts)}`, 'ok')
 }
 
@@ -2366,7 +2432,6 @@ function renderResult() {
   return `
   <div class="pg">
     ${hypo ? `<div class="hypo enter" role="alert"><b>Treat the low first</b><p>You're at ${L.currentGlucose} mg/dL. Take about 15 g of fast carbs and wait until you're back in range before you dose for this meal.</p></div>` : ''}
-    ${L.imageB64 ? `<div class="res-photo enter"><img src="data:${L.imageMime};base64,${L.imageB64}" alt="Your meal"></div>` : ''}
     <div>
       <h1 class="res-name">${escapeHTML(n.mealDescription)}</h1>
       <div class="meta">
@@ -2412,6 +2477,7 @@ function renderResult() {
       ${d.split ? `<div class="foot">Split because this meal has ${n.fat} g of fat. CarbLens splits from ${DoseMath.SPLIT_FAT_MIN} g, about the level most studies looked at.</div>` : ''}
       ${d.splitNote ? `<div class="foot">${escapeHTML(d.splitNote)}</div>` : ''}
     </section>
+    ${L.imageB64 ? `<div class="res-photo"><img src="data:${L.imageMime};base64,${L.imageB64}" alt="Your meal"></div>` : ''}
 
     ${meal && state.splitCheck && state.splitCheck.id === meal.id && activeSplit() === meal ? splitCheckHTML(meal)
       : meal && activeSplit() === meal && Date.now() >= new Date(meal.splitDueAt).getTime() ? `<button class="btn-main" onclick="openSplitCheck('${meal.id}')">Check before the second dose</button>` : ''}
@@ -2458,6 +2524,7 @@ function renderResult() {
       ${state.favourites.find(f => f.name === n.mealDescription) ? `<button class="btn-sec" disabled>★ Favourite</button>` : `<button class="btn-sec" onclick="saveAsFavourite()">☆ Favourite</button>`}
     </div>
     <button class="btn-sec" style="width:100%" onclick="resetLog()">Log another meal</button>
+    ${meal ? `<button class="btn-link danger-t" style="align-self:center" onclick="deleteMeal('${meal.id}')">Delete this meal</button>` : ''}
   </div>`
 }
 
@@ -2561,23 +2628,25 @@ function renderClarify() {
 
 // ── HISTORY ───────────────────────────────────────────────────
 function renderHistory() {
-  if (!state.meals.length) return `<div class="pg"><div class="empty"><span class="empty-ico">◷</span><h2>No meals logged yet</h2><p>Your meal history will appear here</p></div></div>`
+  const others = window.historyEvents ? historyEvents() : []   // sport, lows, long-acting insulin, notes
+  if (!state.meals.length && !others.length) return `<div class="pg"><div class="empty"><span class="empty-ico">◷</span><h2>Nothing logged yet</h2><p>Everything you log will appear here</p></div></div>`
 
   const isGrid = state.historyView === 'grid'
   // Search filter (applies before pagination)
   const q = (state.historySearch || '').toLowerCase().trim()
-  const searched = q
-    ? state.meals.filter(m => ((m.description || '') + ' ' + (m.nutrition?.mealDescription || '')).toLowerCase().includes(q))
-    : state.meals
-  // Pagination: only render the most recent N meals to keep the DOM light
+  const kind = state.historyKind
+  const all = [
+    ...state.meals.map(m => ({ at: new Date(m.timestamp).getTime(), kind: isInsulinOnly(m) ? 'insulin' : 'food', text: (m.description || '') + ' ' + (m.nutrition?.mealDescription || ''), html: () => renderHistoryCard(m) })),
+    ...others
+  ].filter(x => (kind === 'all' || x.kind === kind) && (!q || x.text.toLowerCase().includes(q))).sort((a, b) => b.at - a.at)
+  // Pagination: only render the most recent entries to keep the DOM light
   if (!state.historyLimit) state.historyLimit = 30
-  const visibleMeals = searched.slice(0, state.historyLimit)
-  const hasMore = searched.length > state.historyLimit
+  const hasMore = all.length > state.historyLimit
   const grouped = {}
-  visibleMeals.forEach(m => {
-    const d = new Date(m.timestamp).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+  all.slice(0, state.historyLimit).forEach(x => {
+    const d = new Date(x.at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
     if (!grouped[d]) grouped[d] = []
-    grouped[d].push(m)
+    grouped[d].push(x)
   })
 
   if (isGrid) {
@@ -2612,22 +2681,23 @@ function renderHistory() {
 
   return `<div class="pg">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-      <div class="pg-title" style="margin-bottom:0">Meal History</div>
+      <div class="pg-title" style="margin-bottom:0">History</div>
       <button class="view-toggle" onclick="state.historyView='grid';render()">⊞ Photos</button>
     </div>
     <div class="hist-search-wrap">
-      <input class="hist-search" id="histSearch" type="search" placeholder="Search meals…" value="${escapeHTML(state.historySearch || '')}">
-      ${q ? `<span class="hist-search-n">${searched.length} match${searched.length === 1 ? '' : 'es'}</span>` : ''}
+      <input class="hist-search" id="histSearch" type="search" placeholder="Search…" value="${escapeHTML(state.historySearch || '')}">
+      ${q ? `<span class="hist-search-n">${all.length} match${all.length === 1 ? '' : 'es'}</span>` : ''}
     </div>
-    ${q && !searched.length ? `<div class="hist-none">No meals matching "${escapeHTML(state.historySearch)}"</div>` : ''}
-    ${Object.entries(grouped).map(([date, meals]) => `
+    ${window.historyEvents ? `<div class="seg seg5 hk" role="group" aria-label="Show">${[['all', 'All'], ['food', 'Food'], ['insulin', 'Insulin'], ['sport', 'Sport'], ['other', 'Other']].map(([k, t]) => `<button class="${kind === k ? 'on' : ''}" aria-pressed="${kind === k}" onclick="state.historyKind='${k}';state.historyLimit=30;render()">${t}</button>`).join('')}</div>` : ''}
+    ${!all.length ? `<div class="hist-none">${q ? `Nothing matching "${escapeHTML(state.historySearch)}"` : 'Nothing here yet'}</div>` : ''}
+    ${Object.entries(grouped).map(([date, items]) => `
     <div class="day-grp">
       <div class="day-lbl">${date}</div>
-      ${meals.map(m => renderHistoryCard(m)).join('')}
+      ${items.map(x => x.html()).join('')}
     </div>`).join('')}
     ${hasMore ? `
     <button class="btn-sec" style="width:100%;margin-top:4px" onclick="state.historyLimit += 30; render()">
-      Load more (${searched.length - state.historyLimit} older meals)
+      Load more (${all.length - state.historyLimit} older)
     </button>` : ''}
   </div>`
 }
@@ -2637,8 +2707,10 @@ function toggleHistoryAndSwitch(id) {
   if (meal) { meal._expanded = true; render() }
 }
 
+function showAllHistory() { state.historyKind = 'all'; state.historySearch = ''; state.historyView = 'list' }
 // Open the referenced meal in History (expanded).
 function openLastMeal(id) {
+  showAllHistory()
   const m = state.meals.find(x => x.id === id)
   if (m) m._expanded = true
   nav('history')
@@ -2692,8 +2764,8 @@ function insulinCardHTML(m) {
   return `
   <div class="hcard ${m._expanded ? 'exp' : ''}">
     <div class="hcard-hdr" onclick="toggleHistory('${m.id}')">
-      <div class="hcard-l"><div class="h-info"><span class="h-name">Insulin without food</span><span class="h-time">${fmtTime(m.timestamp)}${m.preGlucose ? ` · ${m.preGlucose.value} mg/dL` : ''}</span></div></div>
-      <div class="hcard-r"><span class="h-dose">${DoseMath.insulinGiven(m.dose)}u</span></div>
+      <div class="hcard-l"><div class="h-thumb h-pic in" aria-hidden="true">💉</div><div class="h-info"><span class="h-name">Insulin without food</span><span class="h-time">${fmtTime(m.timestamp)}${m.preGlucose ? ` · ${m.preGlucose.value} mg/dL` : ''}</span></div></div>
+      <div class="hcard-r"><span class="h-num ins">${DoseMath.insulinGiven(m.dose)}u</span><span class="h-dose">rapid</span></div>
     </div>
     ${m._expanded ? `<div class="hcard-body">${window.impactHTML && sensorResult(m) ? `<div class="h-gluco-card" style="margin-bottom:10px">${impactHTML(m)}</div>` : ''}<p class="set-note" style="margin:0 0 10px">Counts as insulin still working for 6 hours after ${fmtTime(m.timestamp)}. Logged wrongly? Delete it and log it again.</p>
       <div class="h-actions" onclick="event.stopPropagation()"><button class="h-act-btn h-act-del" onclick="deleteMeal('${m.id}')">🗑 Delete</button></div></div>` : ''}
@@ -2716,7 +2788,7 @@ function renderHistoryCard(m) {
   <div class="hcard ${isExp ? 'exp' : ''} ${window._openingCard === m.id ? 'opening' : ''}">
     <div class="hcard-hdr" onclick="toggleHistory('${m.id}')">
       <div class="hcard-l">
-        ${m.imageB64 ? `<img class="h-thumb" src="data:${m.imageMime||'image/jpeg'};base64,${m.imageB64}" alt="" loading="lazy">` : ''}
+        ${m.imageB64 ? `<img class="h-thumb" src="data:${m.imageMime||'image/jpeg'};base64,${m.imageB64}" alt="" loading="lazy">` : '<div class="h-thumb h-pic" aria-hidden="true">🍽️</div>'}
         <div class="h-info">
           <span class="h-name">${escapeHTML(m.description || n.mealDescription)}</span>
           <span class="h-time">${new Date(m.timestamp).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span>
@@ -2841,7 +2913,7 @@ function renderHistoryCard(m) {
 // ── STATS ─────────────────────────────────────────────────────
 function renderStats() {
   const meals = foodMeals()
-  if (!meals.length) return `<div class="pg"><div class="pg-title">Insights</div><div class="card"><b>Nothing to show yet</b><p class="pg-sub" style="margin-top:4px">Log a few meals and your patterns will appear here.</p></div></div>`
+  if (!meals.length && !window.insightsHTML) return `<div class="pg"><div class="pg-title">Insights</div><div class="card"><b>Nothing to show yet</b><p class="pg-sub" style="margin-top:4px">Log a few meals and your patterns will appear here.</p></div></div>`
 
   const avg = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0
   const r1 = n => Math.round(n * 10) / 10
@@ -2894,6 +2966,10 @@ function renderStats() {
   const nICR = ratios.length
   const conf = nICR >= 10 ? 'Good' : nICR >= 5 ? 'Fair' : 'Early'
   const diff = dataICR != null ? r1(dataICR - setICR) : null
+  // The spread of the meals behind the number: the middle half from 4 meals, else all of them.
+  const sortedR = [...ratios].sort((a, b) => a - b), rq = p => sortedR[Math.round((sortedR.length - 1) * p)]
+  const ratioRange = sortedR.length >= 4 ? [r1(rq(.25)), r1(rq(.75))] : sortedR.length >= 2 ? [r1(sortedR[0]), r1(sortedR[sortedR.length - 1])] : null
+  const inside = ratioRange && setICR >= ratioRange[0] && setICR <= ratioRange[1]
   const month = meals.filter(m => now - new Date(m.timestamp) < 30 * DAY)
   const recentLows = month.filter(m => respOf.get(m) && wentLow(m)).length
   // Never point towards more insulin while meals are ending in lows.
@@ -2901,6 +2977,7 @@ function renderStats() {
   const verdict = lowsFirst ? `The numbers point to more insulin, but you went low after ${recentLows} meal${recentLows > 1 ? 's' : ''} in the last 30 days, so don't act on this. Show your diabetes team both.`
     : dataICR == null ? 'Log a few more meals, ideally with a 2-hour reading, to see this.'
     : Math.abs(diff) <= 0.5 ? 'Your meals match your set ratio.'
+    : inside ? `Your meals range from 1:${ratioRange[0]} to 1:${ratioRange[1]}, and your set ratio sits inside that. There is nothing to act on yet.`
     : diff > 0 ? `Your meals suggest about 1:${dataICR}, which means slightly less insulin per gram than you use now.`
     : `Your meals suggest about 1:${dataICR}, which means slightly more insulin per gram than you use now.`
 
@@ -2941,45 +3018,43 @@ function renderStats() {
   const splitPct = Math.round(meals.filter(m => m.dose.split).length / meals.length * 100)
   const pct = n => withBoth.length ? (n / withBoth.length * 100) : 0
 
-  return `<div class="pg insp">
+  const P = {}
+  P.head = `
     <div class="ins-head">
       <div><div class="pg-title">Insights</div><div class="pg-sub">${meals.length} meals logged, ${recent7.length} this week</div></div>
       <button class="btn-sec" onclick="generateNarrative()" ${state.narrative.loading ? 'disabled' : ''}>${state.narrative.loading ? 'Thinking…' : 'Ask Claude'}</button>
-    </div>
-
-    ${state.narrative.text ? `
+    </div>`
+  P.narr = `${state.narrative.text ? `
     <div class="card enter">
       <div class="ins-row-h"><b>What Claude noticed</b><button class="btn-link" onclick="state.narrative.text=null;save();render()">Hide</button></div>
       <div class="ins-narr">${escapeHTML(state.narrative.text)}</div>
       <div class="ins-foot">${new Date(state.narrative.generatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
-    </div>` : ''}
-
-    ${window.glucoseInsightsHTML ? glucoseInsightsHTML() : ''}
-
+    </div>` : ''}`
+  P.ratio = `
     <section class="label">
       <h3>Carb ratio</h3>
       <div class="sub">Grams of carbs covered by one unit</div>
       <div class="rule-x"></div>
       <div class="row"><span class="k">You use</span><span class="v">1 : ${setICR}</span></div>
-      <div class="row"><span class="k">Your meals ${lowsFirst ? 'point to' : 'suggest'}<small>${nICR} meals · ${conf.toLowerCase()} confidence</small></span><span class="v ins">${dataICR != null ? '1 : ' + dataICR : '—'}</span></div>
+      <div class="row"><span class="k">Your meals ${lowsFirst ? 'point to' : 'suggest'}<small>${nICR} meals${ratioRange ? ratioRange[0] === ratioRange[1] ? `, all close to 1:${ratioRange[0]}` : `, ${sortedR.length >= 4 ? 'mostly' : 'from'} 1:${ratioRange[0]} to 1:${ratioRange[1]}` : ''}</small></span><span class="v ins">${dataICR != null ? '1 : ' + dataICR : '—'}</span></div>
       <div class="rule-m"></div>
-      <div class="foot">${verdict}${dataICR != null && Math.abs(diff) > 0.5 && !lowsFirst ? ' Talk it through with your diabetes team before changing it.' : ''}${fromSensor ? ' Based only on meals your sensor followed for 4 hours with no other food or insulin and no low.' : meals.some(m => m.dose?.split) ? ' A split meal counts only when its reading is at least 2 hours after the second dose.' : ''}</div>
-    </section>
-
+      <div class="foot">${verdict}${dataICR != null && Math.abs(diff) > 0.5 && !lowsFirst && !inside ? ' Talk it through with your diabetes team before changing it.' : ''}${fromSensor ? ' Based only on meals your sensor followed for 4 hours with no other food or insulin and no low.' : meals.some(m => m.dose?.split) ? ' A split meal counts only when its reading is at least 2 hours after the second dose.' : ''}</div>
+    </section>`
+  P.days = `
     <div class="card">
       <div class="ins-row-h"><b>Last 14 days</b><span class="lbl">${logged.length ? Math.round(avg(logged.map(d => d.carbs))) + ' g and ' + r1(avg(logged.map(d => d.units))) + ' u a day' : 'No meals'}</span></div>
       <svg class="ins-bars" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Carbs per day for the last 14 days">
         ${days.map((d, i) => `<rect x="${i * bw + bw * .18}" y="${40 - Math.max(d.carbs / maxC * 38, d.n ? 1.2 : .6)}" width="${bw * .64}" height="${Math.max(d.carbs / maxC * 38, d.n ? 1.2 : .6)}" rx=".8" class="${d.n ? 'b' : 'e'}"><title>${d.d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}: ${Math.round(d.carbs)} g, ${r1(d.units)} u</title></rect>`).join('')}
       </svg>
       <div class="ins-axis"><span>${days[0].d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span><span>Today</span></div>
-    </div>
-
+    </div>`
+  P.macros = `
     <div class="macros three">
       <div><b class="carb">${Math.round(avg(meals.map(m => m.nutrition.carbs)))}g</b><span>carbs a meal</span></div>
       <div><b class="ins">${r1(avg(meals.map(m => DoseMath.insulinGiven(m.dose))))}u</b><span>insulin a meal</span></div>
       <div><b>${splitPct}%</b><span>split doses</span></div>
-    </div>
-
+    </div>`
+  P.twoHour = `
     <div class="card">
       <div class="ins-row-h"><b>Two hours after eating</b><span class="lbl">${withBoth.length} meals with readings</span></div>
       ${withBoth.length ? `
@@ -2993,28 +3068,28 @@ function renderStats() {
       </div>
       <div class="ins-prepost"><div><span class="lbl">Before, average</span><b>${avgPre}</b></div><div><span class="lbl">After, average</span><b>${avgPost}</b></div><div><span class="lbl">Change</span><b>${avgPost - avgPre > 0 ? '+' : ''}${avgPost - avgPre}</b></div></div>`
       : `<p class="pg-sub" style="margin-top:6px">Add your 2-hour reading when CarbLens reminds you, or from any meal in History. That is what makes the ratio above reliable.</p>`}
-    </div>
-
-    ${tod.some(t => t.icr) ? `
+    </div>`
+  P.tod = `${tod.some(t => t.icr) ? `
     <div class="card">
       <div class="ins-row-h"><b>Ratio by time of day</b><span class="lbl">you use 1 : ${setICR}</span></div>
-      ${tod.map(t => {
+      ${tod.filter(t => t.n).map(t => {
         const off = t.icr != null && Math.abs(t.icr - setICR) / setICR > .15
         return `<div class="ins-li"><span>${t.name}</span><b class="${t.icr == null ? 'dim' : off ? 'warn-t' : ''}">${t.icr != null ? '1 : ' + t.icr : '—'}</b><span class="lbl">${t.icr == null ? (t.n ? t.n + ' of 3 meals' : 'no meals') : off ? (t.icr < setICR ? (t.lows ? `went low ${t.lows}×, so don't add insulin` : 'needs more insulin') : 'needs less insulin') : 'on track'}</span></div>`
       }).join('')}
-    </div>` : ''}
-
-    ${watch.length ? `
+    </div>` : ''}`
+  P.watch = `${watch.length ? `
     <div class="card">
       <div class="ins-row-h"><b>Foods to watch</b></div>
       ${watch.map(g => `<div class="ins-li"><span style="text-transform:capitalize">${escapeHTML(g.name)}</span><b></b><span class="lbl">${[g.spikes ? g.spikes + ' rose' : '', g.lows ? g.lows + ' went low' : ''].filter(Boolean).join(', ')} of ${g.total}</span></div>`).join('')}
-    </div>` : ''}
-
+    </div>` : ''}`
+  P.gi = `
     <div class="card">
       <div class="ins-row-h"><b>How fast your carbs act</b><span class="lbl">glycaemic index</span></div>
       ${gi.map(g => `<div class="ins-gi"><span>${g.l === 'low' ? 'Slow' : g.l === 'medium' ? 'Medium' : 'Fast'}</span><div><i style="width:${g.n / giMax * 100}%"></i></div><b>${g.n}</b></div>`).join('')}
-    </div>
-  </div>`
+    </div>`
+  // The Claude version arranges these under its own findings and tabs.
+  if (window.insightsHTML) return insightsHTML(P, { meals: meals.length, setICR, dataICR, nICR, ratioRange, inside, lowsFirst })
+  return `<div class="pg insp">${P.head}${P.narr}${P.ratio}${P.days}${P.macros}${P.twoHour}${P.tod}${P.watch}${P.gi}</div>`
 }
 
 // ── SETTINGS ──────────────────────────────────────────────────
@@ -4039,15 +4114,41 @@ function saveMealEdit(id, sid) {
   render()
   notify('Meal updated ✓', 'ok')
 }
+// Insulin from this meal that is still inside its 6 hours. Deleting the meal must not hide insulin that was injected.
+function mealInsulin(m) {
+  if (!m || isInsulinOnly(m)) return { confirmed: [], assumed: [] }
+  const now = Date.now(), live = DoseMath.dosesOf(m).filter(d => d.units > 0 && d.at <= now && now - d.at < 360 * 60000)
+  return { confirmed: live.filter(d => !d.assumed), assumed: live.filter(d => d.assumed) }
+}
+// Takes the meal out. With keep, each dose logged as taken stays as "insulin without food" at its own time.
+function removeMeal(id, keep) {
+  const m = state.meals.find(x => x.id === id)
+  if (!m) return
+  const kept = keep ? mealInsulin(m).confirmed : []
+  try { ImageStore.del(id).catch(()=>{}) } catch(e) {}
+  state.meals = state.meals.filter(x => x.id !== id)
+  for (const d of kept) {
+    const ts = new Date(d.at).toISOString()
+    state.meals.push({
+      id: crypto.randomUUID(), kind: 'insulin', timestamp: ts, description: 'Insulin without food',
+      nutrition: { calories: 0, carbs: 0, protein: 0, fat: 0, fiber: 0, sugar: 0, notes: [], mealDescription: 'Insulin without food' },
+      dose: { total: d.units, taken: d.units, foodDose: 0, correctionDose: d.units, split: false },
+      preGlucose: m.preGlucose && Math.abs(new Date(m.preGlucose.ts || m.timestamp).getTime() - d.at) < 10 * 60000 ? m.preGlucose : null, postGlucose: null
+    })
+  }
+  state.meals.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+  const onResult = state.log.currentMealId === id
+  if (state.splitCheck && state.splitCheck.id === id) state.splitCheck = null
+  save()
+  if (onResult) { resetLog(); nav('now') } else render()
+  notify(kept.length ? `Meal deleted. ${Math.round(kept.reduce((t, d) => t + d.units, 0) * 10) / 10} u kept as insulin` : 'Meal deleted', 'ok')
+}
 function deleteMeal(id) {
   const m = state.meals.find(x => x.id === id)
   if (!m) return
   if (!confirm('Delete this meal permanently? This cannot be undone.')) return
-  try { ImageStore.del(id).catch(()=>{}) } catch(e) {}
-  state.meals = state.meals.filter(x => x.id !== id)
-  save()
-  render()
-  notify('Meal deleted', 'ok')
+  const taken = mealInsulin(m).confirmed.reduce((t, d) => t + d.units, 0)
+  removeMeal(id, taken > 0 && confirm(`You logged ${Math.round(taken * 10) / 10} u as taken for this meal. Press OK to keep that insulin in your log, or Cancel to delete it as well.`))
 }
 
 // ── REMINDERS: SPLIT-DOSE TIMER + POST-MEAL NUDGE ────────────
@@ -4279,6 +4380,7 @@ function dismissNudge(id) {
 }
 
 function openMealForPost(id) {
+  showAllHistory()
   state.page = 'history'
   state.meals.forEach(m => { m._expanded = m.id === id })
   const meal = state.meals.find(m => m.id === id)
@@ -4304,7 +4406,7 @@ setInterval(() => {
     if (Date.now() >= due && !sp.splitNotified) {
       sp.splitNotified = true; save()
       fireNotification('CarbLens: second dose check', `Check your glucose before any second dose for "${(sp.description||'your meal').slice(0,40)}"`)
-      if (state.page === 'log') render()
+      if (state.page === 'now' || state.page === 'log') render()
     }
     const el = document.getElementById('splitTimerVal')
     if (el) el.textContent = Date.now() >= due ? 'due now' : fmtCountdown(due - Date.now())
@@ -4313,7 +4415,7 @@ setInterval(() => {
     if (!m.nudgeNotified) {
       m.nudgeNotified = true; save()
       fireNotification('CarbLens — glucose check', 'How did that meal go? Log your post-meal reading.')
-      if (state.page === 'log') render()
+      if (state.page === 'now' || state.page === 'log') render()
     }
   })
 }, 20000)
@@ -4458,6 +4560,19 @@ const GlucoseLab = (() => {
     }
   }
 
+  // The one thing worth knowing right now, or null.
+  //   x = { value, dir, active, isf, foodMin, sport: { name, agoMin } }   value: only a fresh reading
+  // foodMin: minutes since carbs were last eaten. With recent food the end point can't be guessed.
+  const AFTER_SPORT_MIN = 15 * 60
+  function outlook(x) {
+    if (x.value && x.value < LOW) return { kind: 'low' }
+    const drop = x.value - x.active * x.isf
+    if (x.value && x.active >= 0.5 && x.foodMin >= 180 && drop < LOW) return { kind: 'heading-low' }
+    if (x.value && x.dir === 'falling' && x.value < 120) return { kind: 'falling' }
+    if (x.sport && x.sport.agoMin <= AFTER_SPORT_MIN) return { kind: 'after-sport', left: AFTER_SPORT_MIN - x.sport.agoMin }
+    return null
+  }
+
   // The dose that would have ended level with the start, at this correction factor.
   function levelDose(f, units, isf) {
     if (f.spoiled || !(units > 0) || !(isf > 0)) return null
@@ -4488,7 +4603,7 @@ const GlucoseLab = (() => {
       lows
     }
   }
-  return { LOW, HIGH, WINDOW_MIN, merge, slice, near, follow, levelDose, median, summary }
+  return { LOW, HIGH, WINDOW_MIN, merge, slice, near, follow, outlook, levelDose, median, summary }
 })()
 if (typeof module !== 'undefined') module.exports = GlucoseLab
 // What to do with carbs and insulin around sport. Pure: no page, storage or clock access,
@@ -4522,11 +4637,22 @@ const SportLab = (() => {
   const DURING = 126         // [M] lower end of the target during longer sport
   const HIGH = 270
   const num = v => typeof v === 'number' && isFinite(v)
-  // [M] grams at the threshold, by arrow
-  const BY_ARROW = { steady: [10, 15], falling: [15, 25], 'falling-fast': [20, 35] }
+  // Grams before starting, or while playing. [M] gives 10 to 15 g with a level arrow, 15 to 25
+  // falling and 20 to 35 falling fast, at one glucose level and whatever the sport. This starts
+  // from the same amounts and adds what it takes to reach the line (from the person's own carb
+  // ratio and correction factor) and half an hour of the sport. It stays within 10 to 35 g.
+  const ARROW_G = { steady: 0, falling: 7.5, 'falling-fast': 15 }
+  function grams(x, line) {
+    const perGram = x.isf > 0 && x.icr > 0 ? x.isf / x.icr : 5
+    const lift = Math.min(15, Math.max(0, line - x.glucose) / perGram)
+    const first = perHour(x.effort || 0, x.active || 0) * Math.min(60, x.minutes || 60) / 60 / 2
+    const g = Math.min(30, Math.max(10, Math.round((lift + first + (ARROW_G[x.trend] || 0)) / 5) * 5))
+    return [g, g + 5]
+  }
 
   // One look at the glucose, before or during sport.
-  //   x = { phase: 'before'|'during', glucose, trend, active, lowest24, isf, target, increment }
+  //   x = { phase: 'before'|'during', glucose, trend, active, lowest24, isf, icr, target, increment,
+  //         effort, minutes, weights }   effort: of the sport coming first. weights: only weight training
   // trend: falling-fast | falling | steady | rising | rising-fast
   // Returns { action, carbs: [from, to] | null, units, why }
   //   stop: no sport now   treat: low, fix it first   wait: eat and hold off   eat: eat and go
@@ -4544,11 +4670,13 @@ const SportLab = (() => {
     const line = during ? (much ? START : DURING) : much || recentLow ? START_RISKY : START
     if (g < line) {
       if (t === 'rising' || t === 'rising-fast') return out('go', null, 'rising')
-      return out('eat', BY_ARROW[t], much ? 'insulin' : recentLow && !during ? 'recent-low' : '')
+      // [R] table 1: from 90, weights can start without carbs. They tend to raise glucose.
+      if (x.weights && t === 'steady' && !much && !recentLow) return out('go', null, 'weights')
+      return out('eat', grams(x, line), much ? 'insulin' : recentLow && !during ? 'recent-low' : '')
     }
     // Above the line but dropping towards it: about 20 to 30 minutes away at these speeds.
-    if (t === 'falling-fast' && g < line + 60) return out('eat', BY_ARROW.falling, 'dropping')
-    if (t === 'falling' && g < line + 30) return out('eat', BY_ARROW.steady, 'dropping')
+    if (t === 'falling-fast' && g < line + 60) return out('eat', grams(x, line), 'dropping')
+    if (t === 'falling' && g < line + 30) return out('eat', grams(x, line), 'dropping')
     if (g > HIGH) {
       const r = out('high', null, much ? 'insulin' : '')
       // [M] half the usual correction. Only before sport, never with a falling arrow, and
@@ -4562,11 +4690,20 @@ const SportLab = (() => {
     return out('go')
   }
 
-  // Carbs to have with you. [R]: 15 to 20 g an hour can be enough with little insulin
-  // about, 30 to 60 g an hour when a dose is still working.
-  function carry(minutes, effort, active) {
-    const perHour = active >= WORKING ? (effort > 1 ? 60 : effort ? 45 : 30) : effort > 1 ? 30 : effort ? 20 : 15
-    return { perHour, total: Math.max(20, Math.ceil(perHour * minutes / 60 / 5) * 5) }
+  // Carbs an hour while playing. [R]: 15 to 20 g can be enough with little insulin about,
+  // 30 to 60 g when a dose is still working. Placed within that by effort.
+  const perHour = (effort, active) => active >= WORKING ? [30, 45, 60][effort] : [15, 20, 30][effort]
+  // What each sport is likely to need, and the total to have with you.
+  //   sports = [{ id, minutes, effort }], leftMin = only the last part still to play
+  function carry(sports, active, leftMin = Infinity) {
+    const rows = []
+    let left = leftMin
+    for (const s of [...sports].reverse()) {
+      const m = Math.min(s.minutes, left)
+      left -= m
+      if (m > 0) rows.unshift({ id: s.id, minutes: Math.max(1, Math.round(m)), grams: Math.max(5, Math.round(perHour(s.effort, active) * m / 60 / 5) * 5) })
+    }
+    return { rows, total: Math.max(20, rows.reduce((t, r) => t + r.grams, 0)) }
   }
 
   // [R] table 5: how much less insulin for a meal eaten within 90 minutes before sport.
@@ -4595,6 +4732,7 @@ const SportLab = (() => {
   }
 
   // ── WHOOP ──
+  const DAY = { strain: [0, 21], steps: [0, 200000], kj: [0, 100000], avgHr: [20, 230], recovery: [0, 100], hrv: [0, 400], rhr: [20, 200], spo2: [50, 100], skinTemp: [10, 45], sleepMin: [0, 1440], deepMin: [0, 1440], remMin: [0, 1440], sleepScore: [0, 100], breaths: [4, 40], debtMin: [0, 1440] }
   // Reads the file libre/Code.gs writes. Anything malformed is dropped.
   function parseWhoop(raw, now) {
     if (!raw || raw.v !== 1) return null
@@ -4607,16 +4745,38 @@ const SportLab = (() => {
         strain: opt(w.strain, 0, 21), avg: opt(w.avg, 30, 240), max: opt(w.max, 30, 250), kj: opt(w.kj, 0, 50000),
         zones: Array.isArray(w.zones) && w.zones.length === 6 && w.zones.every(z => num(z) && z >= 0) ? w.zones : null
       })),
-      days: (Array.isArray(raw.days) ? raw.days : []).filter(d => d && id(d.id) && time(d.at)).map(d => ({
-        id: d.id, at: d.at, recovery: opt(d.recovery, 0, 100), hrv: opt(d.hrv, 0, 400), rhr: opt(d.rhr, 20, 200), sleepMin: opt(d.sleepMin, 0, 1440)
-      })),
+      days: (Array.isArray(raw.days) ? raw.days : []).filter(d => d && id(d.id) && time(d.at)).map(d => {
+        const o = { id: d.id, at: d.at, end: time(d.end) ? d.end : null, sleepFrom: time(d.sleepFrom) ? d.sleepFrom : null, sleepTo: time(d.sleepTo) ? d.sleepTo : null }
+        for (const k in DAY) o[k] = opt(d[k], ...DAY[k])
+        return o
+      }),
+      body: raw.body ? { heightCm: opt(raw.body.heightCm, 100, 230), weightKg: opt(raw.body.weightKg, 20, 300), maxHr: opt(raw.body.maxHr, 100, 230) } : null,
       problem: raw.problem && raw.problem.message ? String(raw.problem.message).slice(0, 200) : ''
     }
   }
+  // Faisal's WHOOP records his cricket as ultimate frisbee.
   function sportOf(name) {
     const n = String(name || '').toLowerCase()
-    for (const [k, re] of [['golf', /golf/], ['cricket', /cricket/], ['walk', /walk|hik/], ['run', /run|jog/], ['cycle', /cycl|bik|spin/], ['swim', /swim/], ['football', /soccer|football/], ['tennis', /^tennis/], ['padel', /padel|paddle|pickle/], ['badminton', /badminton/], ['gym', /weight|strength|gym|functional|power/]]) if (re.test(n)) return k
+    for (const [k, re] of [['golf', /golf/], ['cricket', /cricket|^ultimate/], ['walk', /walk|hik/], ['run', /run|jog/], ['cycle', /cycl|bik|spin/], ['swim', /swim/], ['football', /soccer|football/], ['tennis', /^tennis/], ['padel', /padel|paddle|pickle/], ['badminton', /badminton/], ['gym', /weight|strength|gym|functional|power/]]) if (re.test(n)) return k
     return 'other'
+  }
+  // Effort from the average heart rate as a share of the maximum (ACSM: moderate from 64%,
+  // vigorous from 77%). Without it, from WHOOP strain, then from the sport.
+  function effortOf(w, maxHr, sport) {
+    if (w.avg && maxHr) { const p = w.avg / maxHr; return p < 0.64 ? 0 : p < 0.77 ? 1 : 2 }
+    if (w.strain != null) return w.strain < 8 ? 0 : w.strain < 14 ? 1 : 2
+    return SPORTS[sport].effort
+  }
+  // Average glucose on days with more and less of something (sleep, recovery, strain).
+  //   days = [{ x, y }]   null until there are 5 days on each side of the middle
+  const SIDE = 5
+  function compare(days) {
+    const d = days.filter(o => num(o.x) && num(o.y)), s = d.map(o => o.x).sort((a, b) => a - b)
+    if (d.length < SIDE * 2) return null
+    const mid = s[Math.ceil(s.length / 2)], more = d.filter(o => o.x >= mid), less = d.filter(o => o.x < mid)
+    if (more.length < SIDE || less.length < SIDE) return null
+    const avg = a => Math.round(a.reduce((t, o) => t + o.y, 0) / a.length)
+    return { mid, more: avg(more), less: avg(less), n: d.length }
   }
   // The session a workout belongs to: the one it overlaps most, give or take 45 minutes.
   function match(w, sessions) {
@@ -4628,19 +4788,225 @@ const SportLab = (() => {
     return best
   }
 
-  // Claude's reading of a WHOOP screenshot. hr = [[share of the time axis 0..1, bpm], ...]
-  function parseShot(j) {
-    if (!j || typeof j !== 'object') return null
-    const n = (v, lo, hi) => { v = Number(v); return v >= lo && v <= hi ? v : null }
-    const clock = v => /^([01]?\d|2[0-3]):[0-5]\d$/.test(v || '') ? v.padStart(5, '0') : null
-    const hr = (Array.isArray(j.hr) ? j.hr : []).filter(p => Array.isArray(p) && num(p[0]) && num(p[1]) && p[0] >= 0 && p[0] <= 1 && p[1] >= 30 && p[1] <= 240).sort((a, b) => a[0] - b[0]).slice(0, 80)
-    const out = { sport: String(j.sport || '').slice(0, 40), start: clock(j.start), end: clock(j.end), minutes: n(j.minutes, 1, 1440), strain: n(j.strain, 0.1, 21), avg: n(j.avg, 30, 240), max: n(j.max, 30, 250), hr: hr.length >= 4 ? hr : [] }
-    return out.hr.length || out.strain || out.avg ? out : null
+  // Foods for the carbs, with the grams of carbohydrate in a usual portion (standard food-table values:
+  // a 118 g banana 27 g, a 24 g Medjool date 18 g, a 7 g date 5 g; sports drink about 6 g and juice about 10 g per 100 ml).
+  // FUEL is for playing: easy to carry and eat. FAST is for a low or a quick drop, where only sugar that acts in minutes will do.
+  const FUEL = [
+    { one: 'medium banana', many: 'medium bananas', g: 27, step: 0.5 },
+    { one: 'Medjool date', many: 'Medjool dates', g: 18, step: 1 },
+    { ml: 'sports drink', per100: 6 },
+    { one: 'small date', many: 'small dates', g: 5, step: 1 },
+    { one: 'cereal bar', many: 'cereal bars', g: 20, step: 1 }
+  ]
+  const FAST = [
+    { one: 'glucose tablet', many: 'glucose tablets', g: 4, step: 1 },
+    { ml: 'fruit juice', per100: 10 },
+    { ml: 'regular soft drink, not diet', per100: 10.5 }
+  ]
+  // Up to three portions that come within 30% of the grams asked for. Each says what it really holds.
+  function portions(grams, list, max = 3) {
+    if (!(grams > 0)) return []
+    const all = list.map(f => {
+      if (f.ml) { const v = Math.max(100, Math.round(grams / f.per100 * 100 / 50) * 50); return { text: `${v} ml of ${f.ml}`, grams: Math.round(v * f.per100 / 100), ok: v <= 750 } }
+      const n = Math.max(f.step, Math.round(grams / f.g / f.step) * f.step), whole = Math.floor(n)
+      const count = n === 0.5 ? 'half a' : whole + (n > whole ? '½' : '')
+      return { text: `${count} ${n > 1 ? f.many : f.one}`, grams: Math.round(n * f.g), ok: n <= 6 }
+    })
+    const fit = all.filter(x => x.ok && Math.abs(x.grams - grams) <= grams * 0.3)
+    return (fit.length ? fit : all.filter(x => x.ok).sort((a, b) => Math.abs(a.grams - grams) - Math.abs(b.grams - grams)).slice(0, 1)).slice(0, max)
   }
 
-  return { SPORTS, EFFORTS, WORKING, NEAR_MIN, CUT_AFTER, check, carry, cutBefore, result, neededPerHour, parseWhoop, sportOf, match, parseShot }
+  return { SPORTS, EFFORTS, WORKING, NEAR_MIN, CUT_AFTER, FUEL, FAST, portions, check, carry, cutBefore, result, neededPerHour, parseWhoop, sportOf, effortOf, compare, SIDE, match }
 })()
 if (typeof module !== 'undefined') module.exports = SportLab
+// Deeper questions asked of the same data: the standard clinic numbers, the pattern across
+// the day, why each low happened, whether nights hold level, where glucose is heading, and
+// what injection timing and food do to the rise. Pure: no page, storage or clock access, so
+// tests/insight.test.js can run it. build.py puts it before adapter.js.
+// Readings are [[ms, mg/dL], ...], oldest first. Nothing here changes a dose or a setting.
+const InsightLab = (() => {
+  const MIN = 60000, HOUR = 3600000
+  const LOW = 70, VERY_LOW = 54, HIGH = 180, VERY_HIGH = 250
+  const LEVEL = 30              // a night that ends within this of its start held level
+  const BAND = { 30: 25, 60: 40 }   // forecast error to assume until this person's own is known
+  const SCORED_MIN = 30         // forecasts to score before their error replaces BAND
+
+  const quant = (a, p) => { const i = (a.length - 1) * p, lo = Math.floor(i); return a[lo] + (a[Math.min(a.length - 1, lo + 1)] - a[lo]) * (i - lo) }
+  // Count, middle value and the spread around it: the middle half from 4 values, else all of them.
+  function stat(values) {
+    const a = values.filter(v => v != null && isFinite(v)).sort((x, y) => x - y)
+    if (!a.length) return null
+    return { n: a.length, mid: quant(a, .5), lo: a.length >= 4 ? quant(a, .25) : a[0], hi: a.length >= 4 ? quant(a, .75) : a[a.length - 1], min: a[0], max: a[a.length - 1] }
+  }
+  function slice(log, from, to) {
+    let lo = 0, hi = log.length
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (log[mid][0] < from) lo = mid + 1; else hi = mid }
+    const out = []
+    for (let i = lo; i < log.length && log[i][0] <= to; i++) out.push(log[i])
+    return out
+  }
+  // 15-minute averages, so bursts of readings don't count extra.
+  function slots(log, from, to) {
+    const by = new Map()
+    for (const [t, v] of slice(log, from, to)) { const k = Math.floor(t / (15 * MIN)), s = by.get(k) || [0, 0]; s[0] += v; s[1]++; by.set(k, s) }
+    return [...by].map(([k, s]) => [k * 15 * MIN, s[0] / s[1]])
+  }
+
+  // The numbers a clinic reads from a sensor (international consensus, Battelino 2019).
+  // gmi estimates HbA1c from the average (Bergenstal 2018). coverage is against the whole window.
+  function metrics(log, from, to) {
+    const v = slots(log, from, to).map(s => s[1]), n = v.length
+    if (!n) return null
+    const mean = v.reduce((a, b) => a + b, 0) / n, sd = Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / n)
+    const share = f => v.filter(f).length / n
+    return {
+      hours: n / 4, coverage: Math.min(1, n / Math.max(1, Math.round((to - from) / (15 * MIN)))), mean, cv: sd / mean * 100, gmi: 3.31 + 0.02392 * mean,
+      low: share(x => x < LOW), veryLow: share(x => x < VERY_LOW), high: share(x => x > HIGH), veryHigh: share(x => x > VERY_HIGH),
+      inRange: share(x => x >= LOW && x <= HIGH)
+    }
+  }
+  // Glucose by hour of the day: the middle value, the middle half and the middle 80%.
+  // hourOf(ms) gives the local hour. Hours with under 4 quarter-hours of data carry only n.
+  function profile(log, from, to, hourOf) {
+    const by = Array.from({ length: 24 }, () => [])
+    for (const [t, v] of slots(log, from, to)) by[hourOf(t)].push(v)
+    return by.map((a, h) => {
+      a.sort((x, y) => x - y)
+      return a.length < 4 ? { h, n: a.length } : { h, n: a.length, p10: quant(a, .1), p25: quant(a, .25), mid: quant(a, .5), p75: quant(a, .75), p90: quant(a, .9) }
+    })
+  }
+
+  // Each time under 70. Readings under 70 within 30 minutes of each other are one low.
+  function lows(log, from, to) {
+    const out = []
+    for (const [t, v] of slice(log, from, to)) {
+      if (v >= LOW) continue
+      const l = out[out.length - 1]
+      if (l && t - l.last <= 30 * MIN) { l.last = t; l.min = Math.min(l.min, v) } else out.push({ at: t, last: t, min: v })
+    }
+    return out
+  }
+  // The likeliest reason for one low.
+  //   x = { at, active: units of rapid insulin working when it began,
+  //         doses: [{ at, units, entry, food }]   entry: id of the meal or injection, food: it had carbs
+  //         sport: [{ at, end }], alcohol: [ms] }
+  // Rapid insulin still working comes first: two entries in 5 hours is stacking, a dose without
+  // food is a correction that overshot, otherwise the meal dose was more than the meal needed.
+  // With none working: sport in the last 15 hours, then alcohol in the last 12, else nothing
+  // logged explains it, which points at long-acting insulin.
+  function lowCause(x) {
+    const t = x.at, recent = x.doses.filter(d => d.units > 0 && d.at <= t && t - d.at <= 5 * HOUR).sort((a, b) => a.at - b.at)
+    const sport = x.sport.filter(s => s.at <= t && t - s.end <= 15 * HOUR).sort((a, b) => b.end - a.end)[0] || null
+    const alcohol = x.alcohol.some(a => a <= t && t - a <= 12 * HOUR)
+    const last = recent[recent.length - 1]
+    let kind
+    if (x.active >= 0.5 && last) kind = new Set(recent.map(d => d.entry)).size >= 2 ? 'stacked' : last.food ? 'meal' : 'correction'
+    else kind = sport ? 'sport' : alcohol ? 'alcohol' : 'unexplained'
+    const also = []
+    if (sport && kind !== 'sport') also.push('sport')
+    if (alcohol && kind !== 'alcohol') also.push('alcohol')
+    return { kind, also, entry: kind === 'stacked' || kind === 'meal' || kind === 'correction' ? last.entry : null, sport }
+  }
+
+  // Rate of change at t in mg/dL a minute, from the reading at t and one 8 to 25 minutes before.
+  function slopeAt(log, t) {
+    const a = slice(log, t - 35 * MIN, t)
+    const last = a[a.length - 1]
+    if (!last || t - last[0] > 10 * MIN) return null
+    for (let i = a.length - 2; i >= 0; i--) {
+      const dt = (last[0] - a[i][0]) / MIN
+      if (dt >= 8 && dt <= 25) return (last[1] - a[i][1]) / dt
+    }
+    return null
+  }
+  // Where glucose is likely to be in 30 and 60 minutes.
+  //   x = { value, slope: mg/dL a minute or null, active: m => units of rapid insulin working m minutes from now,
+  //         carbs: [{ grams, agoMin, absorbMin }], isf, icr }
+  // What the working insulin should still take off, plus what the carbs still being absorbed should
+  // add (spread evenly over absorbMin). Whatever the current slope shows beyond that is carried
+  // forward and fades with a 20-minute time constant, so the near end follows the sensor.
+  function forecast(x) {
+    const csf = x.isf / x.icr
+    const absorbed = (c, m) => c.grams * Math.min(1, Math.max(0, (c.agoMin + m) / c.absorbMin))
+    const model = m => -(x.active(0) - x.active(m)) * x.isf + x.carbs.reduce((t, c) => t + absorbed(c, m) - absorbed(c, 0), 0) * csf
+    const extra = x.slope == null ? 0 : x.slope - model(5) / 5, TAU = 20
+    return [30, 60].map(m => ({ min: m, value: Math.round(Math.min(400, Math.max(40, x.value + model(m) + extra * TAU * (1 - Math.exp(-m / TAU))))) }))
+  }
+  // How good the forecast has been: made again at past readings 15 minutes apart, from what was
+  // known then, and compared with what the sensor showed 30 and 60 minutes later.
+  //   inputAt(t, value) gives the forecast inputs as they stood at t, or null to skip that reading.
+  function backtest(log, from, to, inputAt) {
+    const errs = { 30: [], 60: [] }
+    let lastAt = 0
+    for (const [t, v] of slice(log, from, to)) {
+      if (t - lastAt < 15 * MIN) continue
+      const x = inputAt(t, v)
+      if (!x) continue
+      lastAt = t
+      for (const f of forecast(x)) {
+        const real = slice(log, t + (f.min - 8) * MIN, t + (f.min + 8) * MIN).reduce((b, r) => !b || Math.abs(r[0] - t - f.min * MIN) < Math.abs(b[0] - t - f.min * MIN) ? r : b, null)
+        if (real) errs[f.min].push(f.value - real[1])
+      }
+    }
+    const one = a => { const abs = a.map(Math.abs).sort((x, y) => x - y); return a.length ? { n: a.length, mid: quant(abs, .5), p80: quant(abs, .8), bias: stat(a).mid } : { n: 0 } }
+    return { 30: one(errs[30]), 60: one(errs[60]) }
+  }
+  // Half-width of the likely range: this person's own 80% error once enough forecasts are scored.
+  const band = (scores, min) => scores && scores[min] && scores[min].n >= SCORED_MIN ? Math.max(10, Math.round(scores[min].p80)) : BAND[min]
+
+  // One clean stretch per night, the way a basal test is read: no carbs and no rapid insulin
+  // from 4 hours before it starts until it ends, 3 hours or longer, between 22:00 and 10:00.
+  //   x = { log, events: [ms of carbs, rapid insulin and treated lows], dayStart: t => local midnight at or before t, from, to }
+  // Newest first. drift is end minus start; kind is level, rising or falling.
+  function nights(x) {
+    const out = [], ev = [...x.events].sort((a, b) => a - b)
+    for (let d = x.dayStart(x.to); d + 10 * HOUR > x.from; d = x.dayStart(d - 1)) {
+      const w0 = d - 2 * HOUR, w1 = Math.min(d + 10 * HOUR, x.to)
+      const inside = ev.filter(e => e > w0 - 4 * HOUR && e < w1)
+      let best = null
+      for (let i = 0; i <= inside.length; i++) {
+        const a = Math.max(w0, i ? inside[i - 1] + 4 * HOUR : w0), b = i < inside.length ? inside[i] : w1
+        if (b - a >= 3 * HOUR && (!best || b - a > best[1] - best[0])) best = [a, b]
+      }
+      if (!best) continue
+      const r = slice(x.log, best[0], best[1])
+      if (r.length < 6 || r[0][0] - best[0] > 30 * MIN || best[1] - r[r.length - 1][0] > 30 * MIN) continue
+      if (r.some((p, i) => i && p[0] - r[i - 1][0] > 45 * MIN)) continue
+      const first = r[0], last = r[r.length - 1], hours = (last[0] - first[0]) / HOUR, drift = last[1] - first[1], min = Math.min(...r.map(p => p[1]))
+      out.push({ day: d, from: first[0], to: last[0], hours, start: first[1], end: last[1], min, drift, perHour: drift / hours, low: min < LOW, kind: Math.abs(drift) <= LEVEL ? 'level' : drift > 0 ? 'rising' : 'falling' })
+    }
+    return out
+  }
+
+  // The rise after meals, grouped by something about them (timing, fat, speed of the carbs).
+  //   rows = [{ rise, peakMin, ... }]   key(row) names its group, or null to leave it out
+  function shape(rows, key) {
+    const g = new Map()
+    for (const r of rows) { const k = key(r); if (k != null) g.set(k, [...(g.get(k) || []), r]) }
+    return [...g].map(([k, a]) => ({ key: k, n: a.length, rise: stat(a.map(r => r.rise)), peakMin: stat(a.map(r => r.peakMin)) }))
+  }
+
+  // Foods whose carb count looks off, judged by the insulin they turned out to need.
+  //   meals = [{ group, carbs, level, icr }]   level: the dose that would have ended level with the start
+  // Each meal's need is level x icr / carbs. A food is reported when it has 3 or more clean meals,
+  // sits 20% or more away from the middle of all meals, and every one of its meals is on that side.
+  function carbCheck(meals) {
+    const ok = meals.filter(m => m.carbs >= 10 && m.level > 0 && m.icr > 0).map(m => ({ ...m, f: m.level * m.icr / m.carbs }))
+    const all = stat(ok.map(m => m.f))
+    if (!all || all.n < 6) return { n: all ? all.n : 0, foods: [] }
+    const g = new Map()
+    for (const m of ok) g.set(m.group, [...(g.get(m.group) || []), m.f / all.mid])
+    const foods = []
+    for (const [group, a] of g) {
+      const s = stat(a)
+      if (s.n >= 3 && Math.abs(s.mid - 1) >= .2 && (s.min > 1 || s.max < 1)) foods.push({ group, n: s.n, rel: s.mid, lo: s.min, hi: s.max })
+    }
+    return { n: all.n, foods: foods.sort((a, b) => Math.abs(b.rel - 1) - Math.abs(a.rel - 1)) }
+  }
+
+  return { LOW, VERY_LOW, HIGH, VERY_HIGH, LEVEL, BAND, SCORED_MIN, stat, slots, metrics, profile, lows, lowCause, slopeAt, forecast, backtest, band, nights, shape, carbCheck }
+})()
+if (typeof module !== 'undefined') module.exports = InsightLab
 // ═══════════════════════════════════════════════════════════════════════════
 // CLAUDE ARTIFACT ADAPTER
 // This block turns the CarbLens PWA into a Claude artifact:
@@ -4699,6 +5065,22 @@ window.askConfirm = function (msg, okLabel) {
       const v = e.target.getAttribute && e.target.getAttribute('data-v')
       if (v === null && e.target !== wrap) return
       wrap.remove(); resolve(v === '1')
+    })
+    document.body.appendChild(wrap)
+  })
+}
+// A question with more than one answer. Resolves the value picked, or null on Cancel.
+window.askChoice = function (msg, choices) {
+  return new Promise(resolve => {
+    const wrap = document.createElement('div')
+    wrap.className = 'cl-modal'
+    wrap.innerHTML = `<div class="cl-modal-box" role="dialog" aria-modal="true"><p></p><div class="cl-modal-row" style="flex-direction:column">${choices.map(([v, , cls]) => `<button class="${cls}" style="width:100%;min-height:48px" data-v="${v}"></button>`).join('')}<button class="btn-sec" style="width:100%;min-height:48px" data-v="">Cancel</button></div></div>`
+    wrap.querySelector('p').textContent = msg
+    choices.forEach(([v, label]) => { wrap.querySelector(`[data-v="${v}"]`).textContent = label })
+    wrap.addEventListener('click', e => {
+      const v = e.target.getAttribute && e.target.getAttribute('data-v')
+      if (v === null && e.target !== wrap) return
+      wrap.remove(); resolve(v || null)
     })
     document.body.appendChild(wrap)
   })
@@ -5207,12 +5589,15 @@ function libreApply() {
   const line = document.getElementById('libreLine')
   if (line) line.innerHTML = libreLine()
   sportPaint()
+  // A reading that arrives, or goes stale, changes what the top of Now shows.
+  const day = document.getElementById('day')
+  if (day && day.dataset.at !== String(l ? l.at : '')) dayPaint()
   const c = state.splitCheck
   if (c && !c.at && !c.typed) {
     const was = c.glucose + '|' + c.trend + '|' + c.sensorAt
     libreFillSplit(c)
     const f = document.activeElement, busy = f && /^(INPUT|TEXTAREA)$/.test(f.tagName) && f.id !== 'scGlu'
-    if (was !== c.glucose + '|' + c.trend + '|' + c.sensorAt && state.page === 'log' && !busy) render()
+    if (was !== c.glucose + '|' + c.trend + '|' + c.sensorAt && (state.page === 'now' || state.page === 'log') && !busy) render()
   }
 }
 function libreFillSplit(c) {
@@ -5322,7 +5707,7 @@ const sportSelect = (v, on) => `<select aria-label="Sport" onchange="${on}">${Ob
 const sportActive = t => DoseMath.activeInsulin(state.meals.flatMap(m => DoseMath.dosesOf(m)).filter(d => d.units > 0 && d.at <= t), t)
 const sessions = () => Ev.list.filter(e => e.kind === 'exercise')
 const endOf = e => e.at + e.amount * 60000
-// The session to show on the log page: running or next first, then one that just ended.
+// The session to show on Now: running or next first, then one that just ended.
 const currentSession = () => {
   const now = Date.now(), all = sessions()
   return all.filter(e => endOf(e) > now).sort((a, b) => a.at - b.at)[0] || all.filter(e => now - endOf(e) < 12 * 3600000)[0] || null
@@ -5340,27 +5725,27 @@ const trendKey = l => l.trend ? l.trend.text.replace(' ', '-') : null
 function sportAdvice(s) {
   const now = Date.now(), r = sportReading(), set = state.settings
   const phase = now < s.at ? 'before' : now < endOf(s) ? 'during' : 'after'
-  const effort = Math.max(0, SportLab.EFFORTS.indexOf(s.level)), active = sportActive(Math.max(now, s.at)), activeNow = sportActive(now)
+  const effort = Math.max(0, SportLab.EFFORTS.indexOf(s.level)), sports = (s.sports || [{ id: 'other', minutes: s.amount }]).map(x => ({ ...x, effort: x.effort == null ? effort : x.effort })), active = sportActive(Math.max(now, s.at)), activeNow = sportActive(now)
   const last = GlucoseLab.slice(Glu.log, now - 86400000, now)
   const lowest24 = last.length ? Math.min(...last.map(p => p[1])) : null
   if (phase === 'after') return { phase, effort, s, active }
+  const left = (endOf(s) - Math.max(now, s.at)) / 60000, carry = SportLab.carry(sports, active, left), first = carry.rows[0] ? sports.find(x => x.id === carry.rows[0].id) : sports[0]
   // Insulin working now counts, even if less will be left at the start.
-  const c = SportLab.check({ phase, glucose: r.value, trend: r.trend, active: activeNow, lowest24, isf: clampNum(set.isf, 5, 300, 40), target: clampNum(set.targetGlucose, 40, 400, 100), increment: Number(set.doseIncrement) === 0.5 ? 0.5 : 1 })
-  const left = (endOf(s) - Math.max(now, s.at)) / 60000
-  return { phase, effort, s, r, c, active, activeNow, lowest24, carry: SportLab.carry(left, effort, active), early: s.at - now > 25 * 60000, far: s.at - now > 2 * 3600000 }
+  const c = SportLab.check({ phase, glucose: r.value, trend: r.trend, active: activeNow, lowest24, isf: clampNum(set.isf, 5, 300, 40), icr: clampNum(set.icr, 1, 150, 10), effort: first.effort, minutes: left, weights: sports.every(x => x.id === 'gym'), target: clampNum(set.targetGlucose, 40, 400, 100), increment: Number(set.doseIncrement) === 0.5 ? 0.5 : 1 })
+  return { phase, effort, s, r, c, active, activeNow, lowest24, carry, early: s.at - now > 25 * 60000, far: s.at - now > 2 * 3600000 }
 }
 const g2 = c => `${c[0]} to ${c[1]} g`
 function sportAdviceHTML(s) {
   const a = sportAdvice(s)
   if (a.phase === 'after') return afterHTML(s, a)
-  const { c, r } = a, during = a.phase === 'during', li = []
+  const { c, r } = a, during = a.phase === 'during', li = [], why = []
   let head = '', bad = false
   const when = a.early ? 'just before you start' : 'now'
   if (a.far && !(r.value && r.value < 70)) {
     head = `Check here from ${hhmm(s.at - 45 * 60000)}`
     li.push('It is too early to say what you will need. A normal meal more than 90 minutes before the start leaves less insulin working while you play.')
   } else if (c.action === 'ask') {
-    head = c.why === 'glucose' ? 'Enter your glucose above' : 'Which way is your arrow?'
+    head = c.why === 'glucose' ? state.log.phase === 'input' ? 'Enter your glucose above' : 'No fresh reading. Finish logging your meal, then enter your glucose' : 'Which way is your arrow?'
   } else if (c.action === 'stop') {
     head = during ? 'Stop. You are very low' : 'Treat the low. Skip this one'; bad = true
     li.push(`Take <b>${g2(c.carbs)} of fast carbs</b> now and check again in 15 minutes. Repeat if you are still under 70.`, 'After a reading under 54, guidance is not to go back to sport in this session.')
@@ -5371,27 +5756,43 @@ function sportAdviceHTML(s) {
     head = `Take ${g2(c.carbs)} of fast carbs, then wait`
     li.push(`${during ? 'Pause until' : 'Start once'} you are 90 or above with a level or rising arrow. Check in 15 minutes.`)
   } else if (c.action === 'eat') {
-    head = `Take ${g2(c.carbs)} of carbs ${during ? 'now' : when}, no insulin`
-    li.push({ insulin: `About ${Math.round(a.activeNow * 10) / 10} u of insulin is still working, and sport makes it act harder.`, 'recent-low': `You were at ${a.lowest24} in the last 24 hours, which makes another low during sport more likely.`, dropping: `You are at ${r.value} but dropping.` }[c.why] || `${r.value} leaves little room for the drop that sport brings.`)
+    const later = a.carry.rows.reduce((t, x) => t + x.grams, 0)
+    head = `Take ${g2(c.carbs)} of carbs ${during ? 'now' : when}, then about ${later} g ${during ? 'over the rest' : 'as you play'}`
+    li.push('No insulin for these carbs.')
+    why.push({ insulin: `About ${Math.round(a.activeNow * 10) / 10} u of insulin is still working, and sport makes it act harder.`, 'recent-low': `You were at ${a.lowest24} in the last 24 hours, which makes another low during sport more likely.`, dropping: `You are at ${r.value} but dropping.` }[c.why] || `${r.value} leaves little room for the drop that sport brings.`)
   } else if (c.action === 'high') {
     head = during ? 'High. No insulin while you play' : c.units ? `High. Consider ${c.units} u, half a usual correction` : 'High. No extra insulin'
     li.push('<b>First:</b> if you can\'t explain the high, or you feel unwell, check your ketones. At 1.5 or above, don\'t play.')
     li.push(during ? 'Drink water, keep it gentle and check again in 30 minutes.' : c.units ? 'No carbs. Sport will make this insulin act harder, so don\'t round it up. Log it if you take it.' : c.why === 'insulin' ? 'The insulin still working, plus the sport, should bring you down. No carbs.' : 'You are already coming down, or too close for half a correction. No carbs.')
   } else {
     head = during ? 'You are fine to carry on' : 'No carbs and no insulin needed'
-    li.push(c.why === 'rising' ? `You are at ${r.value} and rising. Check again in 15 to 20 minutes.` : during ? `You are at ${r.value}. Look again in 30 minutes.` : r.value > 180 ? 'Sport should bring this down, so don\'t correct it first.' : 'You are in a good place to start.')
+    li.push(c.why === 'weights' ? 'Weights often push glucose up, so you can start from here. Check again in 30 minutes.' : c.why === 'rising' ? `You are at ${r.value} and rising. Check again in 15 to 20 minutes.` : during ? `You are at ${r.value}. Look again in 30 minutes.` : r.value > 180 ? 'Sport should bring this down, so don\'t correct it first.' : 'You are in a good place to start.')
   }
   const needTrend = !a.far && r.value && r.typed && r.value >= 70
+  // What to eat for it. Playing can run on a banana or dates. A low or a quick drop needs sugar that acts in minutes.
+  const foods = (g, list) => SportLab.portions(g, list).map(o => `${o.text} (${o.grams} g)`).join(', ').replace(/, ([^,]*)$/, ' or $1')
+  const low = c.action === 'stop' || c.action === 'treat' || c.action === 'wait', quick = low || c.why === 'dropping' || r.trend === 'falling-fast'
+  const food = []
+  if (c.carbs && !a.far && c.action !== 'ask') food.push(quick ? `<b>Fast sugar only:</b> ${foods((c.carbs[0] + c.carbs[1]) / 2, SportLab.FAST)}. A banana or a bar acts too slowly ${low ? 'for a low' : 'when you are dropping'}.` : `<b>Now:</b> ${foods((c.carbs[0] + c.carbs[1]) / 2, SportLab.FUEL)}.`)
+  let nums = ''
   if (a.far || (c.action !== 'ask' && c.action !== 'stop')) {
     if (!during && a.early && !a.far) li.push(`Check again at <b>${hhmm(s.at - 15 * 60000)}</b>. This updates with your reading.`)
-    if (during) li.push(`Have about <b>${a.carry.total} g</b> left for the rest.`)
-    else li.push(`Take <b>${a.carry.total} g of fast carbs</b> with you, about ${a.carry.perHour} g for each hour.`, 'While playing, look at your arrow every 20 to 30 minutes. Open this again for what to take.')
+    const parts = a.carry.rows.map(x => `<b>${x.grams} g</b> over ${span(x.minutes)} of ${SportLab.SPORTS[x.id].name.split(',')[0].toLowerCase()}`).join(', then ')
+    const mins = a.carry.rows.reduce((t, x) => t + x.minutes, 0), cell = (k, v, sub) => `<div><span>${k}</span><b>${v}</b><small>${sub}</small></div>`
+    // The three numbers to act on. The reasons sit underneath for when they are wanted.
+    const hourly = mins >= 20 ? Math.round(a.carry.rows.reduce((t, x) => t + x.grams, 0) / (mins / 60) / 5) * 5 : 0
+    if (hourly >= 10 && c.action !== 'treat') food.push(`<b>Each hour:</b> ${foods(hourly, SportLab.FUEL)}.`)
+    if (a.carry.total > 0) why.push(`To carry ${a.carry.total} g: ${foods(a.carry.total, SportLab.FUEL)}. Keep glucose tablets or juice on you as well, because for a low only fast sugar acts in time.`, 'The grams are typical values. Check the label on drinks and bars.')
+    if (a.carry.total > 0 && c.action !== 'treat') nums = `<div class="imp-n sp-n">${a.far ? '' : cell('Now', c.carbs ? `${c.carbs[0]}–${c.carbs[1]} g` : '0 g', c.carbs ? 'of carbs' : 'no carbs needed')}${mins >= 20 ? cell('Each hour', `${hourly} g`, during ? 'for the rest' : 'while you play') : ''}${cell(during ? 'Still to take' : 'Take with you', `${a.carry.total} g`, 'of fast carbs')}</div>`
+    why.push(during ? `For the rest, plan on about ${parts}.` : `While you play, plan on about ${parts}.`, 'That is a starting point. Look at your arrow every 20 to 30 minutes and open this again: skip the carbs if you are rising or above 180.')
     const own = ownNeed(s)
-    if (own) li.push(`In your last ${own.n} sessions of this, you needed about <b>${own.g} g an hour</b> to stay level.`)
+    if (own) why.push(`In your last ${own.n} sessions of this, you needed about <b>${own.g} g an hour</b> to stay level.`)
   }
   return `${needTrend ? `<div class="seg" role="group" aria-label="Arrow">${[['falling', '↘ ↓'], ['steady', '→'], ['rising', '↗ ↑']].map(([k, t]) => `<button class="${state.sportTrend === k ? 'on' : ''}" aria-pressed="${state.sportTrend === k}" aria-label="${k}" onclick="pickSportTrend('${k}')">${t}</button>`).join('')}</div>` : ''}
     <h4${bad ? ' class="bad"' : ''}>${head}</h4>
-    ${li.length ? `<ul>${li.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+    ${nums}
+    ${li.length || food.length ? `<ul>${[...li, ...food].map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+    ${why.length ? `<details class="notes"><summary>Why, and what to watch</summary><ul style="padding-bottom:12px">${why.map(x => `<li>${x}</li>`).join('')}</ul></details>` : ''}
     ${r.value ? `<span class="sp-src">${r.value} mg/dL${r.trend ? ', ' + r.trend.replace('-', ' ') : ''}${r.at ? ', ' + libreAge(r.at) : ', typed'}</span>` : ''}
     ${c.carbs && !s.draft && !(a.far && r.value >= 70) ? `<button class="btn-sec" onclick="logSportCarbs(${c.carbs[0]})">Log carbs taken</button>` : ''}`
 }
@@ -5399,21 +5800,25 @@ function afterHTML(s, a) {
   const since = (Date.now() - endOf(s)) / 60000, li = []
   if (since < SportLab.NEAR_MIN) li.push(`For a meal before <b>${hhmm(endOf(s) + SportLab.NEAR_MIN * 60000)}</b>, guidance is to take about half the usual dose.`)
   li.push(`Lows can come 6 to 15 hours later. Set your Libre low alarm to <b>80</b> tonight.`)
-  return `${sessionResultHTML(s)}<ul>${li.map(x => `<li>${x}</li>`).join('')}</ul>${shotButton(s)}`
+  return `${sessionResultHTML(s)}<ul>${li.map(x => `<li>${x}</li>`).join('')}</ul>`
 }
 window.pickSportTrend = k => { state.sportTrend = k; sportPaint() }
 window.logSportCarbs = g => { openEvent('carbs'); state.ev.amount = g; render(); const el = document.getElementById('evAmount'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus() } }
 
 // Repaint the advice only, so a form being filled in is never disturbed.
+const drafting = () => state.sport && state.page === 'log' && state.logTab === 'sport'
 function sportPaint() {
-  const el = document.getElementById('sportAdvice'), s = state.sport ? draftSession() : currentSession()
-  if (el && s) el.innerHTML = sportAdviceHTML(s)
+  const el = document.getElementById('sportAdvice'), s = drafting() ? draftSession() : currentSession()
+  if (!el || !s) return
+  const open = !!el.querySelector('details[open]')      // keep the reasons open across a repaint
+  el.innerHTML = sportAdviceHTML(s)
+  if (open) { const d = el.querySelector('details'); if (d) d.open = true }
 }
 
 // The form
 const draftSession = () => {
   const c = state.sport, mins = c.sports.reduce((t, s) => t + (parseFloat(s.minutes) || 0), 0)
-  return { at: startOf(c), amount: Math.max(1, mins), sports: c.sports.map(s => ({ id: s.id, minutes: parseFloat(s.minutes) || 0 })), level: c.level, draft: true }
+  return { at: startOf(c), amount: Math.max(1, mins), sports: c.sports.map(s => ({ id: s.id, minutes: parseFloat(s.minutes) || 0, effort: c.picked ? SportLab.EFFORTS.indexOf(c.level) : SportLab.SPORTS[s.id].effort })), level: c.level, draft: true }
 }
 function startOf(c) {
   const m = /^(\d\d):(\d\d)/.exec(c.time || ''), now = Date.now()
@@ -5423,19 +5828,22 @@ function startOf(c) {
   return d.getTime()
 }
 const usualEffort = c => SportLab.EFFORTS[Math.max(...c.sports.map(s => SportLab.SPORTS[s.id].effort))]
+const PAST = `<button class="btn-link" style="justify-self:start" onclick="openEvent('exercise')">Log a sport you already played</button>`
+// The session being played, coming up or just finished: shown on Now.
+window.sportNowHTML = function () {
+  const s = currentSession()
+  if (!s) return ''
+  const now = Date.now(), phase = now < s.at ? 'before' : now < endOf(s) ? 'during' : 'after'
+  return `<section class="card sc" aria-label="Sport">
+      <div class="ins-row-h" style="margin:0"><b>${escapeHTML(evName(s))}</b><span class="lbl">${phase === 'before' ? 'at ' + hhmm(s.at) : phase === 'during' ? 'until ' + hhmm(endOf(s)) : 'ended ' + hhmm(endOf(s))}</span></div>
+      <div class="sp-adv" id="sportAdvice">${sportAdviceHTML(s)}</div>
+      <div class="row2">${phase === 'before' ? `<button class="btn-sec" onclick="moveSession('${escapeHTML(s.id)}','start')">Starting now</button>` : phase === 'during' ? `<button class="btn-sec" onclick="moveSession('${escapeHTML(s.id)}','end')">Finished</button>` : `<button class="btn-sec" onclick="openSport()">Plan another</button>`}<button class="btn-sec" onclick="removeEvent('${escapeHTML(s.id)}')">Remove</button></div>
+    </section>`
+}
+// The Sport tab: the plan form, or the session it would clash with first.
 window.sportHTML = function () {
   const c = state.sport
-  if (!c) {
-    const s = currentSession()
-    const open = `<button class="btn-sec" style="min-height:48px" onclick="openSport()">Plan sport</button>`
-    if (!s) return open
-    const now = Date.now(), phase = now < s.at ? 'before' : now < endOf(s) ? 'during' : 'after'
-    return `<section class="card sc" aria-label="Sport">
-        <div class="ins-row-h" style="margin:0"><b>${escapeHTML(evName(s))}</b><span class="lbl">${phase === 'before' ? 'at ' + hhmm(s.at) : phase === 'during' ? 'until ' + hhmm(endOf(s)) : 'ended ' + hhmm(endOf(s))}</span></div>
-        <div class="sp-adv" id="sportAdvice">${sportAdviceHTML(s)}</div>
-        <div class="row2">${phase === 'before' ? `<button class="btn-sec" onclick="moveSession('${escapeHTML(s.id)}','start')">Starting now</button>` : phase === 'during' ? `<button class="btn-sec" onclick="moveSession('${escapeHTML(s.id)}','end')">Finished</button>` : `<button class="btn-sec" onclick="openSport()">Plan another</button>`}<button class="btn-sec" onclick="removeEvent('${escapeHTML(s.id)}')">Remove</button></div>
-      </section>`
-  }
+  if (!c) return `${sportNowHTML()}<button class="btn-sec" style="min-height:48px" onclick="openSport()">Plan another sport</button>${PAST}`
   return `<section class="card sc enter" aria-label="Plan sport">
       <div class="ins-row-h" style="margin:0"><b>Plan sport</b><button class="btn-link" onclick="closeSport()">Close</button></div>
       <div class="sp-list">${c.sports.map((s, i) => `<div class="sp-row">${sportSelect(s.id, `setSport(${i},this.value)`)}<span class="sp-unit"><input type="number" inputmode="numeric" min="5" max="600" aria-label="Minutes" value="${escapeHTML(String(s.minutes))}" oninput="state.sport.sports[${i}].minutes=this.value;sportPaint()"><i>min</i></span>${c.sports.length > 1 ? `<button class="btn-link" onclick="dropSport(${i})" aria-label="Remove this sport">✕</button>` : '<span></span>'}</div>`).join('')}</div>
@@ -5444,8 +5852,13 @@ window.sportHTML = function () {
       <div class="seg" role="group" aria-label="How hard">${SportLab.EFFORTS.map(l => `<button class="${c.level === l ? 'on' : ''}" aria-pressed="${c.level === l}" onclick="state.sport.level='${l}';state.sport.picked=true;render()">${l}</button>`).join('')}</div>
       <div class="sp-adv" id="sportAdvice" aria-live="polite">${sportAdviceHTML(draftSession())}</div>
       <button class="btn-main" onclick="saveSport()">Save plan</button>
-      <details class="notes"><summary>Where this comes from</summary><p class="set-note">Glucose limits and carbs by arrow follow the EASD and ISPAD position statement on sensors and exercise (Moser, 2020). Carbs per hour and meal dose cuts follow the Lancet consensus on exercise in type 1 diabetes (Riddell, 2017). They are averages. Your own sessions show what fits you, so go through them with your diabetes team.</p></details>
-    </section>`
+      <details class="notes"><summary>Where this comes from</summary><p class="set-note">Glucose limits and carbs by arrow follow the EASD and ISPAD position statement on sensors and exercise (Moser, 2020). Carbs per hour and meal dose cuts follow the Lancet consensus on exercise in type 1 diabetes (Riddell, 2017). CarbLens then adjusts the first amount for the sport, its length and your own carb ratio and correction factor, and keeps it between 10 and 35 g. These are averages. Your own sessions show what fits you, so go through them with your diabetes team.</p></details>
+    </section>${PAST}`
+}
+// Opening the Sport tab starts a plan, unless one is already coming up or running.
+window.prepSport = function () {
+  const s = currentSession()
+  if (state.sport) { if (!state.sport.touched) state.sport.time = hhmm(Date.now()) } else if (!s || endOf(s) < Date.now()) openSport()
 }
 window.openSport = function () {
   const last = sessions().find(e => e.sports && !String(e.id).startsWith('whoop-'))
@@ -5453,7 +5866,7 @@ window.openSport = function () {
   if (!state.sport.level) state.sport.level = usualEffort(state.sport)
   render(); libreFetch()
 }
-window.closeSport = () => { state.sport = null; render() }
+window.closeSport = () => { state.sport = null; nav('now') }
 const sportChanged = () => { if (!state.sport.picked) state.sport.level = usualEffort(state.sport); render() }
 window.setSport = (i, id) => { state.sport.sports[i].id = id; sportChanged() }
 window.addSport = () => { state.sport.sports.push({ id: 'cricket', minutes: 60 }); sportChanged() }
@@ -5469,13 +5882,14 @@ window.saveSport = function () {
     plan: { at, minutes: d.amount, glucose: a.r ? a.r.value : null, trend: a.r ? a.r.trend : null, action: a.c ? a.c.action : null, carbs: a.c ? a.c.carbs : null, units: a.c ? a.c.units : 0 }
   }
   state.sport = null
+  state.just = { id: e.id, at: now }
   putEvent(e).then(() => { queueDrive('snapshot'); notify('Sport saved', 'ok') }, err => {
     console.error('sport write failed', err)
     Ev.list = Ev.list.filter(x => x.id !== e.id); Ev.rev++
     if (!state.sport) state.sport = c
-    render(); notify('Not saved. Check your connection and try again.', 'err')
+    openLog('sport'); notify('Not saved. Check your connection and try again.', 'err')
   })
-  render()
+  nav('now')
 }
 function changeSession(e, x) {
   const next = { ...e, ...x }
@@ -5536,14 +5950,30 @@ function hrChart(e, from, to, play) {
   if (pts.length < 4) return ''
   const W = 320, H = 70, vs = pts.map(p => p[1]), hi = Math.ceil((Math.max(...vs) + 5) / 10) * 10, lo = Math.floor((Math.min(...vs) - 5) / 10) * 10
   const x = t => (t - from) / (to - from) * W, y = v => H - (v - lo) / (hi - lo) * H
-  return `<div class="hr-c"><div class="lbl" style="margin-bottom:6px">Heart rate, read from your screenshot</div>
+  return `<div class="hr-c"><div class="lbl" style="margin-bottom:6px">Heart rate, from a WHOOP screenshot</div>
     <div class="hr-p" role="img" aria-label="Heart rate from ${Math.min(...vs)} to ${Math.max(...vs)} beats a minute"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><rect x="${x(play[0]).toFixed(1)}" width="${(x(play[1]) - x(play[0])).toFixed(1)}" y="0" height="${H}"/><path d="${pts.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('')}"/></svg><i style="top:0">${hi}</i><i style="top:100%">${lo}</i></div></div>`
+}
+// Insights: the latest WHOOP day, and what glucose does on days with more or less sleep,
+// recovery and strain.
+function whoopInsightsHTML() {
+  const days = Ev.list.filter(e => e.kind === 'body')
+  if (!days.length) return ''
+  const now = days[0], rested = days.find(d => d.recovery != null || d.sleepMin != null) || {}
+  const cell = (k, v, sub) => `<div><span>${k}</span><b>${v}</b><small>${sub}</small></div>`
+  const full = days.filter(d => d.end && d.end - d.at > 12 * 3600000).map(d => ({ d, g: GlucoseLab.summary(Glu.log, d.at, d.end) })).filter(o => o.g && o.g.hours > (o.d.end - o.d.at) / 3600000 * .7)
+  const rows = [['sleepMin', 'Sleep', span], ['recovery', 'Recovery', v => v + '%'], ['strain', 'Strain', v => v]].map(([k, name, f]) => {
+    const c = SportLab.compare(full.map(o => ({ x: o.d[k], y: o.g.avg })))
+    return c ? `<li><b>${name}:</b> average glucose ${c.more} on days with ${f(c.mid)} or more, ${c.less} on days with less.</li>` : ''
+  }).join('')
+  return `<div class="card"><div class="ins-row-h"><b>WHOOP</b><span class="lbl">${new Date(rested.at || now.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span></div>
+      <div class="imp-n">${cell('Recovery', rested.recovery == null ? '–' : rested.recovery + '%', rested.hrv ? 'HRV ' + rested.hrv : '')}${cell('Sleep', rested.sleepMin == null ? '–' : (rested.sleepMin / 60).toFixed(1), 'hours')}${cell('Strain', now.strain == null ? '–' : now.strain, now.end ? 'last day' : 'so far')}${cell('Steps', now.steps == null ? '–' : now.steps >= 1000 ? (now.steps / 1000).toFixed(1) + 'k' : now.steps, now.end ? 'last day' : 'so far')}</div>
+      <div class="sp-adv" style="margin-top:12px">${rows ? `<ul>${rows}</ul><span class="sp-src">From ${full.length} full days. A pattern, not proof of a cause.</span>` : `<p class="set-note" style="margin:0">${full.length} of ${SportLab.SIDE * 2} full days needed to compare your glucose with sleep, recovery and strain.</p>`}</div></div>`
 }
 function sportInsightsHTML() {
   const done = sessions().filter(e => e.sports && endOf(e) < Date.now()).slice(0, 8)
   if (!done.length) return ''
   return `<div class="card"><div class="ins-row-h"><b>Sport</b><span class="lbl">last ${done.length}</span></div>
-      ${done.map(e => { const r = sessionOutcome(e); return `<details class="notes"><summary>${escapeHTML(evName(e))}, ${new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${r ? `: ${r.start} to ${r.end}` : ''}</summary><div style="display:grid;gap:10px;padding:10px 0">${sessionResultHTML(e)}${shotButton(e)}</div></details>` }).join('')}</div>`
+      ${done.map(e => { const r = sessionOutcome(e); return `<details class="notes"><summary>${escapeHTML(evName(e))}, ${new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${r ? `: ${r.start} to ${r.end}` : ''}</summary><div style="display:grid;gap:10px;padding:10px 0">${sportPicker(e)}${sessionResultHTML(e)}</div></details>` }).join('')}</div>`
 }
 
 // ── A meal close to sport ──
@@ -5569,7 +5999,7 @@ window.useSportDose = function (u) {
   el.scrollIntoView({ block: 'center', behavior: 'smooth' })
 }
 
-// ── WHOOP: the file libre/Code.gs writes, and screenshots ────
+// ── WHOOP: the file libre/Code.gs writes ────
 async function whoopFetch() {
   if (Whoop.busy) return
   Whoop.busy = true; Whoop.triedAt = Date.now()
@@ -5586,7 +6016,22 @@ async function whoopFetch() {
   } catch (e) { console.error('CarbLens: WHOOP file failed', e); if (e && e.code === 'tool_error') Whoop.fileId = '' } finally { Whoop.busy = false }
 }
 window.whoopRefresh = whoopFetch
-const whoopStatus = () => !Whoop.feed ? 'Not connected. Setup steps are in libre/README.md. Until then you can add screenshots to a session.' : Whoop.feed.problem || `Connected. ${Whoop.feed.workouts.length} workouts in the last 30 days.`
+const whoopStatus = () => !Whoop.feed ? 'Not connected. Setup steps are in libre/README.md.' : Whoop.feed.problem || `Connected. ${Whoop.feed.workouts.length} workouts in the last 30 days.`
+// WHOOP's own name for a sport can be wrong or vague, so the person can say what it is.
+// The answer is kept in the settings and used for every workout with that name.
+const whoopSport = name => { const own = (state.settings.whoopSports || {})[String(name).toLowerCase()]; return SportLab.SPORTS[own] ? own : SportLab.sportOf(name) }
+const whoopName = e => { const w = (e.whoop || [])[0]; return String(e.id).startsWith('whoop-') && w ? w.sport : '' }
+const sportPicker = e => whoopName(e) ? `<label class="io-time"><span>Sport${e.sports[0].id === 'other' || SportLab.sportOf(whoopName(e)) !== e.sports[0].id ? `<small class="sp-src" style="display:block;font-weight:400">WHOOP says ${escapeHTML(whoopName(e).replace(/-/g, ' '))}</small>` : ''}</span>${sportSelect(e.sports[0].id, `setWhoopSport('${escapeHTML(e.id)}',this.value)`)}</label>` : ''
+window.setWhoopSport = function (id, sport) {
+  const e = Ev.list.find(x => x.id === id), name = e && whoopName(e).toLowerCase()
+  if (!name || !SportLab.SPORTS[sport]) return
+  state.settings.whoopSports = { ...state.settings.whoopSports, [name]: sport }
+  save()
+  const same = sessions().filter(x => whoopName(x).toLowerCase() === name && x.sports[0].id !== sport)
+  Promise.all(same.map(x => putEvent({ ...x, sports: [{ ...x.sports[0], id: sport }] }))).then(() => { queueDrive('snapshot'); notify(`${same.length} ${same.length === 1 ? 'workout' : 'workouts'} updated`, 'ok') },
+    err => { console.error('sport change failed', err); notify('Not everything was saved. Try again.', 'err') })
+  render()
+}
 // Add each workout to the session it belongs to, or keep it as a session of its own.
 function whoopApply() {
   if (!Whoop.feed || !Ev.ready || !Cloud.ready) return
@@ -5598,7 +6043,8 @@ function whoopApply() {
     const had = sessions().find(e => (e.whoop || []).some(x => x.id === w.id))
     if (had) {
       const was = had.whoop.find(x => x.id === w.id)
-      if (JSON.stringify(was) !== JSON.stringify(w)) { put({ ...had, whoop: had.whoop.map(x => x.id === w.id ? w : x) }); changed = true }
+      const id = whoopSport(w.sport), named = had.id === own && had.sports[0].id === 'other' && id !== 'other'
+      if (named || JSON.stringify(was) !== JSON.stringify(w)) { put({ ...had, ...(named ? { sports: [{ ...had.sports[0], id }] } : {}), whoop: had.whoop.map(x => x.id === w.id ? w : x) }); changed = true }
       continue
     }
     const s = SportLab.match(w, sessions().filter(e => !String(e.id).startsWith('whoop-')))
@@ -5609,83 +6055,33 @@ function whoopApply() {
       const covers = whoop.length >= (s.sports || []).length
       put({ ...s, whoop, ...(covers ? { at, amount: Math.round((end - at) / 60000), active: Math.round(sportActive(at) * 10) / 10 } : {}) })
     } else {
-      const id = SportLab.sportOf(w.sport), minutes = Math.round((w.end - w.start) / 60000)
-      put({ id: own, kind: 'exercise', at: w.start, amount: minutes, sports: [{ id, minutes }], level: SportLab.EFFORTS[w.strain == null ? SportLab.SPORTS[id].effort : w.strain < 8 ? 0 : w.strain < 14 ? 1 : 2], ...(id === 'other' ? { note: w.sport } : {}), active: Math.round(sportActive(w.start) * 10) / 10, whoop: [w], loggedAt: new Date().toISOString() })
+      const id = whoopSport(w.sport), minutes = Math.round((w.end - w.start) / 60000)
+      put({ id: own, kind: 'exercise', at: w.start, amount: minutes, sports: [{ id, minutes }], level: SportLab.EFFORTS[SportLab.effortOf(w, (Whoop.feed.body || {}).maxHr, id)], note: w.sport, active: Math.round(sportActive(w.start) * 10) / 10, whoop: [w], loggedAt: new Date().toISOString() })
+    }
+  }
+  // The first script named a day after its sleep. The newer one uses WHOOP's day, so drop the old copies.
+  const isOld = id => /^whoop-day-[0-9a-f]{8}-/.test(id)      // a sleep's UUID; WHOOP day ids are numbers, often negative
+  if (Whoop.feed.days.some(d => !isOld('whoop-day-' + d.id))) {
+    for (const e of Ev.list.filter(e => e.kind === 'body' && isOld(e.id))) {
+      Cloud.db.doc('events/' + e.id).delete().catch(err => console.error('old WHOOP day not removed', err))
+      Ev.list = Ev.list.filter(x => x.id !== e.id); Ev.rev++
     }
   }
   for (const d of Whoop.feed.days) {
-    const id = 'whoop-day-' + d.id, x = { recovery: d.recovery, hrv: d.hrv, rhr: d.rhr, sleepMin: d.sleepMin }
+    const id = 'whoop-day-' + d.id, x = {}
+    for (const k in d) if (k !== 'id' && d[k] != null) x[k] = d[k]      // a part WHOOP left out this time keeps its old value
     const was = Ev.list.find(e => e.id === id)
     if (was && Object.keys(x).every(k => was[k] === x[k])) continue
-    put({ id, kind: 'body', at: d.at, ...x })
+    put({ ...was, id, kind: 'body', ...x })
+    if (d.end) changed = true
   }
-  if (changed) { queueDrive('snapshot'); glucoseRepaint(); sportPaint() }
-}
-
-const shotButton = e => state.shot && state.shot.id === e.id ? (state.shot.busy ? '<p class="set-note" role="status">Reading the screenshot…</p>' : shotHTML(e))
-  : `<label class="btn-sec photo-btn-wrap" style="display:flex;align-items:center;justify-content:center;min-height:48px">${e.hr ? 'Replace the WHOOP screenshot' : 'Add a WHOOP screenshot'}<input type="file" accept="image/*" class="ph-file-inp" onchange="readShot('${escapeHTML(e.id)}',this)"></label>`
-const SHOT_PROMPT = `This should be a screenshot of one workout in the WHOOP app, with a heart rate chart.
-Return JSON only: {"sport":"","start":"HH:MM","end":"HH:MM","minutes":0,"strain":0,"avg":0,"max":0,"hr":[[0.0,90],[0.05,104]]}
-start and end are 24-hour clock times. hr traces the heart rate line from left to right with 20 to 40 points, each [share of the time axis from 0 to 1, beats per minute read against the axis labels]. Include the clear peaks and dips.
-Use null for anything the picture does not show, and [] for hr if there is no chart or its scale can't be read. Never guess a number. If it isn't a workout screenshot, return {}.`
-window.readShot = async function (id, input) {
-  const f = input.files && input.files[0]
-  if (!f) return
-  state.shot = { id, busy: true }; render()
-  try {
-    const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f) })
-    const small = await shotImage(url)
-    const got = SportLab.parseShot(JSON.parse(await callGemini([{ inline_data: { mime_type: 'image/jpeg', data: small } }, { text: SHOT_PROMPT }])))
-    if (!got) throw new Error('No workout found in that picture. Use the WHOOP screen with the heart rate chart.')
-    state.shot = { id, got }
-  } catch (e) {
-    state.shot = null
-    notify(e instanceof SyntaxError ? 'Claude could not read that screenshot. Try again.' : e.message || 'Could not read that picture.', 'err')
+  // Fill weight and height only where the profile is empty. They feed reference numbers, never a dose.
+  const b = Whoop.feed.body, p = state.settings.profile || {}
+  if (b && ((b.weightKg && !p.weight) || (b.heightCm && !p.height))) {
+    state.settings.profile = { ...p, weight: p.weight || b.weightKg, height: p.height || b.heightCm }
+    save()
   }
-  render()
-}
-// Phone screenshots are tall, so keep more detail than for a meal photo.
-function shotImage(url) {
-  return new Promise((ok, no) => {
-    const img = new Image()
-    img.onload = () => {
-      const k = Math.min(1, 1568 / Math.max(img.width, img.height)), c = document.createElement('canvas')
-      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
-      const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height)
-      ok(c.toDataURL('image/jpeg', 0.9).split(',')[1])
-    }
-    img.onerror = () => no(new Error('Could not open that picture.'))
-    img.src = url
-  })
-}
-// Clock times from the picture, on the session's day. Without them the session's own times stand.
-function shotTimes(e, g) {
-  const on = (hm, near) => { const d = new Date(near); d.setHours(+hm.slice(0, 2), +hm.slice(3), 0, 0); const t = d.getTime(); return [t - 86400000, t, t + 86400000].reduce((b, x) => Math.abs(x - near) < Math.abs(b - near) ? x : b) }
-  const at = g.start ? on(g.start, e.at) : e.at
-  let end = g.end ? on(g.end, at + e.amount * 60000) : g.minutes ? at + g.minutes * 60000 : at + e.amount * 60000
-  if (end <= at) end = at + e.amount * 60000
-  return [at, end]
-}
-function shotHTML(e) {
-  const g = state.shot.got, [at, end] = shotTimes(e, g), off = Math.abs(at - e.at) > 3 * 3600000
-  return `<div class="sp-adv"><b>Is this right?</b>
-      <div class="wh"><span>${escapeHTML(g.sport || 'Workout')} <b>${hhmm(at)} to ${hhmm(end)}</b></span>${g.strain ? `<span>Strain <b>${g.strain}</b></span>` : ''}${g.avg ? `<span>Average <b>${g.avg} bpm</b></span>` : ''}${g.max ? `<span>Highest <b>${g.max} bpm</b></span>` : ''}<span>${g.hr.length ? `<b>${g.hr.length}</b> points on the heart rate line` : 'No heart rate line found'}</span></div>
-      ${off ? '<p class="imp-w" style="margin:0">These times are hours away from this session. Check it is the right screenshot.</p>' : ''}
-      <div class="row2"><button class="btn-sec" onclick="state.shot=null;render()">Discard</button><button class="btn-main" onclick="saveShot()">Save</button></div></div>`
-}
-window.saveShot = function () {
-  const { id, got: g } = state.shot, e = Ev.list.find(x => x.id === id)
-  state.shot = null
-  if (!e) { render(); return }
-  const [at, end] = shotTimes(e, g), x = {}
-  if (g.hr.length) x.hr = g.hr.map(p => [Math.round(at + p[0] * (end - at)), Math.round(p[1])])
-  // Numbers pulled from WHOOP itself win over ones read from a picture.
-  if (!(e.whoop || []).some(w => w.id !== 'shot')) {
-    x.whoop = [{ id: 'shot', start: at, end, sport: g.sport, strain: g.strain, avg: g.avg, max: g.max, kj: null, zones: null }]
-    if ((e.sports || []).length < 2) { x.at = at; x.amount = Math.round((end - at) / 60000); x.active = Math.round(sportActive(at) * 10) / 10 }
-  }
-  changeSession(e, x).then(ok => { if (ok) notify('Screenshot added', 'ok') })
-  render()
+  if (changed) { queueDrive('snapshot'); glucoseRepaint(); sportPaint() } else dayPaint()
 }
 
 const GLU_DAYS = 90            // how far back the app loads
@@ -5747,9 +6143,10 @@ async function glucoseCatchUp(readings) {
 function glucoseRepaint() {
   const f = document.activeElement
   if (f && /^(INPUT|TEXTAREA)$/.test(f.tagName)) return
-  if (state.page === 'history' || state.page === 'stats') { render(); return }
+  if (state.page === 'history' || state.page === 'stats' || (state.page === 'now' && !state.splitCheck)) { render(); return }
   const el = document.getElementById('tracking')
   if (el) el.outerHTML = trackingHTML()
+  dayPaint()
 }
 
 // ── What each meal and dose did ──────────────────────────────
@@ -5826,19 +6223,99 @@ function impactText(m, r) {
   }
   return out.join(' ')
 }
-window.impactHTML = function (m) {
+window.impactHTML = function (m, short) {
   const r = sensorFollow(m)
   if (!r) return ''
   const cell = (k, v, sub, low) => `<div><span>${k}</span><b${low ? ' class="lo"' : ''}>${v}</b><small>${sub}</small></div>`
   return `<div class="imp">
     <div class="imp-n">${cell('Start', r.start, 'mg/dL', r.start < 70)}${cell('Peak', r.peak, r.peakMin ? 'after ' + span(r.peakMin) : 'at the start')}${cell('Lowest', r.low, r.lowMin ? 'after ' + span(r.lowMin) : 'at the start', r.low < 70)}${cell(r.finished ? 'End' : 'Now', r.end, 'after ' + span(Math.max(0, r.endMin)), r.end < 70)}</div>
-    ${gluChart(r.at - 30 * 60000, r.finished ? r.until : Math.max(Date.now(), r.at + 60 * 60000), 'Glucose after this ' + (isInsulinOnly(m) ? 'dose' : 'meal'))}
+    ${short ? '' : gluChart(r.at - 30 * 60000, r.finished ? r.until : Math.max(Date.now(), r.at + 60 * 60000), 'Glucose after this ' + (isInsulinOnly(m) ? 'dose' : 'meal'))}
     <p>${escapeHTML(impactText(m, r))}</p>
   </div>`
 }
 
+// ── Main screen: Libre and WHOOP on one time axis ────────────
+// Glucose on top with meals and doses, then insulin still working, then sleep and sport.
+// Three lanes that share the time axis, because their units don't mix.
+const DAY_SPANS = [6, 12, 24]
+window.setDaySpan = h => { try { localStorage.setItem('cl_day_span', h) } catch (e) {} state.daySpan = h; dayPaint() }
+const daySpan = () => state.daySpan || (DAY_SPANS.includes(+localStorage.getItem('cl_day_span')) ? +localStorage.getItem('cl_day_span') : 24)
+function dayPaint() {
+  const el = document.getElementById('day'), f = document.activeElement
+  if (!el || (f && f.tagName === 'INPUT' && el.contains(f))) return
+  const was = el.dataset.at
+  el.outerHTML = dayHTML()
+  // A new reading fades in, so the change is seen without the card jumping.
+  const next = document.getElementById('day'), v = next && was && next.dataset.at && next.dataset.at !== was && next.querySelector('.now-v')
+  if (v) v.classList.add('tick')
+}
+window.dayStep = d => { state.dayBack = d ? Math.max(0, (state.dayBack || 0) + d) : 0; dayPaint() }
+setInterval(() => { const el = document.getElementById('day'); if (el && !document.hidden && !el.matches(':hover')) dayPaint() }, 60000)
+
+function dayLanes(from, to) {
+  const pc = t => Math.max(0, Math.min(100, (t - from) / (to - from) * 100))
+  const doses = state.meals.flatMap(m => DoseMath.dosesOf(m)).filter(d => d.units > 0 && d.at <= to && d.at > from - 6 * 3600000)
+  const at = t => DoseMath.activeInsulin(doses.filter(d => d.at <= t), t), N = 96, v = Array.from({ length: N + 1 }, (_, i) => at(from + (to - from) * i / N))
+  const top = Math.max(1, ...v), H = 32, now = Math.round(v[N] * 10) / 10
+  const insulin = Math.max(...v) >= 0.05 ? `<div class="day-l"><span class="day-k">Insulin still working</span>
+      <div class="day-i" role="img" aria-label="Insulin still working, now ${now} units, highest ${Math.round(top * 10) / 10}"><svg viewBox="0 0 ${N} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="M0 ${H}${v.map((u, i) => `L${i} ${(H - u / top * (H - 2)).toFixed(1)}`).join('')}L${N} ${H}Z"/></svg><i style="top:4px">${Math.round(top * 10) / 10} u</i></div></div>` : '<div class="day-l" hidden></div>'
+  const blocks = []
+  for (const d of Ev.list) if (d.kind === 'body' && d.sleepMin) {
+    const a = d.sleepFrom || d.at, b = d.sleepTo || a + d.sleepMin * 60000       // without exact times: WHOOP's day starts when you fall asleep
+    if (b > from && a < to) blocks.push({ a, b, name: 'Sleep', cls: 'sl', full: `Slept ${span(d.sleepMin)}` })
+  }
+  for (const e of sessions()) if (endOf(e) > from && e.at < to) blocks.push({ a: e.at, b: Math.min(to, endOf(e)), name: evName(e).split(',')[0], cls: 'sp', full: `${evName(e)}, ${span(e.amount)}` })
+  const row = blocks.length ? `<div class="day-b">${blocks.map(b => { const w = pc(b.b) - pc(b.a); return `<span class="${b.cls}" style="left:${pc(b.a).toFixed(1)}%;width:${Math.max(1.5, w).toFixed(1)}%" title="${escapeHTML(b.full)}">${w > 13 ? escapeHTML(b.name) : ''}</span>` }).join('')}</div>` : ''
+  // A block too narrow for its name is named underneath.
+  const small = blocks.filter(b => pc(b.b) - pc(b.a) <= 13).sort((x, y) => x.a - y.a)
+  return { html: insulin + row, names: small.map(b => `${b.full} at ${hhmm(b.a)}`), now }
+}
+function dayOutlook(l) {
+  const now = Date.now(), last = sessions().find(e => endOf(e) <= now)
+  const fed = Math.max(0, ...foodMeals().filter(m => m.nutrition.carbs >= 5).map(eventAt), ...Ev.list.filter(e => e.kind === 'carbs' || e.kind === 'low').map(e => e.at))
+  const active = sportActive(now)
+  const o = GlucoseLab.outlook({ value: l && l.value, dir: l && l.trend ? l.trend.dir : null, active, isf: isfNow(), foodMin: (now - fed) / 60000, sport: last ? { agoMin: (now - endOf(last)) / 60000 } : null })
+  if (!o) return ''
+  const units = Math.round(active * 10) / 10
+  return {
+    low: ['You are low. Take 15 g of fast carbs and check again in 15 minutes.', 1, 1],
+    'heading-low': [`${units} u is still working and you haven't logged food for 3 hours. That could take you under 70, so keep fast carbs close.`, 1],
+    falling: ['You are dropping. Look again in 15 minutes.', 1],
+    'after-sport': [last && `${evName(last).split(',')[0]} ended ${span((now - endOf(last)) / 60000)} ago. Lows are more likely until about ${hhmm(endOf(last) + 15 * 3600000)}.`, 0]
+  }[o.kind]
+}
+window.dayHTML = function () {
+  const now = Date.now(), h = daySpan(), first = Glu.log.length ? Glu.log[0][0] : now
+  // Today runs up to now. An earlier day is shown whole, midnight to midnight.
+  const back = Math.min(state.dayBack || 0, Math.max(0, Math.ceil((localMidnight(now) - first) / DAY_MS)))
+  const to = back ? localMidnight(now) - (back - 1) * DAY_MS : now, from = back ? to - DAY_MS : now - h * 3600000
+  const lanes = dayLanes(from, to), l = libreFresh(), note = dayOutlook(l), active = Math.round(sportActive(now) * 10) / 10
+  const chart = gluChart(from, to, back ? `Glucose on ${dayName(from)}` : `Glucose over the last ${h} hours`, null, lanes.html)
+  const s = GlucoseLab.summary(Glu.log, from, to), w = Ev.list.find(e => e.kind === 'body' && (back ? e.at < to && e.at > from - 12 * HOUR_MS : e.at > now - 36 * HOUR_MS))
+  // While the first Libre reading is on its way, hold its place instead of showing the box to type one.
+  const waiting = !l && Libre.fileId && !Libre.feed && !Libre.error && (Libre.busy || !Libre.triedAt)
+  const fact = (k, v) => `<span>${k} <b>${v}</b></span>`
+  const facts = [s && fact('In range', Math.round((1 - s.low - s.high) * 100) + '%'), w && w.recovery != null && fact('Recovery', w.recovery + '%'), w && w.sleepMin && fact('Slept', span(w.sleepMin)), w && w.strain != null && fact('Strain', w.strain)].filter(Boolean)
+  const gs = l && gluState(l.value)
+  // With no fresh reading the box to type one takes the place of the number.
+  const head = l ? `<div class="now-h"><div><div class="now-v"><b>${l.value}</b><span>mg/dL</span></div><small>${l.trend ? `<span aria-hidden="true">${l.trend.arrow}</span> ${l.trend.text}, ` : ''}${libreAge(l.at)}</small></div>
+      <div class="now-r">${gs ? `<span class="state ${gs.cls}">${gs.txt}</span>` : ''}<small>${active >= .1 ? `<b>${active} u</b> insulin working` : 'No insulin working'}</small></div></div>`
+    : waiting ? '<div class="now-h" aria-busy="true"><div><div class="now-v"><b class="sk">000</b><span>mg/dL</span></div><small>Getting your Libre reading…</small></div></div>' : ''
+  const body = Glu.log.length < 2 ? '' : `<div class="day-h"><b>${back ? dayName(from) : `Last ${h} h`}</b><div class="day-s" role="group" aria-label="Time shown"><button aria-label="The day before" onclick="dayStep(1)"${first < from ? '' : ' disabled'}>‹</button>${back ? `<button aria-label="The day after" onclick="dayStep(-1)">›</button><button onclick="dayStep(0)">Now</button>` : DAY_SPANS.map(n => `<button class="${n === h ? 'on' : ''}" aria-pressed="${n === h}" onclick="setDaySpan(${n})">${n} h</button>`).join('')}</div></div>
+      ${chart || '<p class="set-note" style="margin:0">No Libre readings in this time.</p>'}
+      ${lanes.names.length ? `<p class="day-w">${escapeHTML(lanes.names.join('. '))}.</p>` : ''}`
+  return `<div id="day" data-at="${l ? l.at : ''}">${l || waiting ? '' : glucoseCardHTML() + libreLineHTML()}
+    ${head || body || note || facts.length ? `<section class="card day" aria-label="Your day">
+      ${head}
+      ${note ? `<p class="day-n${note[1] ? ' bad' : ''}">${escapeHTML(note[0])}</p>${note[2] ? '<button class="btn-sec" onclick="openEvent(\'low\')">Log what you take</button>' : ''}` : ''}
+      ${l ? forecastHTML() : ''}
+      ${body}
+      ${facts.length ? `<div class="wh">${facts.join('')}</div>` : ''}
+    </section>` : ''}</div>`
+}
+
 // ── Glucose chart: one line, the 70 to 180 band, and what was eaten or injected ──
-function gluChart(from, to, label, play) {
+function gluChart(from, to, label, play, lanes = '') {
   const pts = GlucoseLab.slice(Glu.log, from, to)
   if (pts.length < 2) return ''
   const W = 320, H = 110, max = Math.max(220, ...pts.map(p => p[1] + 15)), min = Math.min(50, ...pts.map(p => p[1] - 10))
@@ -5851,11 +6328,12 @@ function gluChart(from, to, label, play) {
     for (const d of DoseMath.dosesOf(o)) if (d.units > 0 && d.at >= from && d.at <= to) marks.push({ t: d.at, units: d.units })
   }
   for (const e of Ev.list) if ((e.kind === 'low' || e.kind === 'carbs') && e.at >= from && e.at <= to) marks.push({ t: e.at, carbs: e.amount || 0 })
-  // Labels that would touch share one line of text.
+  // Labels that would touch share one line of text. A label starts at its line in the left half and ends at it in the right half.
+  const LABEL = 76, room = t => x(t) > W / 2 ? [x(t) - LABEL, x(t)] : [x(t), x(t) + LABEL]
   const groups = []
   for (const k of marks.sort((a, b) => a.t - b.t)) {
     const g = groups[groups.length - 1]
-    if (g && x(k.t) - x(g.t) < 62) { g.carbs += k.carbs || 0; g.units += k.units || 0 } else groups.push({ t: k.t, carbs: k.carbs || 0, units: k.units || 0 })
+    if (g && room(k.t)[0] < room(g.t)[1]) { g.carbs += k.carbs || 0; g.units += k.units || 0 } else groups.push({ t: k.t, carbs: k.carbs || 0, units: k.units || 0 })
   }
   // Labels in the right half end at their line, so they stay on the card.
   const mx = t => { const f = x(t) / W * 100; return f > 50 ? `right:${(100 - f).toFixed(1)}%` : `left:${f.toFixed(1)}%` }
@@ -5868,6 +6346,7 @@ function gluChart(from, to, label, play) {
       <path d="${path}" class="ln"/></svg>
       <i class="gc-y" style="top:${(y(180) / H * 100).toFixed(1)}%">180</i><i class="gc-y" style="top:${(y(70) / H * 100).toFixed(1)}%">70</i>
       <i class="gc-x" hidden></i><i class="gc-d" hidden></i><span class="gc-t" hidden></span></div>
+    ${lanes}
     <div class="gc-a"><span>${hhmm(from)}</span><span>${hhmm(to)}</span></div>
   </div>`
 }
@@ -5881,7 +6360,8 @@ function gluShow(el, t) {
   const left = (p[0] - from) / (to - from) * 100
   hair.style.left = dot.style.left = left + '%'
   dot.style.top = (max - p[1]) / (max - min) * 100 + '%'
-  tip.textContent = `${p[1]} at ${hhmm(p[0])}`
+  const units = el.querySelector('.day-l') ? Math.round(sportActive(p[0]) * 10) / 10 : 0
+  tip.textContent = `${p[1]} at ${hhmm(p[0])}${units ? `, ${units} u active` : ''}`
   tip.style.left = Math.min(82, Math.max(18, left)) + '%'
 }
 window.gluPoint = function (el, e) {
@@ -5896,20 +6376,25 @@ window.gluKey = function (el, e) {
   gluShow(el, pts[Math.min(pts.length - 1, Math.max(0, i < 0 ? pts.length - 1 : i + (e.key === 'ArrowLeft' ? -1 : 1)))][0])
 }
 
-// Log page: the meal or dose being followed right now.
+// Now page: the meal or dose being followed right now.
 window.trackingHTML = function () {
   const m = state.meals.find(o => Date.now() - eventAt(o) < 8 * 3600000)
   const r = m && sensorFollow(m)
   if (!r || r.finished) return '<div id="tracking" hidden></div>'
-  return `<div class="card trk" id="tracking"><div class="ins-row-h"><b>${escapeHTML((m.nutrition.mealDescription || m.description || 'Meal').slice(0, 40))}</b><span class="lbl">${span((Date.now() - r.at) / 60000)} ago</span></div>${impactHTML(m)}</div>`
+  return `<div class="card trk" id="tracking"><div class="ins-row-h"><b>${escapeHTML((m.nutrition.mealDescription || m.description || 'Meal').slice(0, 40))}</b><span class="lbl">${span((Date.now() - r.at) / 60000)} ago</span></div>${impactHTML(m, true)}<button class="btn-link" onclick="openLastMeal('${m.id}')">See the chart</button></div>`
 }
 
+// A food whose carb count has looked off, said where the dose is read. The dose itself is not touched.
+function carbNote(prev) {
+  const d = deep(), g = d.groupOf.get(prev.id), f = g && d.carb.foods.find(x => x.group === g)
+  return f ? `<p class="imp-w">This food ${carbLine(f)}, in all ${f.n} clean meals. Today's dose isn't changed for this.</p>` : ''
+}
 // Result screen: how a similar meal went.
 window.lastTimeHTML = function (prev) {
   const r = sensorFollow(prev)
   if (!r || !r.finished) return ''
   const units = DoseMath.insulinGiven(prev.dose)
-  return `<div class="card"><div class="ins-row-h"><b>Last time you had this</b><span class="lbl">${new Date(prev.timestamp).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${prev.nutrition.carbs} g, ${units} u</span></div>${impactHTML(prev)}${r.low < 70 ? '<p class="imp-w">Today\'s dose isn\'t changed for this, so check the total before you take it.</p>' : ''}</div>`
+  return `<div class="card"><div class="ins-row-h"><b>Last time you had this</b><span class="lbl">${new Date(prev.timestamp).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${prev.nutrition.carbs} g, ${units} u</span></div>${impactHTML(prev)}${r.low < 70 ? '<p class="imp-w">Today\'s dose isn\'t changed for this, so check the total before you take it.</p>' : ''}${carbNote(prev)}</div>`
 }
 
 // ── Everything else worth recording ──────────────────────────
@@ -5942,9 +6427,9 @@ async function eventsLoad() {
     glucoseRepaint()
   } catch (e) { console.error('CarbLens: events failed to load', e) }
 }
+const putEventLocal = e => { Ev.list = [e, ...Ev.list.filter(x => x.id !== e.id)].sort((a, b) => b.at - a.at); Ev.rev++ }
 function putEvent(e) {
-  Ev.list = [e, ...Ev.list.filter(x => x.id !== e.id)].sort((a, b) => b.at - a.at)
-  Ev.rev++
+  putEventLocal(e)
   const { id, ...rest } = e
   return Cloud.db ? Cloud.db.doc('events/' + id).set(rest) : Promise.reject(new Error('CarbLens storage is not connected.'))
 }
@@ -5976,16 +6461,59 @@ function stampContext() {
   }
 }
 
-const evName = e => e.kind === 'exercise' && e.sports ? e.sports.map(s => (SportLab.SPORTS[s.id] || {}).name || 'Sport').join(' + ') : EVENT_KINDS[e.kind].name
+const evName = e => e.kind === 'exercise' && e.sports ? e.sports.map(s => s.id === 'other' && e.note && e.whoop ? e.note[0].toUpperCase() + e.note.slice(1).replace(/-/g, ' ') : (SportLab.SPORTS[s.id] || {}).name || 'Sport').join(' + ') : EVENT_KINDS[e.kind].name
 const evAmount = e => [e.amount != null ? `${e.amount}${EVENT_KINDS[e.kind].unit ? ' ' + EVENT_KINDS[e.kind].unit : ''}` : '', e.level || '', e.note || ''].filter(Boolean).join(', ')
 const evRow = e => `<div class="ev-row"><span><b>${escapeHTML(evName(e))}</b><small>${localStamp(new Date(e.at).toISOString()).slice(0, 10) === today() ? '' : new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', '}${hhmm(e.at)}${evAmount(e) ? ' · ' + escapeHTML(evAmount(e)) : ''}</small></span><button class="btn-link" onclick="removeEvent('${escapeHTML(e.id)}')" aria-label="Remove ${EVENT_KINDS[e.kind].name}">Remove</button></div>`
+const mineToo = e => !EVENT_KINDS[e.kind].auto
+// A picture for each entry, so sport and the rest read like the food rows with their photo.
+const SPORT_PIC = { golf: '⛳', golfcart: '⛳', cricket: '🏏', walk: '🚶', gym: '🏋️', run: '🏃', cycle: '🚴', swim: '🏊', football: '⚽', tennis: '🎾', padel: '🎾', badminton: '🏸', other: '🏅' }
+const KIND_PIC = { low: ['🩸', 'lo'], carbs: ['🍌', 'cb'], basal: ['💉', 'in'], unwell: ['🤒', ''], alcohol: ['🍷', ''], note: ['📝', ''] }
+const evPic = e => e.kind === 'exercise' ? [SPORT_PIC[((e.sports || [])[0] || {}).id] || '🏅', 'sp'] : KIND_PIC[e.kind] || ['📝', '']
+// The two numbers on the right: [main, under it, colour]. Sport shows how long, then glucose from start to end.
+function evNums(e) {
+  if (e.kind === 'exercise') {
+    const past = e.at < Date.now(), r = past && sessionOutcome(e), w = (e.whoop || []).find(x => x.strain)
+    return [span(e.amount), r ? `${r.start} → ${r.end}` : !past ? '' : w ? `strain ${w.strain}` : (e.level || '').toLowerCase(), '']
+  }
+  if (e.kind === 'low') { const pts = GlucoseLab.slice(Glu.log, e.at - 45 * 60000, e.at + 15 * 60000), min = pts.length ? Math.min(...pts.map(p => p[1])) : null; return [`${e.amount}g`, min != null && min < 80 ? `down to ${min}` : 'fast carbs', 'carb'] }
+  if (e.kind === 'carbs') return [`${e.amount}g`, 'for sport', 'carb']
+  if (e.kind === 'basal') return [`${e.amount}u`, 'long-acting', 'ins']
+  if (e.kind === 'alcohol') return [String(e.amount), e.amount === 1 ? 'drink' : 'drinks', '']
+  return ['', '', '']
+}
+// Under the name: the time, then what WHOOP measured or the note.
+function evSub(e) {
+  const w = e.kind === 'exercise' && (e.whoop || []).find(x => x.strain || x.avg)
+  // Strain sits on the right when there is no glucose to show there.
+  return [hhmm(e.at), e.kind === 'exercise' && e.at > Date.now() ? 'planned' : '', w && w.strain && evNums(e)[1].includes('→') ? `strain ${w.strain}` : '', w && w.avg ? `${w.avg} bpm` : '', e.kind !== 'exercise' && e.note ? e.note : ''].filter(Boolean).join(' · ')
+}
+window.todayEvents = () => Ev.list.filter(e => mineToo(e) && isToday(new Date(e.at).toISOString())).map(e => ({ at: e.at, html: `
+        <div class="today-row${justSaved(e.id)}" onclick="openEntry('${escapeHTML(e.id)}')" style="cursor:pointer">
+          <div class="ph pic ${evPic(e)[1]}" aria-hidden="true">${evPic(e)[0]}</div>
+          <div style="min-width:0"><div class="nm">${escapeHTML(evName(e))}</div><div class="tm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHTML(evSub(e))}</div></div>
+          <div class="vals"><div class="${evNums(e)[2]}">${escapeHTML(evNums(e)[0].replace(/(\d)([gu])$/, '$1 $2'))}</div></div>
+        </div>` }))
+// History cards. Carbs for sport sit with sport, long-acting insulin with insulin.
+window.historyEvents = () => Ev.list.filter(mineToo).map(e => ({ at: e.at, kind: e.kind === 'exercise' || e.kind === 'carbs' ? 'sport' : e.kind === 'basal' ? 'insulin' : 'other', text: evName(e) + ' ' + (e.note || ''), html: () => eventCardHTML(e) }))
+function eventCardHTML(e) {
+  const open = state.openEntry === e.id, id = escapeHTML(e.id), [pic, tint] = evPic(e), [main, under, colour] = evNums(e)
+  return `
+  <div class="hcard ${open ? 'exp' : ''}">
+    <div class="hcard-hdr" onclick="toggleEntry('${id}')">
+      <div class="hcard-l"><div class="h-thumb h-pic ${tint}" aria-hidden="true">${pic}</div><div class="h-info"><span class="h-name">${escapeHTML(evName(e))}</span><span class="h-time">${escapeHTML(evSub(e))}</span></div></div>
+      <div class="hcard-r">${main ? `<span class="h-num ${colour}">${escapeHTML(main)}</span>` : ''}${under ? `<span class="h-dose">${escapeHTML(under)}</span>` : ''}</div>
+    </div>
+    ${open ? `<div class="hcard-body" style="display:grid;gap:10px">${e.kind === 'exercise' && e.sports ? sportPicker(e) + (e.at < Date.now() ? sessionResultHTML(e) : '') : e.level || e.note ? `<p class="set-note" style="margin:0">${escapeHTML([e.level, e.note].filter(Boolean).join(', '))}</p>` : ''}
+      <div class="h-actions" style="border:0;padding:0;margin:0">${canEdit(e) ? `<button class="h-act-btn" onclick="editEvent('${id}')">Edit</button>` : ''}<button class="h-act-btn h-act-del" onclick="removeEvent('${id}')">Remove</button></div></div>` : ''}
+  </div>`
+}
+window.toggleEntry = id => { state.openEntry = state.openEntry === id ? null : id; render() }
+window.openEntry = id => { showAllHistory(); state.openEntry = id; nav('history') }
 window.eventsHTML = function () {
   const c = state.ev
   if (!c) {
-    const mine = Ev.list.filter(e => !EVENT_KINDS[e.kind].auto && isToday(new Date(e.at).toISOString()))
-    return `<div><div class="lbl" style="margin-bottom:8px">Log something else</div>
-      <div class="again">${Object.entries(EVENT_KINDS).filter(([, k]) => !k.auto).map(([id, k]) => `<button class="ev-chip" onclick="openEvent('${id}')">${k.name}</button>`).join('')}</div>
-      ${mine.length ? `<div class="card" style="margin-top:8px;padding:4px 16px">${mine.map(evRow).join('')}</div>` : ''}</div>`
+    return `<h1 class="pg-title">What happened?</h1>
+      <div class="ev-grid">${Object.entries(EVENT_KINDS).filter(([, k]) => !k.auto).map(([id, k]) => `<button class="ev-chip" onclick="openEvent('${id}')">${k.name}</button>`).join('')}</div>`
   }
   const k = EVENT_KINDS[c.kind]
   return `<section class="card sc enter" aria-label="${k.name}">
@@ -5996,41 +6524,54 @@ window.eventsHTML = function () {
       ${k.levels ? `<div class="seg" role="group" aria-label="How hard">${k.levels.map(l => `<button class="${c.level === l ? 'on' : ''}" aria-pressed="${c.level === l}" onclick="state.ev.level='${l}';render()">${l}</button>`).join('')}</div>` : ''}
       ${k.note ? `<textarea class="field" id="evNote" rows="2" aria-label="${k.note}" placeholder="${k.note}" oninput="state.ev.note=this.value">${escapeHTML(c.note)}</textarea>` : ''}
       <label class="io-time"><span>${c.kind === 'exercise' ? 'Started at' : 'Time'}</span><input id="evTime" type="time" value="${escapeHTML(c.time)}" oninput="state.ev.time=this.value;state.ev.touched=true"></label>
-      <button class="btn-main" onclick="saveEvent()">Save</button>
+      <button class="btn-main" onclick="saveEvent()">${c.id ? 'Save changes' : 'Save'}</button>
     </section>`
 }
 window.openEvent = function (kind) {
   const k = EVENT_KINDS[kind], usual = Ev.list.find(e => e.kind === kind)
   const amount = kind === 'basal' ? (usual ? usual.amount : (state.settings.profile || {}).basal) : k.start
   state.ev = { kind, amount: amount == null ? '' : amount, level: k.levels ? k.levels[1] : null, note: '', sport: 'golf', time: hhmm(Date.now() - (k.sport ? 3600000 : 0)), touched: !!k.sport }
-  render()
+  openLog('other')
 }
-window.closeEvent = () => { state.ev = null; render() }
+// Entries typed by hand can be corrected. WHOOP sessions and planned sport keep what was recorded.
+const canEdit = e => !e.whoop && !String(e.id).startsWith('whoop-') && !EVENT_KINDS[e.kind].auto && (e.kind !== 'exercise' || (!e.plan && (e.sports || []).length === 1))
+window.editEvent = function (id) {
+  const e = Ev.list.find(x => x.id === id)
+  if (!e || !canEdit(e)) return
+  state.ev = { id, kind: e.kind, amount: e.amount == null ? '' : e.amount, level: e.level || null, note: e.note || '', sport: e.sports ? e.sports[0].id : 'golf', time: hhmm(e.at), touched: false }
+  openLog('other')
+}
+window.closeEvent = () => { const was = state.ev && state.ev.id; state.ev = null; if (was) openEntry(was); else render() }
 window.saveEvent = function () {
   const c = state.ev, k = EVENT_KINDS[c.kind], now = Date.now(), amount = Math.round(parseFloat(c.amount) * 10) / 10
+  const old = c.id ? Ev.list.find(x => x.id === c.id) : null
+  if (c.id && !old) { state.ev = null; render(); return }
   if (k.ask && !(amount > 0 && amount <= 600)) { notify(`Enter a number for "${k.ask.toLowerCase()}".`, 'err'); return }
   if (k.needNote && !c.note.trim()) { notify('Write the note first.', 'err'); return }
-  let at = now
+  let at = old ? old.at : now
   if (c.touched) {
     const t = /^(\d\d):(\d\d)/.exec(c.time || '')
     if (!t) { notify('Enter a time.', 'err'); return }
-    const d = new Date(now); d.setHours(+t[1], +t[2], 0, 0)
-    if (d.getTime() > now + 60000) d.setDate(d.getDate() - 1)   // a later clock time means yesterday
+    const d = new Date(old ? old.at : now); d.setHours(+t[1], +t[2], 0, 0)      // an edit stays on its own day
+    if (!old && d.getTime() > now + 60000) d.setDate(d.getDate() - 1)   // a later clock time means yesterday
     at = Math.min(now, d.getTime())
   }
-  const e = { id: crypto.randomUUID(), kind: c.kind, at, loggedAt: new Date(now).toISOString() }
+  const e = old ? { ...old, at, editedAt: new Date(now).toISOString() } : { id: crypto.randomUUID(), kind: c.kind, at, loggedAt: new Date(now).toISOString() }
+  if (old) { if (k.note) delete e.note; if (k.ask && amount !== old.amount) delete e.estimated }      // a field the form doesn't show is kept
+  state.just = { id: e.id, at: now }
   if (k.ask) e.amount = amount
   if (k.levels) e.level = c.level
   if (k.sport) { e.sports = [{ id: c.sport, minutes: amount }]; e.active = Math.round(sportActive(at) * 10) / 10 }
-  if (c.note.trim()) e.note = c.note.trim().slice(0, 500)
+  if (c.note.trim() && (k.note || !old)) e.note = c.note.trim().slice(0, 500)
   state.ev = null
   putEvent(e).then(() => { queueDrive('snapshot'); whoopApply(); notify(k.name + ' saved', 'ok') }, err => {
     console.error('event write failed', err)
     Ev.list = Ev.list.filter(x => x.id !== e.id); Ev.rev++
+    if (old) putEventLocal(old)
     if (!state.ev) state.ev = c
-    render(); notify('Not saved. Check your connection and try again.', 'err')
+    openLog('other'); notify('Not saved. Check your connection and try again.', 'err')
   })
-  render()
+  if (old) openEntry(e.id); else nav('now')
 }
 window.removeEvent = async function (id) {
   const e = Ev.list.find(x => x.id === id)
@@ -6060,33 +6601,18 @@ function dataHTML(s) {
   const done = foodMeals().map(sensorFollow).filter(r => r && r.finished), clean = done.filter(r => !r.spoiled).length
   const mine = Ev.list.filter(e => !EVENT_KINDS[e.kind].auto)
   return `<div class="card"><div class="ins-row-h"><b>Data so far</b></div>
-      <div class="ins-li"><span>Sensor readings</span><b>${Math.floor(days)} of 14 days</b><span class="lbl">${worn}% of the time covered</span></div>
+      <div class="ins-li"><span>Sensor readings</span><b>${days < 1 ? Math.round(days * 24) + ' hours' : Math.floor(days) + ' of 14 days'}</b><span class="lbl">${worn}% of the time covered</span></div>
       <div class="ins-li"><span>Clean meals</span><b>${clean} of 20</b><span class="lbl">${done.length} followed in all</span></div>
       <div class="ins-li"><span>Other things logged</span><b>${mine.length}</b><span class="lbl">exercise, lows, long-acting insulin and more</span></div>
       ${mine.length ? `<details class="notes" style="margin-top:8px"><summary>Latest entries</summary>${mine.slice(0, 15).map(evRow).join('')}</details>` : ''}</div>`
 }
 
 // Insights: time in range, the last 24 hours, and the correction factor seen in practice.
-window.glucoseInsightsHTML = function () {
-  const now = Date.now(), s = GlucoseLab.summary(Glu.log, now - 14 * 86400000, now)
-  if (!s) return ''
-  const pc = v => Math.round(v * 100), low = pc(s.low), high = pc(s.high), mid = 100 - low - high
-  const night = s.lows.filter(l => new Date(l.at).getHours() < 6).length
+function unitHTML() {
   const only = state.meals.filter(isInsulinOnly).map(m => ({ u: DoseMath.insulinGiven(m.dose), r: sensorFollow(m) })).filter(x => x.r && x.u > 0)
-  const drops = only.filter(x => !x.r.spoiled).map(x => (x.r.start - x.r.end) / x.u)
-  const days = s.hours / 24
-  return `<div class="card">
-      <div class="ins-row-h"><b>Your glucose</b><span class="lbl">${days < 2 ? Math.round(s.hours) + ' hours' : Math.round(days) + ' days'} of readings${days < 14 ? ' so far' : ''}</span></div>
-      <div class="ins-stack" role="img" aria-label="${mid}% in range, ${high}% high, ${low}% low">${mid ? `<i class="s" style="flex:${mid}"></i>` : ''}${high ? `<i class="w" style="flex:${high}"></i>` : ''}${low ? `<i class="l" style="flex:${low}"></i>` : ''}</div>
-      <div class="ins-legend"><span><i class="s"></i>70 to 180 <b>${mid}%</b></span><span><i class="w"></i>High <b>${high}%</b></span><span><i class="l"></i>Low <b>${low}%</b></span></div>
-      <div class="ins-prepost"><div><span class="lbl">Average</span><b>${Math.round(s.avg)}</b></div><div><span class="lbl">Lows</span><b>${s.lows.length}</b></div><div><span class="lbl">Lows at night</span><b>${night}</b></div></div>
-      <div class="lbl" style="margin:14px 0 6px">Last 24 hours</div>
-      ${gluChart(now - 86400000, now, 'Glucose over the last 24 hours')}
-    </div>
-    ${sportInsightsHTML()}
-    ${dataHTML(s)}
-    ${only.length ? `<div class="card"><div class="ins-row-h"><b>What one unit does</b><span class="lbl">insulin without food</span></div>
-      <p class="pg-sub">${drops.length >= 3 ? `One unit lowered you by about <b>${Math.round(GlucoseLab.median(drops))} mg/dL</b> across ${drops.length} doses. Your correction factor is set to ${isfNow()}. Talk through any difference with your diabetes team before changing it.` : `${drops.length} of the 3 clean doses needed. A clean one has no food in the 4 hours before or after, no earlier insulin still working and no low.`}</p></div>` : ''}`
+  const drops = only.filter(x => !x.r.spoiled).map(x => (x.r.start - x.r.end) / x.u), st = InsightLab.stat(drops)
+  return only.length ? `<div class="card"><div class="ins-row-h"><b>What one unit does</b><span class="lbl">insulin without food</span></div>
+      <p class="pg-sub">${drops.length >= 3 ? `One unit lowered you by about <b>${Math.round(st.mid)} mg/dL</b> across ${drops.length} doses (${spread(st)}). Your correction factor is set to ${isfNow()}. Talk through any difference with your diabetes team before changing it.` : `${drops.length} of the 3 clean doses needed. A clean one has no food in the 4 hours before or after, no earlier insulin still working and no low.`}</p></div>` : ''
 }
 
 // Header button: save now
@@ -6135,13 +6661,18 @@ HTMLAnchorElement.prototype.click = function () {
 window.open = () => null   // exportPDF falls back to an HTML file download
 
 // ── Delete with an in-page confirm ───────────────────────────
+// Insulin already injected has to stay counted, so a meal with a logged dose asks what to do with it.
 window.deleteMeal = async function (id) {
   const m = state.meals.find(x => x.id === id)
   if (!m) return
-  if (!(await askConfirm('Delete this meal permanently? Its Drive copy is moved to the Drive bin.', 'Delete'))) return
-  try { ImageStore.del(id).catch(() => {}) } catch (e) {}
-  state.meals = state.meals.filter(x => x.id !== id)
-  save(); render(); notify('Meal deleted', 'ok')
+  const { confirmed, assumed } = mealInsulin(m), sum = a => Math.round(a.reduce((t, d) => t + d.units, 0) * 10) / 10
+  if (confirmed.length) {
+    const pick = await askChoice(`You logged ${sum(confirmed)} u as taken for this meal. If you injected it, keep it so it still counts as insulin working.`, [['keep', `Delete meal, keep the ${sum(confirmed)} u`, 'btn-main'], ['all', 'I did not inject. Delete both', 'btn-sec danger-t']])
+    if (pick) removeMeal(id, pick === 'keep')
+    return
+  }
+  const note = assumed.length ? ` Its ${sum(assumed)} u will stop counting as insulin working. If you already injected, cancel and log what you took first.` : isInsulinOnly(m) ? '' : ' Its Drive copy is moved to the Drive bin.'
+  if (await askConfirm(`Delete this ${isInsulinOnly(m) ? 'entry' : 'meal'} permanently?${note}`, 'Delete')) removeMeal(id, false)
 }
 
 // ── Import history: old CarbLens backups in Drive, or a JSON file ──
@@ -6261,6 +6792,390 @@ window.cloudSettingsHTML = function () {
 }
 
 // ── Styles for the additions ─────────────────────────────────
+// ── Deeper analysis: InsightLab asked about this person's data ──
+// Everything here is shown, never acted on. Each number carries how many nights, meals or
+// forecasts it comes from, and a range, so a guess from a few doesn't look like a fact.
+const DAY_MS = 86400000, HOUR_MS = 3600000
+const localMidnight = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() }
+const r1 = v => Math.round(v * 10) / 10
+const pct = v => v > 0 && v < .005 ? 'under 1%' : Math.round(v * 100) + '%'
+const signed = v => (Math.round(v) > 0 ? '+' : '') + Math.round(v)
+const dayName = t => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+const spread = (s, f = Math.round) => s.n < 2 ? '' : f(s.lo) === f(s.hi) ? `all close to ${f(s.lo)}` : `${s.n >= 4 ? 'mostly ' : ''}${f(s.lo)} to ${f(s.hi)}`
+const rapidDoses = () => state.meals.flatMap(m => DoseMath.dosesOf(m).filter(d => d.units > 0).map(d => ({ at: d.at, units: d.units, entry: m.id, food: !isInsulinOnly(m) && m.nutrition.carbs >= 5 })))
+const fedTimes = () => [...foodMeals().filter(m => m.nutrition.carbs >= 5).map(eventAt), ...Ev.list.filter(e => e.kind === 'carbs' || e.kind === 'low').map(e => e.at)]
+const mealName = m => { const t = String(m.nutrition.mealDescription || m.description || 'Meal'); return (t.split(/[:,(]| with /)[0].trim() || t).slice(0, 32) }
+
+// What the forecast may know at time t: doses and carbs logged by then, and today's settings.
+function fcInput(t, value, slope, doses) {
+  const near = (doses || rapidDoses()).filter(d => d.at <= t && t - d.at < 8 * HOUR_MS), carbs = []
+  for (const m of foodMeals()) { const a = eventAt(m), n = m.nutrition; if (a <= t && t - a < 5 * HOUR_MS && n.carbs > 0) carbs.push({ grams: n.carbs, agoMin: (t - a) / 60000, absorbMin: n.fat >= 40 ? 240 : 180 }) }
+  for (const e of Ev.list) if ((e.kind === 'carbs' || e.kind === 'low') && e.amount > 0 && e.at <= t && t - e.at < 2 * HOUR_MS) carbs.push({ grams: e.amount, agoMin: (t - e.at) / 60000, absorbMin: 60 })
+  return { value, slope, active: m => DoseMath.activeInsulin(near, t + m * 60000), carbs, isf: isfNow(), icr: clampNum(state.settings.icr, 1, 150, 10) }
+}
+
+const Deep = { key: '', v: null, paintedAt: 0 }
+function deep() {
+  const now = Date.now(), log = Glu.log, last = log.length ? log[log.length - 1][0] : 0
+  const key = [log.length, last, state.meals.length, Ev.rev, Math.floor(now / 300000), state.settings.icr, state.settings.isf, state.meals.reduce((t, m) => t + DoseMath.insulinGiven(m.dose) + (m.timing ? 1 : 0), 0)].join('|')
+  if (Deep.key === key) return Deep.v
+  const from = now - 14 * DAY_MS, doses = rapidDoses()
+  const sport = sessions().filter(e => e.at < now).map(e => ({ at: e.at, end: Math.min(now, endOf(e)), name: evName(e).split(',')[0] }))
+  const alcohol = Ev.list.filter(e => e.kind === 'alcohol').map(e => e.at)
+  const lows = InsightLab.lows(log, now - 30 * DAY_MS, now).reverse().map(l => ({ ...l, cause: InsightLab.lowCause({ at: l.at, active: DoseMath.activeInsulin(doses.filter(d => d.at <= l.at), l.at), doses, sport, alcohol }) }))
+  // Tonight is left out until the morning: a night still running has no end to judge.
+  const running = new Date(now).getHours() < 10 ? localMidnight(now) : null
+  const nights = InsightLab.nights({ log, events: [...fedTimes(), ...doses.map(d => d.at)], dayStart: localMidnight, from: now - 30 * DAY_MS, to: now }).filter(n => n.day !== running).map(n => ({
+    ...n, sport: sport.find(s => s.at < n.to && n.from - s.end < 15 * HOUR_MS) || null, alcohol: alcohol.some(a => a < n.to && n.from - a < 12 * HOUR_MS),
+    basal: Ev.list.find(e => e.kind === 'basal' && e.at < n.to && n.from - e.at < 30 * HOUR_MS) || null
+  }))
+  const rest = nights.filter(n => !n.sport && !n.alcohol)
+  // A pattern is called when two in three clean nights go the same way.
+  const nightWay = rest.length < 3 ? null : ['rising', 'falling', 'level'].find(k => rest.filter(n => n.kind === k).length >= rest.length * 2 / 3) || 'mixed'
+  const rows = []
+  for (const meal of foodMeals()) {
+    const r = sensorFollow(meal)
+    if (!r || !r.finished) continue
+    const n = meal.nutrition
+    rows.push({ meal, r, rise: r.peak - r.start, peakMin: r.peakMin, timing: meal.timing || null, fat: n.fat >= 20 ? 'fatty' : 'lean', gi: n.glycemicIndex || null, level: GlucoseLab.levelDose(r, DoseMath.insulinGiven(meal.dose), isfNow()) })
+  }
+  // The rise can be read when nothing else got in its way. A low afterwards doesn't change the peak.
+  const shaped = rows.filter(x => !x.r.spoiled || x.r.spoiled === 'low')
+  // Meals that are the same food, by the words they share (as "last time you had this" does).
+  const groups = [], groupOf = new Map()
+  for (const meal of [...foodMeals()].reverse()) {
+    const t = tokenize(meal.description || meal.nutrition.mealDescription)
+    let g = groups.find(g => { let o = 0; t.forEach(w => { if (g.tokens.has(w)) o++ }); return t.size && o / Math.max(t.size, g.tokens.size) >= .4 })
+    if (!g) { g = { name: mealName(meal), tokens: t, meals: [] }; groups.push(g) }
+    g.meals.push(meal); groupOf.set(meal.id, g)
+  }
+  const carb = InsightLab.carbCheck(rows.filter(x => !x.r.spoiled && x.level != null).map(x => ({ group: groupOf.get(x.meal.id), carbs: x.meal.nutrition.carbs, level: x.level, icr: (x.meal.ctx && x.meal.ctx.icr) || x.meal.icr || state.settings.icr })))
+  // Carb counts the person corrected by hand, where it happened twice or more for one food, the same way.
+  const edits = groups.map(g => {
+    const f = g.meals.filter(m => m.aiCarbs > 0 && m.aiCarbs !== m.nutrition.carbs).map(m => m.nutrition.carbs / m.aiCarbs)
+    return f.length >= 2 && (f.every(x => x > 1) || f.every(x => x < 1)) ? { group: g, n: f.length, of: g.meals.length, rel: InsightLab.stat(f).mid } : null
+  }).filter(Boolean)
+  Deep.key = key
+  return Deep.v = {
+    now, m: InsightLab.metrics(log, from, now), prof: InsightLab.profile(log, from, now, t => new Date(t).getHours()), lows, nights, rest, nightWay, nightStat: InsightLab.stat(rest.map(n => n.perHour)),
+    scores: InsightLab.backtest(log, from, now, (t, v) => fcInput(t, v, InsightLab.slopeAt(log, t), doses)),
+    rows, shaped, timing: InsightLab.shape(shaped, x => x.timing), fat: InsightLab.shape(shaped, x => x.fat), gi: InsightLab.shape(shaped, x => x.gi), carb, edits, groupOf
+  }
+}
+
+// ── Now: where glucose is heading ──
+function nowForecast() {
+  const l = libreFresh()
+  if (!l) return null
+  let slope = InsightLab.slopeAt(Glu.log, l.at)
+  if (slope == null && l.trend) slope = (l.trend.dir === 'steady' ? 0 : l.trend.dir === 'rising' ? 1 : -1) * (/fast/.test(l.trend.text) ? 2.5 : 1.5)
+  const sc = deep().scores
+  return InsightLab.forecast(fcInput(l.at, l.value, slope)).map(p => ({ ...p, at: l.at + p.min * 60000, band: InsightLab.band(sc, p.min) }))
+}
+const fcRange = p => `${Math.max(40, p.value - p.band)} to ${p.value + p.band}`
+// 'low' when the estimate itself goes under 70. 'may' only when it is also heading down, or a wide range would warn all day.
+const fcRisk = (f, value) => f.find(p => p.value < 70) ? 'low' : f.find(p => p.value - p.band < 70 && p.value <= value - 10) ? 'may' : null
+function forecastHTML() {
+  const f = nowForecast()
+  if (!f) return ''
+  const risk = fcRisk(f, libreFresh().value), low = risk === 'low' && f.find(p => p.value < 70), may = risk === 'may' && f.find(p => p.value - p.band < 70)
+  return `<div class="fc">
+      <div class="fc-n">${f.map(p => `<div><span>By ${hhmm(p.at)}</span><b${p.value < 70 ? ' class="lo"' : ''}>about ${p.value}</b><small>likely ${fcRange(p)}</small></div>`).join('')}</div>
+      <p${low ? ' class="bad"' : ''}>${low ? `Likely under 70 by about ${hhmm(low.at)}. Keep fast carbs close and look again in 15 minutes. ` : may ? `Could dip under 70 by ${hhmm(may.at)}. ` : ''}An estimate from your arrow, the insulin working and recent carbs.</p>
+    </div>`
+}
+
+// ── Now: long-acting insulin, asked once a day ──
+// Nights can only be read against the long-acting dose, and it is the entry most easily forgotten.
+function basalAskHTML() {
+  if (!Ev.ready) return ''
+  const last = Ev.list.find(e => e.kind === 'basal'), now = Date.now()
+  if ((last && now - last.at < 22 * HOUR_MS) || localStorage.getItem('cl_basal_skip') === today()) return ''
+  const usual = Number(last ? last.amount : (state.settings.profile || {}).basal) || 0
+  return `<section class="card ask enter" aria-label="Long-acting insulin">
+      <div><b>Long-acting insulin today?</b><p>${last ? `Last logged ${dayName(last.at)} at ${hhmm(last.at)}.` : 'Not logged yet.'} Your nights can only be read against it.</p></div>
+      <div class="ask-b">${usual ? `<button class="btn-main" onclick="logBasal(${usual})">Took ${usual} u now</button>` : ''}<button class="btn-sec" onclick="openEvent('basal')">${usual ? 'Other time or dose' : 'Log it'}</button><button class="btn-link" onclick="skipBasal()">Not today</button></div>
+    </section>`
+}
+window.logBasal = function (units) {
+  const now = Date.now(), e = { id: crypto.randomUUID(), kind: 'basal', at: now, amount: units, loggedAt: new Date(now).toISOString() }
+  state.just = { id: e.id, at: now }
+  putEvent(e).then(() => { queueDrive('snapshot'); notify(`Long-acting insulin saved: ${units} u`, 'ok') }, err => {
+    console.error('basal write failed', err)
+    Ev.list = Ev.list.filter(x => x.id !== e.id); Ev.rev++
+    render(); notify('Not saved. Check your connection and try again.', 'err')
+  })
+  render()
+}
+window.skipBasal = () => { try { localStorage.setItem('cl_basal_skip', today()) } catch (e) {} render() }
+
+// ── Now: the bedtime check ──
+// What is logged that bears on tonight, in one place. It lists reasons a low is more likely.
+// It never suggests insulin.
+const bedHours = () => { const h = new Date().getHours(); return h >= 21 || h < 4 }
+function bedHTML() {
+  if (!state.bed) return bedHours() ? `<button class="btn-sec" style="min-height:48px" onclick="openBed()">Bedtime check</button>` : ''
+  const now = Date.now(), l = libreFresh(), active = sportActive(now), f = nowForecast(), d = deep(), why = [], rows = []
+  const row = (k, v, sub) => rows.push(`<div class="ins-li"><span>${k}</span><b>${v}</b><span class="lbl">${sub}</span></div>`)
+  row('Glucose', l ? l.value : '–', l ? `${l.trend ? l.trend.text + ', ' : ''}${libreAge(l.at)}` : 'No fresh reading. Check your Libre.')
+  if (l && l.trend && l.trend.dir === 'falling') why.push('you are falling')
+  let clear = now
+  while (clear < now + 8 * HOUR_MS && sportActive(clear) >= .3) clear += 15 * 60000
+  row('Rapid insulin working', active >= .1 ? r1(active) + ' u' : 'None', active >= .3 ? `mostly gone by ${hhmm(clear)}` : 'nothing left to act')
+  if (active >= .5) why.push(`${r1(active)} u of rapid insulin is still working`)
+  if (f) row('In an hour', 'about ' + f[1].value, 'likely ' + fcRange(f[1]))
+  if (f && l && fcRisk(f, l.value)) why.push('the next hour could take you under 70')
+  const sport = sessions().find(e => endOf(e) <= now && now - endOf(e) < 15 * HOUR_MS)
+  if (sport) { row('Sport', escapeHTML(evName(sport).split(',')[0]), `ended ${hhmm(endOf(sport))}, lows more likely until ${hhmm(endOf(sport) + 15 * HOUR_MS)}`); why.push('you played sport today') }
+  const drink = Ev.list.find(e => e.kind === 'alcohol' && now - e.at < 12 * HOUR_MS)
+  if (drink) { row('Alcohol', 'Logged', 'at ' + hhmm(drink.at)); why.push('alcohol can bring glucose down hours later') }
+  const low = d.lows.find(x => now - x.last < 24 * HOUR_MS)
+  if (low) { row('Low today', low.min, 'at ' + hhmm(low.at)); why.push('you were low in the last 24 hours') }
+  const basal = Ev.list.find(e => e.kind === 'basal' && now - e.at < 24 * HOUR_MS)
+  row('Long-acting insulin', basal ? basal.amount + ' u' : 'Not logged', basal ? 'at ' + hhmm(basal.at) : 'in the last 24 hours')
+  const ns = d.nightStat
+  if (ns && ns.n >= 3) { row('Your clean nights', signed(ns.mid) + ' an hour', `${ns.n} nights, ${spread(ns, signed)}`); if (d.nightWay === 'falling') why.push('your nights tend to fall') }
+  else row('Your clean nights', `${ns ? ns.n : 0} of 3`, 'needed before a pattern shows')
+  const isLow = l && l.value < 70
+  return `<section class="card sc enter" aria-label="Bedtime check">
+      <div class="ins-row-h" style="margin:0"><b>Bedtime check</b><button class="btn-link" onclick="state.bed=false;render()">Close</button></div>
+      <div class="sp-adv" style="border:0;padding:0"><h4${isLow || why.length ? ' class="bad"' : ''}>${isLow ? 'Treat the low before you sleep' : why.length ? 'Lows are more likely tonight' : 'Nothing stands out tonight'}</h4>
+        <ul>${isLow ? '<li>Take 15 g of fast carbs and check again in 15 minutes.</li>' : ''}${why.length ? `<li>Because ${escapeHTML(why.join(', '))}.</li><li>Keep fast carbs by the bed${sport ? ' and set your Libre low alarm to <b>80</b> tonight' : ', and check that your Libre low alarm is on'}.</li>` : ''}${active >= .5 ? `<li>Your glucose will keep moving until about <b>${hhmm(clear)}</b>.</li>` : ''}<li>This reads what is logged. It is not a promise, and your Libre alarms stay the safety net.</li></ul></div>
+      <div>${rows.join('')}</div>
+    </section>`
+}
+window.openBed = () => { state.bed = true; render(); libreFetch() }
+window.nowExtraHTML = () => basalAskHTML() + bedHTML()
+
+// ── Insights: findings first, then one tab per subject ──
+const CAUSE = { stacked: 'Doses stacked', meal: 'Meal dose', correction: 'Correction', sport: 'Sport', alcohol: 'Alcohol', unexplained: 'Nothing logged' }
+function causeText(l) {
+  const c = l.cause, m = c.entry && state.meals.find(x => x.id === c.entry)
+  const main = {
+    stacked: 'Two separate doses of rapid insulin were working at once.',
+    meal: m ? `${DoseMath.insulinGiven(m.dose)} u for ${Math.round(m.nutrition.carbs)} g (${escapeHTML(mealName(m))}) turned out to be more than the meal needed, or the carbs were counted too high.` : 'The meal dose turned out to be more than the meal needed.',
+    correction: 'A dose taken without food brought you down too far.',
+    sport: c.sport ? `${escapeHTML(c.sport.name)} ended ${span(Math.max(0, (l.at - c.sport.end) / 60000))} before, with no rapid insulin working.` : '',
+    alcohol: 'Alcohol was logged in the 12 hours before, with no rapid insulin working.',
+    unexplained: 'No rapid insulin, sport or alcohol was logged near it. Lows like this point at long-acting insulin.'
+  }[c.kind]
+  return main + (c.also.includes('sport') ? ' Sport that day will have added to it.' : '') + (c.also.includes('alcohol') ? ' Alcohol was also logged.' : '')
+}
+const TIMING = { before: '10+ min before', with: 'As you ate', after: 'After eating' }
+// Two groups can be told apart when each has 5 meals and their usual ranges don't overlap.
+const apart = (a, b) => a && b && a.n >= 5 && b.n >= 5 && (a.rise.lo > b.rise.hi || b.rise.lo > a.rise.hi)
+
+function findings(d, c) {
+  const out = [], m = d.m, days = m ? m.hours / 24 : 0, add = (score, tab, title, text) => out.push({ score, tab, title, text })
+  const since = `${days < 2 ? Math.round(m ? m.hours : 0) + ' hours' : Math.round(days) + ' days'} of readings`
+  if (m && days >= 3 && m.veryLow > .01) add(100, 'glucose', `Under 54 for ${pct(m.veryLow)} of the time`, `The target is under 1%. From ${since}.`)
+  if (m && days >= 3 && m.low > .04) add(90, 'glucose', `Under 70 for ${pct(m.low)} of the time`, `The target is under 4%. From ${since}.`)
+  if (d.lows.length) {
+    const by = {}; d.lows.forEach(l => { by[l.cause.kind] = (by[l.cause.kind] || 0) + 1 })
+    const [kind, n] = Object.entries(by).sort((a, b) => b[1] - a[1])[0]
+    add(84 + Math.min(4, d.lows.length), 'glucose', `${d.lows.length} low${d.lows.length > 1 ? 's' : ''} in the last 30 days`, d.lows.length === 1 ? causeText(d.lows[0]) : `${n} of ${d.lows.length} trace to: ${CAUSE[kind].toLowerCase()}. Each one is explained under Glucose.`)
+  }
+  const ns = d.nightStat
+  if (d.nightWay === 'rising' || d.nightWay === 'falling') add(d.nightWay === 'falling' ? 89 : 75, 'glucose', `Your clean nights ${d.nightWay === 'rising' ? 'rise' : 'fall'} about ${Math.abs(Math.round(ns.mid))} an hour`, `${d.rest.filter(n => n.kind === d.nightWay).length} of ${ns.n} nights with no late food, rapid insulin, sport or alcohol moved more than 30. Worth showing your diabetes team.`)
+  if (c.dataICR != null && c.ratioRange && !c.inside && !c.lowsFirst && Math.abs(c.dataICR - c.setICR) > .5) add(60, 'meals', `Your meals point to 1:${c.dataICR}, and you use 1:${c.setICR}`, `From ${c.nICR} meals, ranging 1:${c.ratioRange[0]} to 1:${c.ratioRange[1]}. A question for your diabetes team, not a change to make alone.`)
+  if (m && days >= 3 && m.cv > 36) add(55, 'glucose', `Your glucose swings more than the target`, `Variation is ${Math.round(m.cv)}%, and the target is 36% or less. From ${since}.`)
+  if (m && days >= 3 && m.high > .25) add(50, 'glucose', `Over 180 for ${pct(m.high)} of the time`, `The target is under 25%. From ${since}.`)
+  const tb = d.timing.find(x => x.key === 'before'), tw = d.timing.find(x => x.key === 'with'), ta = d.timing.find(x => x.key === 'after')
+  for (const [late, name] of [[tw, 'as you eat'], [ta, 'after eating']]) if (apart(tb, late) && tb.rise.mid < late.rise.mid) add(52, 'meals', `Injecting before eating lowers your peak by about ${Math.round(late.rise.mid - tb.rise.mid)}`, `Middle rise ${Math.round(tb.rise.mid)} when you inject 10 minutes or more before (${tb.n} meals), ${Math.round(late.rise.mid)} when you inject ${name} (${late.n} meals).`)
+  for (const f of d.carb.foods.slice(0, 1)) add(45, 'meals', `${escapeHTML(f.group.name)} needs ${Math.round(Math.abs(f.rel - 1) * 100)}% ${f.rel > 1 ? 'more' : 'less'} insulin than its carb count suggests`, `In all ${f.n} clean meals of it. The carb count may be ${f.rel > 1 ? 'low' : 'high'}, or the food acts differently for you.`)
+  if (m && days >= 3 && m.inRange >= .7 && m.low <= .04) add(30, 'glucose', `In range ${pct(m.inRange)} of the time`, `The target is over 70%, with under 4% below 70. You meet both. From ${since}.`)
+  if (d.scores[60].n >= InsightLab.SCORED_MIN) add(20, 'glucose', `The one-hour forecast is usually within ${Math.round(d.scores[60].mid)}`, `Half of ${d.scores[60].n} past forecasts landed that close, and 4 in 5 within ${Math.round(d.scores[60].p80)}.`)
+  if (days < 14) add(m ? (days < 3 ? 25 : 10) : 95, 'glucose', m ? `${since[0].toUpperCase() + since.slice(1)} so far` : 'No sensor readings yet', 'A full picture takes 14 days. Nights need about a week, and meal patterns 20 to 30 meals.')
+  return out.sort((a, b) => b.score - a.score).slice(0, 3)
+}
+function findingsHTML(d, c) {
+  const f = findings(d, c)
+  return `<section class="card find" aria-label="What matters most"><div class="ins-row-h"><b>What matters most</b><span class="lbl">right now</span></div>
+      ${f.map((x, i) => `<button class="find-r" onclick="setInsTab('${x.tab}')"><i aria-hidden="true">${i + 1}</i><span><b>${x.title}</b><small>${x.text}</small></span></button>`).join('')}</section>`
+}
+
+function clinicHTML(d) {
+  const m = d.m
+  if (!m) return '<div class="card"><b>Your glucose</b><p class="set-note" style="margin:6px 0 0">No sensor readings yet.</p></div>'
+  const days = m.hours / 24, mid = Math.round(m.inRange * 100), high = Math.round(m.high * 100), low = Math.round(m.low * 100)
+  const li = (k, v, target, ok) => `<div class="ins-li"><span>${k}</span><b${ok === false ? ' class="warn-t"' : ''}>${v}</b><span class="lbl">${target}${ok == null ? '' : ok ? ' · met' : ' · not met'}</span></div>`
+  return `<div class="card">
+      <div class="ins-row-h"><b>Your glucose</b><span class="lbl">${days < 2 ? Math.round(m.hours) + ' hours' : Math.round(days) + ' days'} of readings</span></div>
+      <div class="ins-stack" role="img" aria-label="${mid}% in range, ${high}% high, ${low}% low">${mid ? `<i class="s" style="flex:${mid}"></i>` : ''}${high ? `<i class="w" style="flex:${high}"></i>` : ''}${low ? `<i class="l" style="flex:${low}"></i>` : ''}</div>
+      <div class="ins-legend"><span><i class="s"></i>70 to 180</span><span><i class="w"></i>High</span><span><i class="l"></i>Low</span></div>
+      <div style="margin-top:10px">
+      ${li('In range, 70 to 180', pct(m.inRange), 'Target over 70%', m.inRange > .7)}
+      ${li('Under 70', pct(m.low), 'Target under 4%', m.low < .04)}
+      ${li('Under 54', pct(m.veryLow), 'Target under 1%', m.veryLow < .01)}
+      ${li('Over 180', pct(m.high), 'Target under 25%', m.high < .25)}
+      ${li('Over 250', pct(m.veryHigh), 'Target under 5%', m.veryHigh < .05)}
+      ${li('Swings', Math.round(m.cv) + '%', 'Variation, target 36% or less', m.cv <= 36)}
+      ${li('Average', Math.round(m.mean), 'mg/dL')}
+      ${li('Estimated HbA1c', m.gmi.toFixed(1) + '%', 'Worked out from your average, not a lab result')}
+      </div>
+      <p class="set-note" style="margin:10px 0 0">${days < 14 || m.coverage < .7 ? `These targets are meant for 14 days with readings 70% of the time. You have ${days < 2 ? Math.round(m.hours) + ' hours' : Math.floor(days) + ' days'}, so read them as a first look.` : 'From the last 14 days. Targets are the international consensus for adults with type 1 diabetes.'}</p>
+    </div>`
+}
+// Glucose by hour of the day: light band for 8 in 10 readings, dark band for half, line for the middle.
+function hoursHTML(d) {
+  const p = d.prof.filter(h => h.mid != null)
+  if (!d.m) return ''
+  // Under 3 days this would only be today's chart drawn again.
+  if (d.m.hours < 72 || p.length < 6) return `<div class="card"><div class="ins-row-h"><b>Your day, hour by hour</b><span class="lbl">${Math.floor(d.m.hours / 24)} of 3 days</span></div><p class="set-note" style="margin:0">After 3 days of readings this shows the hours where you usually run high or low.</p></div>`
+  const W = 240, H = 110, max = Math.max(220, ...p.map(h => h.p90 + 15)), min = Math.min(50, ...p.map(h => h.p10 - 10)), y = v => H - (v - min) / (max - min) * H
+  const band = (a, b, cls) => p.map(h => `<rect x="${h.h * 10}" width="10" y="${y(h[b]).toFixed(1)}" height="${Math.max(.8, y(h[a]) - y(h[b])).toFixed(1)}" class="${cls}"/>`).join('')
+  const line = p.map((h, i) => `${!i || p[i - 1].h !== h.h - 1 ? 'M' : 'L'}${h.h * 10 + 5} ${y(h.mid).toFixed(1)}`).join('')
+  const hi = p.reduce((a, b) => b.mid > a.mid ? b : a), lo = p.reduce((a, b) => b.mid < a.mid ? b : a), hr = h => String(h).padStart(2, '0') + ':00'
+  const days = Math.max(1, Math.round(Math.max(...p.map(h => h.n)) / 4))
+  return `<div class="card"><div class="ins-row-h"><b>Your day, hour by hour</b><span class="lbl">from ${days} day${days > 1 ? 's' : ''}</span></div>
+      <div class="gc" tabindex="0" role="img" aria-label="Glucose by hour of the day. Highest around ${hr(hi.h)}, middle value ${Math.round(hi.mid)}. Lowest around ${hr(lo.h)}, middle value ${Math.round(lo.mid)}." onpointermove="hourPoint(this,event)" onpointerdown="hourPoint(this,event)" onpointerleave="hourPoint(this)" onblur="hourPoint(this)" onkeydown="hourKey(this,event)">
+        <div class="gc-p hp" style="margin-top:22px"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+          ${band('p10', 'p90', 'b80')}${band('p25', 'p75', 'b50')}
+          <line x1="0" x2="${W}" y1="${y(180).toFixed(1)}" y2="${y(180).toFixed(1)}" class="mk"/><line x1="0" x2="${W}" y1="${y(70).toFixed(1)}" y2="${y(70).toFixed(1)}" class="mk"/>
+          <path d="${line}" class="ln"/></svg>
+          <i class="gc-y" style="top:${(y(180) / H * 100).toFixed(1)}%">180</i><i class="gc-y" style="top:${(y(70) / H * 100).toFixed(1)}%">70</i>
+          <i class="gc-x" hidden></i><span class="gc-t" hidden></span></div>
+        <div class="gc-a"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+      </div>
+      <div class="ins-legend"><span><i class="k50"></i>Half of readings</span><span><i class="k80"></i>8 in 10</span><span><i class="kln"></i>Middle</span></div>
+      <p class="set-note" style="margin:10px 0 0">Highest around <b>${hr(hi.h)}</b> (middle ${Math.round(hi.mid)}), lowest around <b>${hr(lo.h)}</b> (middle ${Math.round(lo.mid)}).${days < 5 ? ' With this few days, one meal can shape an hour.' : ''}</p></div>`
+}
+function hourShow(el, h) {
+  const p = h == null ? null : deep().prof[h], [hair, tip] = ['.gc-x', '.gc-t'].map(q => el.querySelector(q))
+  const ok = p && p.mid != null
+  hair.hidden = tip.hidden = !ok
+  el._h = ok ? h : null
+  if (!ok) return
+  hair.style.left = (h + .5) / 24 * 100 + '%'
+  tip.textContent = `${String(h).padStart(2, '0')}:00  middle ${Math.round(p.mid)}, mostly ${Math.round(p.p25)} to ${Math.round(p.p75)}`
+  tip.style.left = Math.min(62, Math.max(38, (h + .5) / 24 * 100)) + '%'
+}
+window.hourPoint = function (el, e) {
+  if (!e) { hourShow(el, null); return }
+  const b = el.querySelector('.gc-p').getBoundingClientRect()
+  hourShow(el, Math.min(23, Math.max(0, Math.floor((e.clientX - b.left) / b.width * 24))))
+}
+window.hourKey = function (el, e) {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+  e.preventDefault()
+  const have = deep().prof.filter(h => h.mid != null).map(h => h.h), i = have.indexOf(el._h)
+  hourShow(el, have[Math.min(have.length - 1, Math.max(0, i < 0 ? 0 : i + (e.key === 'ArrowLeft' ? -1 : 1)))])
+}
+function lowsHTML(d) {
+  if (!d.m) return ''
+  const by = {}; d.lows.forEach(l => { by[l.cause.kind] = (by[l.cause.kind] || 0) + 1 })
+  return `<div class="card"><div class="ins-row-h"><b>Lows, and why</b><span class="lbl">last 30 days</span></div>
+      ${d.lows.length ? `<div class="wh" style="margin-bottom:6px">${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span>${CAUSE[k]} <b>${n}</b></span>`).join('')}</div>
+      ${d.lows.slice(0, 8).map(l => `<div class="ev-row"><span><b>${dayName(l.at)}, ${hhmm(l.at)}: down to ${l.min}${l.last - l.at >= 20 * 60000 ? ', for ' + span((l.last - l.at) / 60000) : ''}</b><small>${causeText(l)}</small></span></div>`).join('')}
+      <p class="set-note" style="margin:8px 0 0">The cause is the likeliest one from what was logged around each low. It is a reading of the log, not a diagnosis.</p>` : '<p class="set-note" style="margin:0">No readings under 70 in this time.</p>'}</div>`
+}
+function nightsHTML(d) {
+  if (!d.m) return ''
+  const ns = d.nightStat, n = ns ? ns.n : 0, basal = Ev.list.find(e => e.kind === 'basal')
+  const way = d.nightWay, same = way && way !== 'mixed' ? d.rest.filter(x => x.kind === way).length : 0
+  const says = !ns || n < 3 ? `${n} of 3 clean nights so far. A clean night has no food or rapid insulin from 4 hours before, and no sport or alcohol that day.`
+    : `On ${n} clean nights you moved a middle of <b>${signed(ns.mid)} an hour</b> (${spread(ns, signed)}). ${way === 'rising' ? `${same} of them rose by more than 30. Nights that keep rising can mean the long-acting dose runs short.` : way === 'falling' ? `${same} of them fell by more than 30. Nights that keep falling can mean the long-acting dose is more than you need.` : way === 'level' ? `${same} of them stayed within 30 from start to end.` : 'They don\'t go one way: some rise and some fall.'}${way === 'rising' || way === 'falling' ? ' Show this to your diabetes team before changing anything.' : ''}`
+  const tag = x => x.sport ? 'after ' + escapeHTML(x.sport.name.toLowerCase()) : x.alcohol ? 'after alcohol' : x.basal ? `on ${x.basal.amount} u` : 'long-acting not logged'
+  return `<div class="card"><div class="ins-row-h"><b>Your nights</b><span class="lbl">${basal ? `long-acting ${basal.amount} u` : 'long-acting not logged'}</span></div>
+      <p class="set-note" style="margin:0 0 8px">${says}</p>
+      ${d.nights.slice(0, 7).map(x => `<div class="ins-li"><span>To ${dayName(x.day)}</span><b class="${x.low ? 'warn-t' : ''}">${x.start} → ${x.end}</b><span class="lbl">${hhmm(x.from)} to ${hhmm(x.to)}, ${x.kind}${x.low ? ', down to ' + x.min : ''}, ${tag(x)}</span></div>`).join('')}</div>`
+}
+function scoreHTML(d) {
+  const a = d.scores[30], b = d.scores[60]
+  if (!a.n) return ''
+  const one = (s, name) => s.n ? `<div class="ins-li"><span>${name} ahead</span><b>within ${Math.round(s.mid)}</b><span class="lbl">half of ${s.n} forecasts; 4 in 5 within ${Math.round(s.p80)}${Math.abs(s.bias) >= 8 ? `; runs ${s.bias > 0 ? 'high' : 'low'} by about ${Math.abs(Math.round(s.bias))}` : ''}</span></div>` : ''
+  return `<div class="card"><div class="ins-row-h"><b>How good the forecast is</b><span class="lbl">checked against your sensor</span></div>
+      ${one(a, '30 minutes')}${one(b, '1 hour')}
+      <p class="set-note" style="margin:8px 0 0">The forecast on Now is made again for past readings, from what was logged then, and compared with what happened. ${b.n >= InsightLab.SCORED_MIN ? 'Its range on Now comes from these results.' : `Until ${InsightLab.SCORED_MIN} are checked, Now shows a wider standard range.`}</p></div>`
+}
+function shapeHTML(d) {
+  if (!d.rows.length) return ''
+  const asked = d.shaped.filter(x => x.timing).length
+  const group = (title, list, names) => {
+    const rows = names.map(([k, name]) => [name, list.find(x => x.key === k)]).filter(x => x[1])
+    return rows.length ? `<div class="lbl" style="margin:12px 0 2px">${title}</div>${rows.map(([name, g]) => `<div class="ins-li"><span>${name}</span><b>${signed(g.rise.mid)}</b><span class="lbl">${g.n} meal${g.n > 1 ? 's' : ''}${g.n > 1 ? ', ' + spread(g.rise, signed) : ''}; peak after ${span(g.peakMin.mid)}</span></div>`).join('')}` : ''
+  }
+  const tb = d.timing.find(x => x.key === 'before'), late = ['with', 'after'].map(k => d.timing.find(x => x.key === k)).filter(Boolean).sort((a, b) => b.n - a.n)[0]
+  const verdict = apart(tb, late) ? `Injecting 10 minutes or more before eating ${tb.rise.mid < late.rise.mid ? 'lowers' : 'does not lower'} your peak: ${Math.round(tb.rise.mid)} against ${Math.round(late.rise.mid)}.`
+    : `Not enough to compare yet. It takes 5 meals of each kind, with ranges that don't overlap. Timing is answered on ${asked} of ${d.shaped.length} usable meals.`
+  return `<div class="card"><div class="ins-row-h"><b>How high you rise after eating</b><span class="lbl">${d.shaped.length} usable meals</span></div>
+      <p class="set-note" style="margin:0">${verdict}</p>
+      ${group('By when you injected', d.timing, Object.entries(TIMING))}${group('By fat in the meal', d.fat, [['lean', 'Under 20 g fat'], ['fatty', '20 g fat or more']])}${group('By how fast the carbs act', d.gi, [['high', 'Fast'], ['medium', 'Medium'], ['low', 'Slow']])}
+      <p class="set-note" style="margin:10px 0 0">The rise is from the start to the peak in the 4 hours after. Meals with other food, insulin or sport in the way are left out.</p></div>`
+}
+const carbLine = f => `needed ${Math.round(Math.abs(f.rel - 1) * 100)}% ${f.rel > 1 ? 'more' : 'less'} insulin than its carbs suggest`
+function carbHTML(d) {
+  const rows = [
+    ...d.carb.foods.map(f => `<div class="ins-li"><span>${escapeHTML(f.group.name)}</span><b>${f.rel > 1 ? '+' : '−'}${Math.round(Math.abs(f.rel - 1) * 100)}%</b><span class="lbl">${carbLine(f)}, in all ${f.n} clean meals</span></div>`),
+    ...d.edits.map(e => `<div class="ins-li"><span>${escapeHTML(e.group.name)}</span><b>${e.rel > 1 ? '+' : '−'}${Math.round(Math.abs(e.rel - 1) * 100)}%</b><span class="lbl">you corrected Claude's count ${e.rel > 1 ? 'up' : 'down'} on ${e.n} of ${e.of} meals</span></div>`)
+  ]
+  return `<div class="card"><div class="ins-row-h"><b>Carb counts to question</b><span class="lbl">${d.carb.n} clean meals</span></div>
+      ${rows.join('') || `<p class="set-note" style="margin:0">${d.carb.n < 6 ? `${d.carb.n} of 6 clean meals needed before foods can be compared.` : 'No food stands out. A food is listed after 3 clean meals that all needed 20% more, or less, insulin than your other meals.'}</p>`}
+      ${rows.length ? '<p class="set-note" style="margin:8px 0 0">The count may be off, or the food may act differently for you. Tell Claude on the meal in History and it will use that next time.</p>' : ''}</div>`
+}
+window.setInsTab = t => { state.insTab = t; window.scrollTo(0, 0); render() }
+window.insightsHTML = function (P, c) {
+  const d = deep(), s = GlucoseLab.summary(Glu.log, d.now - 14 * DAY_MS, d.now)
+  const empty = t => `<div class="card"><p class="set-note" style="margin:0">${t}</p></div>`
+  const tabs = { top: 'Top 3', glucose: 'Glucose', meals: 'Meals', sport: 'Sport', body: 'Body' }
+  const tab = tabs[state.insTab] ? state.insTab : 'top'
+  const body = {
+    top: () => findingsHTML(d, c) + P.narr + (s ? dataHTML(s) : ''),
+    glucose: () => clinicHTML(d) + hoursHTML(d) + lowsHTML(d) + nightsHTML(d) + unitHTML() + scoreHTML(d),
+    meals: () => c.meals ? P.ratio + shapeHTML(d) + P.tod + carbHTML(d) + P.twoHour + P.watch + P.days + P.macros + P.gi : empty('No meals logged yet.'),
+    sport: () => sportInsightsHTML() || empty('No sport yet. Plan one under Log, or connect WHOOP.'),
+    body: () => whoopInsightsHTML() || empty('Nothing from WHOOP yet.')
+  }[tab]()
+  return `<div class="pg insp">${P.head}<div class="seg seg5 hk" role="group" aria-label="Insights about">${Object.entries(tabs).map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" aria-pressed="${tab === k}" onclick="setInsTab('${k}')">${t}</button>`).join('')}</div>${body}</div>`
+}
+
+// ── "Ask Claude": a review of the worked-out results from every source ──
+function reviewFacts(d) {
+  const m = d.m, st = s => s ? { n: s.n, middle: r1(s.mid), from: r1(s.lo), to: r1(s.hi) } : null
+  const grp = list => list.map(g => ({ group: g.key, meals: g.n, riseToPeak: st(g.rise), minutesToPeak: st(g.peakMin) }))
+  const body = Ev.list.filter(e => e.kind === 'body').slice(0, 7).map(e => ({ day: dayName(e.at), sleepHours: e.sleepMin ? r1(e.sleepMin / 60) : null, recovery: e.recovery, hrv: e.hrv, restingHr: e.rhr, strain: e.strain, steps: e.steps }))
+  return {
+    settings: { carbRatio: state.settings.icr, correctionFactor: state.settings.isf, target: state.settings.targetGlucose },
+    glucose: m ? { daysOfReadings: r1(m.hours / 24), inRangePct: Math.round(m.inRange * 100), under70Pct: r1(m.low * 100), under54Pct: r1(m.veryLow * 100), over180Pct: r1(m.high * 100), over250Pct: r1(m.veryHigh * 100), variationPct: Math.round(m.cv), average: Math.round(m.mean), estimatedHbA1c: r1(m.gmi) } : null,
+    byHour: !d.m || d.m.hours < 72 ? 'needs 3 days of readings' : d.prof.filter(h => h.mid != null).map(h => ({ hour: h.h, middle: Math.round(h.mid), from: Math.round(h.p25), to: Math.round(h.p75) })),
+    lows: d.lows.slice(0, 12).map(l => ({ when: `${dayName(l.at)} ${hhmm(l.at)}`, lowest: l.min, minutes: Math.round((l.last - l.at) / 60000), likelyCause: l.cause.kind, also: l.cause.also })),
+    nights: { cleanNights: d.nightStat ? d.nightStat.n : 0, changePerHour: st(d.nightStat), list: d.nights.slice(0, 10).map(n => ({ day: dayName(n.day), start: n.start, end: n.end, lowest: n.min, hours: r1(n.hours), sport: !!n.sport, alcohol: n.alcohol, longActingUnits: n.basal ? n.basal.amount : null })) },
+    meals: { logged: foodMeals().length, followedBySensor: d.rows.length, carbRatioFromCleanMeals: st(InsightLab.stat(d.rows.filter(x => !x.r.spoiled).map(x => sensorRatio(x.meal)))), byInjectionTiming: grp(d.timing), byFat: grp(d.fat), byCarbSpeed: grp(d.gi),
+      recent: d.rows.slice(0, 15).map(x => ({ meal: mealName(x.meal), carbs: x.meal.nutrition.carbs, fat: x.meal.nutrition.fat, units: DoseMath.insulinGiven(x.meal.dose), timing: x.timing, start: x.r.start, peak: x.r.peak, lowest: x.r.low, end: x.r.end, notUsedBecause: x.r.spoiled || null })) },
+    carbCounts: { foods: d.carb.foods.map(f => ({ food: f.group.name, meals: f.n, insulinNeededVsCarbCount: r1(f.rel) })), correctedByHand: d.edits.map(e => ({ food: e.group.name, times: e.n, factor: r1(e.rel) })) },
+    sport: sessions().filter(e => endOf(e) < d.now).slice(0, 8).map(e => { const r = sessionOutcome(e); return { sport: evName(e), day: dayName(e.at), minutes: e.amount, effort: e.level, insulinWorkingAtStart: e.active, start: r && r.start, end: r && r.end, lowest: r && r.low, carbsTaken: r && r.carbs } }),
+    whoopLast7Days: body,
+    forecastAccuracy: { halfWithin30min: d.scores[30].n ? Math.round(d.scores[30].mid) : null, halfWithin60min: d.scores[60].n ? Math.round(d.scores[60].mid) : null, checked: d.scores[60].n },
+    alsoLogged: Object.fromEntries(['low', 'basal', 'alcohol', 'unwell', 'note'].map(k => [k, Ev.list.filter(e => e.kind === k).length]))
+  }
+}
+const REVIEW_PROMPT = `You are reviewing one adult's type 1 diabetes data for them. They inject rapid insulin with a pen, wear a FreeStyle Libre sensor and a WHOOP band. Glucose is in mg/dL. The JSON below holds results already worked out by their app from every source. "middle" is the median and "from" to "to" is the usual range.
+
+Write to them directly, in plain words, in under 230 words, as plain text without markdown or headings:
+1. The three findings that matter most, most important first. Give each its number and how many days, nights or meals it comes from.
+2. One thing to try or watch this week that does not change a dose or a setting, such as injection timing, logging something that is missing, or a check at a certain time.
+3. Anything worth taking to their diabetes team.
+
+Rules: say plainly when there is too little data to tell, and do not read a pattern into fewer than 5 examples. Never tell them to change a dose, a ratio or their long-acting insulin. Lows come first. Do not repeat the JSON or list everything.
+
+`
+window.generateNarrative = async function () {
+  const d = deep()
+  if (!d.m && foodMeals().length < 3) { notify('There is not enough logged yet to review.'); return }
+  state.narrative.loading = true
+  render()
+  try {
+    const text = await callGemini([{ text: REVIEW_PROMPT + JSON.stringify(reviewFacts(d)) }])
+    state.narrative = { text, loading: false, generatedAt: new Date().toISOString() }
+    state.insTab = 'top'
+    save()
+  } catch (e) {
+    state.narrative.loading = false
+    notify('Claude could not write the review: ' + e.message, 'err')
+  }
+  render()
+}
+
 const st = document.createElement('style')
 st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
 .cl-modal-box{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px}
@@ -6291,13 +7206,41 @@ st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0
 .ev-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.ev-row:first-child{border-top:0}
 .ev-row span{min-width:0}.ev-row b{display:block;font-size:15px}.ev-row small{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .sp-list{display:grid;gap:10px}.sp-row{display:grid;grid-template-columns:1fr 84px auto;gap:8px;align-items:center}
-.sp-row input,.sc select{min-height:48px;padding:0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text);font:600 16px var(--sans);min-width:0;width:100%}
+.sp-row input,.sc select,.io-time select{min-height:48px;padding:0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text);font:600 16px var(--sans);min-width:0;width:100%}
 .io-time select{width:auto;max-width:62%}
 .sp-unit{position:relative}.sp-unit input{-moz-appearance:textfield}.sp-unit input::-webkit-inner-spin-button{-webkit-appearance:none}.sp-unit input{padding-right:40px}.sp-unit i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:13px;color:var(--muted);pointer-events:none}
 .sp-adv{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}.sp-adv h4{margin:0;font-size:20px;line-height:1.25;font-weight:800;color:var(--text)}.sp-adv h4.bad{color:var(--danger)}
 .sp-adv ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}.sp-adv li{font-size:14px;line-height:1.45;color:var(--text)}.sp-adv li b{font-weight:700}
 .sp-src{font-size:13px;color:var(--muted)}
+#day{display:grid;gap:14px;min-width:0}#day>*{min-width:0}
+.now-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}.now-h small{font-size:14px;color:var(--muted)}.now-h small b{color:var(--text)}
+.now-v{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}.now-v b{font:800 52px/1 var(--sans);font-stretch:112%;color:var(--text)}.now-v span{font-size:15px;font-weight:600;color:var(--muted)}
+.now-r{display:grid;justify-items:end;gap:8px;text-align:right}
+.ev-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ev-grid .ev-chip{min-height:56px;white-space:normal;text-align:left}
+.day{display:grid;gap:10px}.day-h{display:flex;justify-content:space-between;align-items:center;gap:12px}.day-h b{font-size:16px}
+.day-s{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--surface2)}.day-s button{min-height:38px;padding:0 11px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted)}.day-s button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.day-n{margin:0;font-size:15px;line-height:1.4;font-weight:600;color:var(--text)}.day-n.bad{color:var(--danger)}.day-w{margin:0;font-size:13px;line-height:1.4;color:var(--muted)}
+.day-l{margin:8px 28px 0 0}.day-l[hidden]{display:none}.day-k{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
+.day-i{position:relative;height:32px;border-bottom:1px solid var(--line)}.day-i svg{display:block;width:100%;height:100%}.day-i path{fill:var(--split);opacity:.75}.day-i i{position:absolute;left:calc(100% + 6px);transform:translateY(-50%);font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}
+.day-b{position:relative;height:22px;margin:8px 28px 0 0}.day-b span{position:absolute;top:0;bottom:0;border-radius:6px;padding:0 6px;font-size:12px;line-height:22px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;box-sizing:border-box}
+.day-b span:empty{padding:0}.day-b .sl{background:var(--surface2);color:var(--text)}.day-b .sp{background:var(--text);color:var(--surface)}
 .hr-c{margin-right:28px}.hr-p{position:relative;height:70px}.hr-p svg{display:block;width:100%;height:100%;overflow:visible}.hr-p path{fill:none;stroke:var(--text);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}.hr-p rect{fill:var(--muted);opacity:.14}.hr-p i{position:absolute;left:calc(100% + 6px);transform:translateY(-50%);font-style:normal;font-size:11px;color:var(--muted)}
+.fc{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}.fc p{margin:0;font-size:13px;line-height:1.45;color:var(--muted)}.fc p.bad{color:var(--danger);font-weight:600}
+.fc-n{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fc-n div{display:grid}.fc-n span,.fc-n small{font-size:12px;color:var(--muted)}.fc-n b{font-size:20px;font-weight:800;line-height:1.25;color:var(--text)}.fc-n b.lo{color:var(--danger)}
+.sp-n{grid-template-columns:repeat(3,minmax(0,1fr))}.sp-n b{font-size:19px;white-space:nowrap}
+.sp-adv details.notes{background:none}.sp-adv details.notes summary{min-height:44px;font-size:14px}
+.ask{display:grid;gap:12px}.ask b{font-size:17px}.ask p{margin:4px 0 0;font-size:14px;line-height:1.45;color:var(--muted)}.ask-b{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ask-b .btn-main,.ask-b .btn-sec{width:auto;flex:1 1 130px;min-height:48px}
+.find{display:grid;gap:4px}.find-r{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;text-align:left;padding:12px 0;border-top:1px solid var(--line);min-height:48px;width:100%}
+.find-r i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:14px;background:var(--surface2);color:var(--text)}
+.find-r span{display:grid;gap:3px;min-width:0}.find-r b{font-size:16px;line-height:1.3;color:var(--text)}.find-r small{font-size:13px;line-height:1.45;color:var(--muted)}.find-r:active{opacity:.7}
+.hp svg{display:block;width:100%;height:120px;overflow:visible}.hp .b80{fill:var(--accent);opacity:.16}.hp .b50{fill:var(--accent);opacity:.38}.hp .ln{fill:none;stroke:var(--text);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}.hp .mk{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke;opacity:.6}
+.ins-legend i.k50{background:var(--accent);opacity:.55}.ins-legend i.k80{background:var(--accent);opacity:.22}.ins-legend i.kln{background:var(--text);height:2px;border-radius:1px}
+.day-s button:disabled{opacity:.3}.day-s button{white-space:nowrap}.day-h b{white-space:nowrap}
+@media (max-width:350px){.day-s button{padding:0 8px}}
+.now-v b.sk{color:transparent;background:var(--surface2);border-radius:10px;animation:skp 1.2s ease-in-out infinite}
+@keyframes skp{50%{opacity:.45}}@keyframes tick{from{opacity:.25;transform:translateY(3px)}}
+.now-v.tick{animation:tick .28s var(--ease)}
+@media (prefers-reduced-motion:reduce){.now-v.tick,.now-v b.sk{animation:none}}
 .wh{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--muted)}.wh b{color:var(--text)}
 .no-dictation #sttBtn{display:none}
 .hdr{padding-top:calc(10px + env(safe-area-inset-top,0px))}

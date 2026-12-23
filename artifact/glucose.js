@@ -63,6 +63,19 @@ const GlucoseLab = (() => {
     }
   }
 
+  // The one thing worth knowing right now, or null.
+  //   x = { value, dir, active, isf, foodMin, sport: { name, agoMin } }   value: only a fresh reading
+  // foodMin: minutes since carbs were last eaten. With recent food the end point can't be guessed.
+  const AFTER_SPORT_MIN = 15 * 60
+  function outlook(x) {
+    if (x.value && x.value < LOW) return { kind: 'low' }
+    const drop = x.value - x.active * x.isf
+    if (x.value && x.active >= 0.5 && x.foodMin >= 180 && drop < LOW) return { kind: 'heading-low' }
+    if (x.value && x.dir === 'falling' && x.value < 120) return { kind: 'falling' }
+    if (x.sport && x.sport.agoMin <= AFTER_SPORT_MIN) return { kind: 'after-sport', left: AFTER_SPORT_MIN - x.sport.agoMin }
+    return null
+  }
+
   // The dose that would have ended level with the start, at this correction factor.
   function levelDose(f, units, isf) {
     if (f.spoiled || !(units > 0) || !(isf > 0)) return null
@@ -93,6 +106,6 @@ const GlucoseLab = (() => {
       lows
     }
   }
-  return { LOW, HIGH, WINDOW_MIN, merge, slice, near, follow, levelDose, median, summary }
+  return { LOW, HIGH, WINDOW_MIN, merge, slice, near, follow, outlook, levelDose, median, summary }
 })()
 if (typeof module !== 'undefined') module.exports = GlucoseLab

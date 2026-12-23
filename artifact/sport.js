@@ -29,11 +29,22 @@ const SportLab = (() => {
   const DURING = 126         // [M] lower end of the target during longer sport
   const HIGH = 270
   const num = v => typeof v === 'number' && isFinite(v)
-  // [M] grams at the threshold, by arrow
-  const BY_ARROW = { steady: [10, 15], falling: [15, 25], 'falling-fast': [20, 35] }
+  // Grams before starting, or while playing. [M] gives 10 to 15 g with a level arrow, 15 to 25
+  // falling and 20 to 35 falling fast, at one glucose level and whatever the sport. This starts
+  // from the same amounts and adds what it takes to reach the line (from the person's own carb
+  // ratio and correction factor) and half an hour of the sport. It stays within 10 to 35 g.
+  const ARROW_G = { steady: 0, falling: 7.5, 'falling-fast': 15 }
+  function grams(x, line) {
+    const perGram = x.isf > 0 && x.icr > 0 ? x.isf / x.icr : 5
+    const lift = Math.min(15, Math.max(0, line - x.glucose) / perGram)
+    const first = perHour(x.effort || 0, x.active || 0) * Math.min(60, x.minutes || 60) / 60 / 2
+    const g = Math.min(30, Math.max(10, Math.round((lift + first + (ARROW_G[x.trend] || 0)) / 5) * 5))
+    return [g, g + 5]
+  }
 
   // One look at the glucose, before or during sport.
-  //   x = { phase: 'before'|'during', glucose, trend, active, lowest24, isf, target, increment }
+  //   x = { phase: 'before'|'during', glucose, trend, active, lowest24, isf, icr, target, increment,
+  //         effort, minutes, weights }   effort: of the sport coming first. weights: only weight training
   // trend: falling-fast | falling | steady | rising | rising-fast
   // Returns { action, carbs: [from, to] | null, units, why }
   //   stop: no sport now   treat: low, fix it first   wait: eat and hold off   eat: eat and go
@@ -51,11 +62,13 @@ const SportLab = (() => {
     const line = during ? (much ? START : DURING) : much || recentLow ? START_RISKY : START
     if (g < line) {
       if (t === 'rising' || t === 'rising-fast') return out('go', null, 'rising')
-      return out('eat', BY_ARROW[t], much ? 'insulin' : recentLow && !during ? 'recent-low' : '')
+      // [R] table 1: from 90, weights can start without carbs. They tend to raise glucose.
+      if (x.weights && t === 'steady' && !much && !recentLow) return out('go', null, 'weights')
+      return out('eat', grams(x, line), much ? 'insulin' : recentLow && !during ? 'recent-low' : '')
     }
     // Above the line but dropping towards it: about 20 to 30 minutes away at these speeds.
-    if (t === 'falling-fast' && g < line + 60) return out('eat', BY_ARROW.falling, 'dropping')
-    if (t === 'falling' && g < line + 30) return out('eat', BY_ARROW.steady, 'dropping')
+    if (t === 'falling-fast' && g < line + 60) return out('eat', grams(x, line), 'dropping')
+    if (t === 'falling' && g < line + 30) return out('eat', grams(x, line), 'dropping')
     if (g > HIGH) {
       const r = out('high', null, much ? 'insulin' : '')
       // [M] half the usual correction. Only before sport, never with a falling arrow, and
@@ -69,11 +82,20 @@ const SportLab = (() => {
     return out('go')
   }
 
-  // Carbs to have with you. [R]: 15 to 20 g an hour can be enough with little insulin
-  // about, 30 to 60 g an hour when a dose is still working.
-  function carry(minutes, effort, active) {
-    const perHour = active >= WORKING ? (effort > 1 ? 60 : effort ? 45 : 30) : effort > 1 ? 30 : effort ? 20 : 15
-    return { perHour, total: Math.max(20, Math.ceil(perHour * minutes / 60 / 5) * 5) }
+  // Carbs an hour while playing. [R]: 15 to 20 g can be enough with little insulin about,
+  // 30 to 60 g when a dose is still working. Placed within that by effort.
+  const perHour = (effort, active) => active >= WORKING ? [30, 45, 60][effort] : [15, 20, 30][effort]
+  // What each sport is likely to need, and the total to have with you.
+  //   sports = [{ id, minutes, effort }], leftMin = only the last part still to play
+  function carry(sports, active, leftMin = Infinity) {
+    const rows = []
+    let left = leftMin
+    for (const s of [...sports].reverse()) {
+      const m = Math.min(s.minutes, left)
+      left -= m
+      if (m > 0) rows.unshift({ id: s.id, minutes: Math.max(1, Math.round(m)), grams: Math.max(5, Math.round(perHour(s.effort, active) * m / 60 / 5) * 5) })
+    }
+    return { rows, total: Math.max(20, rows.reduce((t, r) => t + r.grams, 0)) }
   }
 
   // [R] table 5: how much less insulin for a meal eaten within 90 minutes before sport.
@@ -102,6 +124,7 @@ const SportLab = (() => {
   }
 
   // ── WHOOP ──
+  const DAY = { strain: [0, 21], steps: [0, 200000], kj: [0, 100000], avgHr: [20, 230], recovery: [0, 100], hrv: [0, 400], rhr: [20, 200], spo2: [50, 100], skinTemp: [10, 45], sleepMin: [0, 1440], deepMin: [0, 1440], remMin: [0, 1440], sleepScore: [0, 100], breaths: [4, 40], debtMin: [0, 1440] }
   // Reads the file libre/Code.gs writes. Anything malformed is dropped.
   function parseWhoop(raw, now) {
     if (!raw || raw.v !== 1) return null
@@ -114,16 +137,38 @@ const SportLab = (() => {
         strain: opt(w.strain, 0, 21), avg: opt(w.avg, 30, 240), max: opt(w.max, 30, 250), kj: opt(w.kj, 0, 50000),
         zones: Array.isArray(w.zones) && w.zones.length === 6 && w.zones.every(z => num(z) && z >= 0) ? w.zones : null
       })),
-      days: (Array.isArray(raw.days) ? raw.days : []).filter(d => d && id(d.id) && time(d.at)).map(d => ({
-        id: d.id, at: d.at, recovery: opt(d.recovery, 0, 100), hrv: opt(d.hrv, 0, 400), rhr: opt(d.rhr, 20, 200), sleepMin: opt(d.sleepMin, 0, 1440)
-      })),
+      days: (Array.isArray(raw.days) ? raw.days : []).filter(d => d && id(d.id) && time(d.at)).map(d => {
+        const o = { id: d.id, at: d.at, end: time(d.end) ? d.end : null, sleepFrom: time(d.sleepFrom) ? d.sleepFrom : null, sleepTo: time(d.sleepTo) ? d.sleepTo : null }
+        for (const k in DAY) o[k] = opt(d[k], ...DAY[k])
+        return o
+      }),
+      body: raw.body ? { heightCm: opt(raw.body.heightCm, 100, 230), weightKg: opt(raw.body.weightKg, 20, 300), maxHr: opt(raw.body.maxHr, 100, 230) } : null,
       problem: raw.problem && raw.problem.message ? String(raw.problem.message).slice(0, 200) : ''
     }
   }
+  // Faisal's WHOOP records his cricket as ultimate frisbee.
   function sportOf(name) {
     const n = String(name || '').toLowerCase()
-    for (const [k, re] of [['golf', /golf/], ['cricket', /cricket/], ['walk', /walk|hik/], ['run', /run|jog/], ['cycle', /cycl|bik|spin/], ['swim', /swim/], ['football', /soccer|football/], ['tennis', /^tennis/], ['padel', /padel|paddle|pickle/], ['badminton', /badminton/], ['gym', /weight|strength|gym|functional|power/]]) if (re.test(n)) return k
+    for (const [k, re] of [['golf', /golf/], ['cricket', /cricket|^ultimate/], ['walk', /walk|hik/], ['run', /run|jog/], ['cycle', /cycl|bik|spin/], ['swim', /swim/], ['football', /soccer|football/], ['tennis', /^tennis/], ['padel', /padel|paddle|pickle/], ['badminton', /badminton/], ['gym', /weight|strength|gym|functional|power/]]) if (re.test(n)) return k
     return 'other'
+  }
+  // Effort from the average heart rate as a share of the maximum (ACSM: moderate from 64%,
+  // vigorous from 77%). Without it, from WHOOP strain, then from the sport.
+  function effortOf(w, maxHr, sport) {
+    if (w.avg && maxHr) { const p = w.avg / maxHr; return p < 0.64 ? 0 : p < 0.77 ? 1 : 2 }
+    if (w.strain != null) return w.strain < 8 ? 0 : w.strain < 14 ? 1 : 2
+    return SPORTS[sport].effort
+  }
+  // Average glucose on days with more and less of something (sleep, recovery, strain).
+  //   days = [{ x, y }]   null until there are 5 days on each side of the middle
+  const SIDE = 5
+  function compare(days) {
+    const d = days.filter(o => num(o.x) && num(o.y)), s = d.map(o => o.x).sort((a, b) => a - b)
+    if (d.length < SIDE * 2) return null
+    const mid = s[Math.ceil(s.length / 2)], more = d.filter(o => o.x >= mid), less = d.filter(o => o.x < mid)
+    if (more.length < SIDE || less.length < SIDE) return null
+    const avg = a => Math.round(a.reduce((t, o) => t + o.y, 0) / a.length)
+    return { mid, more: avg(more), less: avg(less), n: d.length }
   }
   // The session a workout belongs to: the one it overlaps most, give or take 45 minutes.
   function match(w, sessions) {
@@ -135,16 +180,34 @@ const SportLab = (() => {
     return best
   }
 
-  // Claude's reading of a WHOOP screenshot. hr = [[share of the time axis 0..1, bpm], ...]
-  function parseShot(j) {
-    if (!j || typeof j !== 'object') return null
-    const n = (v, lo, hi) => { v = Number(v); return v >= lo && v <= hi ? v : null }
-    const clock = v => /^([01]?\d|2[0-3]):[0-5]\d$/.test(v || '') ? v.padStart(5, '0') : null
-    const hr = (Array.isArray(j.hr) ? j.hr : []).filter(p => Array.isArray(p) && num(p[0]) && num(p[1]) && p[0] >= 0 && p[0] <= 1 && p[1] >= 30 && p[1] <= 240).sort((a, b) => a[0] - b[0]).slice(0, 80)
-    const out = { sport: String(j.sport || '').slice(0, 40), start: clock(j.start), end: clock(j.end), minutes: n(j.minutes, 1, 1440), strain: n(j.strain, 0.1, 21), avg: n(j.avg, 30, 240), max: n(j.max, 30, 250), hr: hr.length >= 4 ? hr : [] }
-    return out.hr.length || out.strain || out.avg ? out : null
+  // Foods for the carbs, with the grams of carbohydrate in a usual portion (standard food-table values:
+  // a 118 g banana 27 g, a 24 g Medjool date 18 g, a 7 g date 5 g; sports drink about 6 g and juice about 10 g per 100 ml).
+  // FUEL is for playing: easy to carry and eat. FAST is for a low or a quick drop, where only sugar that acts in minutes will do.
+  const FUEL = [
+    { one: 'medium banana', many: 'medium bananas', g: 27, step: 0.5 },
+    { one: 'Medjool date', many: 'Medjool dates', g: 18, step: 1 },
+    { ml: 'sports drink', per100: 6 },
+    { one: 'small date', many: 'small dates', g: 5, step: 1 },
+    { one: 'cereal bar', many: 'cereal bars', g: 20, step: 1 }
+  ]
+  const FAST = [
+    { one: 'glucose tablet', many: 'glucose tablets', g: 4, step: 1 },
+    { ml: 'fruit juice', per100: 10 },
+    { ml: 'regular soft drink, not diet', per100: 10.5 }
+  ]
+  // Up to three portions that come within 30% of the grams asked for. Each says what it really holds.
+  function portions(grams, list, max = 3) {
+    if (!(grams > 0)) return []
+    const all = list.map(f => {
+      if (f.ml) { const v = Math.max(100, Math.round(grams / f.per100 * 100 / 50) * 50); return { text: `${v} ml of ${f.ml}`, grams: Math.round(v * f.per100 / 100), ok: v <= 750 } }
+      const n = Math.max(f.step, Math.round(grams / f.g / f.step) * f.step), whole = Math.floor(n)
+      const count = n === 0.5 ? 'half a' : whole + (n > whole ? '½' : '')
+      return { text: `${count} ${n > 1 ? f.many : f.one}`, grams: Math.round(n * f.g), ok: n <= 6 }
+    })
+    const fit = all.filter(x => x.ok && Math.abs(x.grams - grams) <= grams * 0.3)
+    return (fit.length ? fit : all.filter(x => x.ok).sort((a, b) => Math.abs(a.grams - grams) - Math.abs(b.grams - grams)).slice(0, 1)).slice(0, max)
   }
 
-  return { SPORTS, EFFORTS, WORKING, NEAR_MIN, CUT_AFTER, check, carry, cutBefore, result, neededPerHour, parseWhoop, sportOf, match, parseShot }
+  return { SPORTS, EFFORTS, WORKING, NEAR_MIN, CUT_AFTER, FUEL, FAST, portions, check, carry, cutBefore, result, neededPerHour, parseWhoop, sportOf, effortOf, compare, SIDE, match }
 })()
 if (typeof module !== 'undefined') module.exports = SportLab
