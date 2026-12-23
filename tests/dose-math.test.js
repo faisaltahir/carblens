@@ -134,17 +134,17 @@ test('split: correction goes up front, 60% of food now', () => {
   assert.equal(d.total, 18)
   assert.equal(d.now, 12)
   assert.equal(d.later, 6)
-  assert.equal(d.delay, 90)
+  assert.equal(d.delay, 120)
 })
 
 test('split: second dose comes later for fattier, higher-protein meals', () => {
   const delay = (fat, protein) => calc({ carbs: 60, fat, protein, isSplit: true }).delay
-  assert.equal(delay(15, 10), 60)    // naan, 175 kcal
-  assert.equal(delay(31, 25), 90)    // latte and croissant, 379
+  assert.equal(delay(15, 10), 120)   // never under 2 h
+  assert.equal(delay(31, 25), 120)   // latte and croissant, 379
   assert.equal(delay(48, 45), 120)   // kebab and rice, 612
   assert.equal(delay(55, 50), 150)   // 695
   assert.equal(delay(70, 60), 180)   // 870
-  assert.equal(delay(undefined, 30), 90)
+  assert.equal(delay(undefined, 30), 120)
   let last = 0
   for (let f = 0; f <= 150; f += 5) {
     const d = D.splitDelay(f, 30)
@@ -197,4 +197,74 @@ test('correctionUnits is exact (unrounded)', () => {
   assert.equal(D.correctionUnits(90, S), -0.25)
   assert.equal(D.correctionUnits(null, S), 0)
   assert.equal(D.correctionUnits(5, S), 0)
+})
+
+test('splits only from 40 g of fat with some carbs', () => {
+  assert.equal(D.shouldSplit({ carbs: 70, fat: 28, protein: 28 }), false)
+  assert.equal(D.shouldSplit({ carbs: 70, fat: 39.9 }), false)
+  assert.equal(D.shouldSplit({ carbs: 95, fat: 65 }), true)
+  assert.equal(D.shouldSplit({ carbs: 20, fat: 40 }), true)
+  assert.equal(D.shouldSplit({ carbs: 6, fat: 52 }), false)
+  assert.equal(D.shouldSplit({ carbs: 60 }), false)
+  assert.equal(D.shouldSplit(null), false)
+})
+
+test('active insulin falls from all to none over 6 h', () => {
+  assert.equal(D.activeFraction(0), 1)
+  assert.equal(D.activeFraction(-5), 1)
+  assert.ok(Math.abs(D.activeFraction(90) - 0.609) < 0.001)
+  assert.ok(D.activeFraction(359) < 0.001)
+  assert.equal(D.activeFraction(360), 0)
+  let last = 1
+  for (let t = 5; t <= 360; t += 5) { const f = D.activeFraction(t); assert.ok(f <= last && f >= 0); last = f }
+  const now = 1e12
+  assert.equal(D.activeInsulin([{ units: 5, at: now }, { units: 3, at: now }, { units: 9, at: now - 7 * 3600e3 }], now), 8)
+  assert.equal(D.activeInsulin([], now), 0)
+})
+
+const T = { icr: 7, isf: 43, targetGlucose: 120, doseIncrement: 1 }
+const second = o => D.secondDose({ planned: 4, active: 8 * D.activeFraction(90), trend: null, settings: T, ...o })
+
+test('second dose: active insulin cuts the planned amount', () => {
+  const r = second({ glucose: 250 })   // 4 + 3.02 - 4.87 = 2.15
+  assert.equal(r.units, 2)
+  assert.equal(r.action, 'less')
+  assert.equal(second({ glucose: 250, settings: { ...T, doseIncrement: 0.5 } }).units, 2)
+  assert.equal(second({ glucose: 140 }).action, 'hold')
+  assert.equal(second({ glucose: 100 }).units, 0)
+})
+
+test('second dose: lows, falling glucose and bad input never give units', () => {
+  assert.equal(second({ glucose: 69 }).action, 'low')
+  assert.equal(second({ glucose: 69, active: 0 }).units, 0)
+  assert.equal(second({ glucose: 300, trend: 'falling' }).action, 'hold')
+  for (const glucose of ['', null, 'x', 7.8, 700]) assert.equal(second({ glucose }).action, 'invalid')
+  assert.equal(second({ glucose: 7.8 }).problem, 'mmol')
+  assert.equal(second({ glucose: 250, settings: { ...T, isf: 0 } }).units, 0)
+})
+
+test('second dose never exceeds the plan, and rises with glucose', () => {
+  let last = 0
+  for (let g = 70; g <= 600; g += 5) {
+    const u = second({ glucose: g }).units
+    assert.ok(u >= last && u <= 4); last = u
+  }
+  assert.equal(last, 4)
+  assert.equal(second({ glucose: 400, active: 0, trend: 'rising' }).action, 'planned')
+})
+
+test('injections are read from new, old and unconfirmed meals', () => {
+  const ts = '2026-12-23T15:00:00Z', due = '2026-12-23T16:30:00Z', at = Date.parse(ts)
+  const units = m => [...D.dosesOf({ timestamp: ts, splitDueAt: due, ...m })].map(d => d.units)
+  const split = { split: true, now: 8, later: 4, total: 12 }
+  assert.deepEqual(units({ dose: { total: 9 } }), [9])
+  assert.deepEqual(units({ dose: split }), [8])
+  assert.deepEqual(units({ dose: { ...split, taken: 12 } }), [8])                      // old: both parts logged up front
+  assert.deepEqual(units({ dose: { ...split, taken: 12 }, splitTaken: true }), [8, 4])
+  assert.deepEqual(units({ dose: { ...split, taken: 7, parts: true } }), [7])
+  assert.deepEqual(units({ dose: { ...split, taken: 9, takenLater: 2, parts: true }, splitTaken: true }), [7, 2])
+  assert.deepEqual(units({ dose: { ...split, taken: 7, takenLater: 0, parts: true }, splitTaken: true }), [7])
+  const [a, b] = D.dosesOf({ timestamp: ts, splitDueAt: due, splitTakenAt: '2026-12-23T17:00:00Z', splitTaken: true, dose: { ...split, taken: 10, takenLater: 2, parts: true } })
+  assert.equal(a.at, at); assert.equal(b.at, at + 7200e3)
+  assert.equal(D.dosesOf(null).length, 0)
 })
