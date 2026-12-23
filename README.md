@@ -23,10 +23,15 @@ storage access.
 npm test
 ```
 
-Runs `tests/dose-math.test.js` with Node's built-in test runner (Node 20+, no
-dependencies). The tests load the `dose-math` block straight out of
+Runs `tests/*.test.js` with Node's built-in test runner (Node 20+, no
+dependencies). The dose tests load the `dose-math` block straight out of
 `index.html`, so they test exactly what ships. GitHub Actions runs them on every push.
 
 When you change `index.html`, bump `CACHE_VERSION` in `sw.js` so installed copies update.
+
+## Libre readings
+
+`libre/` holds a Google Apps Script that copies FreeStyle Libre readings into Google Drive for
+the Claude artifact version. Setup is in [libre/README.md](libre/README.md).
 
 Not medical advice. Check any ratio or dosing change with your diabetes team.
