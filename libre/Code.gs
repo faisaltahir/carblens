@@ -224,7 +224,8 @@ function archive_(p, feed) {
 
 // ── WHOOP (optional) ─────────────────────────────────────────
 // Uses WHOOP's official API, which is free with a membership. Every 15 minutes it saves the
-// last 30 days of workouts, recovery and sleep to a second file. WHOOP's API has no
+// last 30 days of workouts, recovery, sleep and day strain, plus height, weight and maximum
+// heart rate, to a second file. Your WHOOP name and email are never read or saved. WHOOP's API has no
 // minute-by-minute heart rate, only averages and time in each zone.
 
 var WHOOP_FEED = 'CarbLens WHOOP feed.json'
@@ -241,7 +242,7 @@ function connectWhoop() {
   var state = ScriptApp.newStateToken().withMethod('whoopConnected').withTimeout(3600).createToken()
   p.setProperty('WHOOP_REDIRECT', back)
   console.log('Open this link and allow access:\n' + WHOOP_API + '/oauth/oauth2/auth?response_type=code&client_id=' + encodeURIComponent(id) +
-    '&redirect_uri=' + encodeURIComponent(back) + '&scope=' + encodeURIComponent('offline read:workout read:recovery read:sleep') + '&state=' + encodeURIComponent(state))
+    '&redirect_uri=' + encodeURIComponent(back) + '&scope=' + encodeURIComponent('offline read:workout read:recovery read:sleep read:cycles read:body_measurement read:profile') + '&state=' + encodeURIComponent(state))
 }
 
 // WHOOP sends you back here. Google checks the state token before calling it.
@@ -279,14 +280,17 @@ function whoopToken_(p, body) {
   p.setProperty('WHOOP_EXPIRES', String(Date.now() + Number(json.expires_in || 3600) * 1000))
 }
 
+function whoopGet_(p, path) {
+  var res = UrlFetchApp.fetch(WHOOP_API + '/developer/v2/' + path, { headers: { Authorization: 'Bearer ' + p.getProperty('WHOOP_ACCESS') }, muteHttpExceptions: true })
+  if (res.getResponseCode() === 401) p.deleteProperty('WHOOP_EXPIRES')   // ask for a new one next time
+  if (res.getResponseCode() !== 200) throw problem_('unavailable', 'WHOOP did not answer properly (' + res.getResponseCode() + ').')
+  return JSON.parse(res.getContentText())
+}
+
 function whoopList_(p, path) {
   var out = [], next = ''
   for (var page = 0; page < 8; page++) {
-    var res = UrlFetchApp.fetch(WHOOP_API + '/developer/v2/' + path + '?limit=25&start=' + new Date(Date.now() - WHOOP_DAYS * 86400000).toISOString() + (next ? '&nextToken=' + encodeURIComponent(next) : ''),
-      { headers: { Authorization: 'Bearer ' + p.getProperty('WHOOP_ACCESS') }, muteHttpExceptions: true })
-    if (res.getResponseCode() === 401) p.deleteProperty('WHOOP_EXPIRES')   // ask for a new one next time
-    if (res.getResponseCode() !== 200) throw problem_('unavailable', 'WHOOP did not answer properly (' + res.getResponseCode() + ').')
-    var j = JSON.parse(res.getContentText())
+    var j = whoopGet_(p, path + '?limit=25&start=' + new Date(Date.now() - WHOOP_DAYS * 86400000).toISOString() + (next ? '&nextToken=' + encodeURIComponent(next) : ''))
     out = out.concat(j.records || [])
     next = j.next_token
     if (!next) break
@@ -302,7 +306,15 @@ function syncWhoop_(p) {
   try {
     p.setProperty('WHOOP_NEXT', String(Date.now() + 14 * 60000))
     if (Number(p.getProperty('WHOOP_EXPIRES') || 0) < Date.now() + 120000) whoopToken_(p, { grant_type: 'refresh_token', refresh_token: p.getProperty('WHOOP_REFRESH'), scope: 'offline' })
-    saveWhoop_(p, buildWhoop_(whoopList_(p, 'activity/workout'), whoopList_(p, 'recovery'), whoopList_(p, 'activity/sleep')))
+    // Workouts matter most, so trouble with anything else doesn't hold them back.
+    var also = function (get, none) { try { return get() } catch (e) { console.warn('WHOOP: ' + e.message); return none } }
+    saveWhoop_(p, buildWhoop_({
+      workouts: whoopList_(p, 'activity/workout'),
+      cycles: also(function () { return whoopList_(p, 'cycle') }, []),
+      recoveries: also(function () { return whoopList_(p, 'recovery') }, []),
+      sleeps: also(function () { return whoopList_(p, 'activity/sleep') }, []),
+      body: also(function () { return whoopGet_(p, 'user/measurement/body') }, null)
+    }))
     return ''
   } catch (e) {
     console.warn('WHOOP: ' + e.message)
@@ -314,12 +326,16 @@ function syncWhoop_(p) {
   } finally { lock.releaseLock() }
 }
 
-function buildWhoop_(workouts, recoveries, sleeps) {
-  var t = function (s) { return new Date(s).getTime() }, slept = {}
-  sleeps.forEach(function (s) { if (s.score && s.score.stage_summary) slept[s.id] = s })
+function buildWhoop_(d) {
+  var t = function (s) { return new Date(s).getTime() }, slept = {}, recovered = {}
+  var mins = function (ms) { return ms == null ? null : Math.round(ms / 60000) }
+  var round = function (v) { return v == null ? null : Math.round(v * 10) / 10 }
+  d.sleeps.forEach(function (s) { if (s.score && s.score.stage_summary) slept[s.id] = s })
+  d.recoveries.forEach(function (r) { if (r.score_state === 'SCORED' && r.score) recovered[r.cycle_id] = r })
   return {
     v: 1, problem: null,
-    workouts: workouts.filter(function (w) { return w.score_state === 'SCORED' && w.score }).map(function (w) {
+    body: d.body ? { heightCm: d.body.height_meter ? Math.round(d.body.height_meter * 100) : null, weightKg: round(d.body.weight_kilogram), maxHr: d.body.max_heart_rate || null } : null,
+    workouts: d.workouts.filter(function (w) { return w.score_state === 'SCORED' && w.score }).map(function (w) {
       var z = w.score.zone_durations || {}
       return {
         id: String(w.id), start: t(w.start), end: t(w.end), sport: w.sport_name, strain: Math.round(w.score.strain * 10) / 10,
@@ -327,11 +343,18 @@ function buildWhoop_(workouts, recoveries, sleeps) {
         zones: ['zero', 'one', 'two', 'three', 'four', 'five'].map(function (k) { return Math.round((z['zone_' + k + '_milli'] || 0) / 60000) })
       }
     }),
-    days: recoveries.filter(function (r) { return r.score_state === 'SCORED' && r.score }).map(function (r) {
-      var s = slept[r.sleep_id], g = s && s.score.stage_summary
+    // One WHOOP day runs from one night's sleep to the next. Today's strain is still growing.
+    days: d.cycles.map(function (c) {
+      var r = recovered[c.id], s = r && slept[r.sleep_id], g = s && s.score.stage_summary, n = s && s.score.sleep_needed, x = r && r.score, k = c.score_state === 'SCORED' && c.score
       return {
-        id: String(r.sleep_id || r.cycle_id), at: s ? t(s.end) : t(r.created_at), recovery: r.score.recovery_score, hrv: Math.round(r.score.hrv_rmssd_milli), rhr: r.score.resting_heart_rate,
-        sleepMin: g ? Math.round((g.total_light_sleep_time_milli + g.total_slow_wave_sleep_time_milli + g.total_rem_sleep_time_milli) / 60000) : null
+        id: String(c.id), at: t(c.start), end: c.end ? t(c.end) : null,
+        strain: k ? round(k.strain) : null, kj: k ? Math.round(k.kilojoule) : null, avgHr: k ? k.average_heart_rate : null, steps: c.step_count == null ? null : c.step_count,
+        recovery: x ? x.recovery_score : null, hrv: x ? Math.round(x.hrv_rmssd_milli) : null, rhr: x ? x.resting_heart_rate : null,
+        spo2: x ? round(x.spo2_percentage) : null, skinTemp: x ? round(x.skin_temp_celsius) : null,
+        sleepMin: g ? mins(g.total_light_sleep_time_milli + g.total_slow_wave_sleep_time_milli + g.total_rem_sleep_time_milli) : null,
+        deepMin: g ? mins(g.total_slow_wave_sleep_time_milli) : null, remMin: g ? mins(g.total_rem_sleep_time_milli) : null,
+        sleepScore: s ? round(s.score.sleep_performance_percentage) : null, breaths: s ? round(s.score.respiratory_rate) : null,
+        debtMin: n ? mins(n.need_from_sleep_debt_milli) : null
       }
     })
   }

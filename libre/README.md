@@ -22,14 +22,18 @@ A new reading arrives about every 5 minutes.
 ## Add WHOOP (optional, about 5 minutes)
 
 WHOOP's official API is free with a membership. It gives each workout's times, strain, average and highest heart rate and
-minutes in each zone, plus daily recovery and sleep. It has no minute-by-minute heart rate: for that, add a screenshot of the
+minutes in each zone, plus daily recovery, sleep, strain, and your height, weight and maximum heart rate. The script
+does not read your WHOOP name or email. It has no minute-by-minute heart rate: for that, add a screenshot of the
 workout in CarbLens.
 
 1. Paste the current [Code.gs](Code.gs) over the old one and save. Your Libre setup stays as it is.
 2. Choose `connectWhoop` and press **Run**. It stops with a message that holds your **redirect URL**. Copy it.
-3. Sign in at https://developer-dashboard.whoop.com with your WHOOP account and create an app. Give it that redirect URL and the
-   scopes `read:workout`, `read:recovery`, `read:sleep` and `offline`, if offline is listed.
-4. In the script's **Project Settings** > **Script properties** add `WHOOP_CLIENT_ID` and `WHOOP_CLIENT_SECRET`.
+3. Sign in at https://developer-dashboard.whoop.com with your WHOOP account and create an app. It asks for:
+   - **Redirect URL**: the one you copied, exactly.
+   - **Contact**: your email.
+   - **Privacy policy URL**: any page of yours, such as https://github.com/faisaltahir/carblens. Only you use this app.
+   - **Scopes**: tick all six. There is no box for `offline`, which lets the sync keep running; the script asks for it itself.
+4. In the script's **Project Settings** > **Script properties** add `WHOOP_CLIENT_ID` and `WHOOP_CLIENT_SECRET`. Don't share either.
 5. Run `connectWhoop` again, open the link it logs and allow access. The page should say WHOOP is connected.
 
 New workouts then reach CarbLens within about 15 minutes of WHOOP scoring them. To stop, run `stopWhoop`.

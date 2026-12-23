@@ -102,6 +102,7 @@ const SportLab = (() => {
   }
 
   // ── WHOOP ──
+  const DAY = { strain: [0, 21], steps: [0, 200000], kj: [0, 100000], avgHr: [20, 230], recovery: [0, 100], hrv: [0, 400], rhr: [20, 200], spo2: [50, 100], skinTemp: [10, 45], sleepMin: [0, 1440], deepMin: [0, 1440], remMin: [0, 1440], sleepScore: [0, 100], breaths: [4, 40], debtMin: [0, 1440] }
   // Reads the file libre/Code.gs writes. Anything malformed is dropped.
   function parseWhoop(raw, now) {
     if (!raw || raw.v !== 1) return null
@@ -114,9 +115,12 @@ const SportLab = (() => {
         strain: opt(w.strain, 0, 21), avg: opt(w.avg, 30, 240), max: opt(w.max, 30, 250), kj: opt(w.kj, 0, 50000),
         zones: Array.isArray(w.zones) && w.zones.length === 6 && w.zones.every(z => num(z) && z >= 0) ? w.zones : null
       })),
-      days: (Array.isArray(raw.days) ? raw.days : []).filter(d => d && id(d.id) && time(d.at)).map(d => ({
-        id: d.id, at: d.at, recovery: opt(d.recovery, 0, 100), hrv: opt(d.hrv, 0, 400), rhr: opt(d.rhr, 20, 200), sleepMin: opt(d.sleepMin, 0, 1440)
-      })),
+      days: (Array.isArray(raw.days) ? raw.days : []).filter(d => d && id(d.id) && time(d.at)).map(d => {
+        const o = { id: d.id, at: d.at, end: time(d.end) ? d.end : null }
+        for (const k in DAY) o[k] = opt(d[k], ...DAY[k])
+        return o
+      }),
+      body: raw.body ? { heightCm: opt(raw.body.heightCm, 100, 230), weightKg: opt(raw.body.weightKg, 20, 300), maxHr: opt(raw.body.maxHr, 100, 230) } : null,
       problem: raw.problem && raw.problem.message ? String(raw.problem.message).slice(0, 200) : ''
     }
   }
