@@ -891,6 +891,8 @@ body{overflow-x:clip!important}
 .meta .state{font-weight:600}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--surface2)}
 .seg button{min-height:44px;border-radius:11px;font-size:15px;font-weight:600;color:var(--muted);transition:background-color .2s var(--ease),color .2s ease}
+.seg5{grid-template-columns:repeat(5,1fr)}.seg button:disabled{opacity:.35}
+.split-when{margin-top:12px}.split-when .lbl{margin-bottom:6px}.split-when p{margin:8px 0 0;font-size:14px;line-height:1.45;color:var(--muted)}
 .seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
 /* the dose label: the app's signature */
 .label{background:var(--surface);border:2px solid var(--ink);border-radius:6px;padding:12px 14px 10px;color:var(--text)}
@@ -1112,7 +1114,8 @@ const DoseMath = (() => {
   const HIGH_MARGIN = 30         // mg/dL above target that counts as "high"
   const MAX_CARBS_PER_MEAL = 300 // g: plausibility ceiling for one meal's estimate
   const SPLIT_NOW_FRACTION = 0.6 // share of the FOOD insulin given up front in a split
-  const SPLIT_DELAY_MIN = 90
+  const SPLIT_DELAY_MIN = 90     // used when the meal's fat and protein are unknown
+  const SPLIT_DELAYS = [60, 90, 120, 150, 180]
   const STACKING_WINDOW_MIN = 120
 
   // Valid ranges. Settings screens validate against these too, so what you
@@ -1179,8 +1182,18 @@ const DoseMath = (() => {
     return 'normal'
   }
 
+  // Minutes from the meal to the second dose, from its fat and protein energy.
+  // Trials on injections used 60 to 180 min after rich meals but give no
+  // per-food table, so these steps are a judgement inside that range.
+  function splitDelay(fat, protein) {
+    const f = num(fat), p = num(protein)
+    if (!(f >= 0) || !(p >= 0)) return SPLIT_DELAY_MIN
+    const kcal = f * 9 + p * 4
+    return kcal < 300 ? 60 : kcal < 500 ? 90 : kcal < 650 ? 120 : kcal < 800 ? 150 : 180
+  }
+
   // Main calculator.
-  //   input = { carbs, glucose, isSplit, settings: {icr,isf,targetGlucose,maxBolus,doseIncrement},
+  //   input = { carbs, fat, protein, glucose, isSplit, settings: {icr,isf,targetGlucose,maxBolus,doseIncrement},
   //             lastDose: { units, minutesAgo } | null }
   // Returns the dose object stored on each meal. Field names are kept
   // compatible with meals saved by earlier versions.
@@ -1262,7 +1275,7 @@ const DoseMath = (() => {
         const now = Math.min(total, Math.max(0, roundToIncrement(nowExact, inc)))
         const later = r1(total - now)
         if (later <= 0) note = 'Your correction covers the whole dose now, so there is nothing to give later.'
-        else return { ...base, now: r1(now), later, delay: SPLIT_DELAY_MIN, split: true }
+        else return { ...base, now: r1(now), later, delay: splitDelay(input.fat, input.protein), split: true }
       }
       return { ...base, splitNote: note }
     }
@@ -1285,8 +1298,8 @@ const DoseMath = (() => {
   }
 
   return {
-    HYPO_THRESHOLD, LOW_NORMAL, MAX_CARBS_PER_MEAL, SPLIT_DELAY_MIN, LIMITS, INCREMENTS,
-    calculate, correctionUnits, readGlucose, checkSetting, roundToIncrement, insulinGiven, foodInsulin
+    HYPO_THRESHOLD, LOW_NORMAL, MAX_CARBS_PER_MEAL, SPLIT_DELAY_MIN, SPLIT_DELAYS, LIMITS, INCREMENTS,
+    calculate, splitDelay, correctionUnits, readGlucose, checkSetting, roundToIncrement, insulinGiven, foodInsulin
   }
 })()
 if (typeof module !== 'undefined') module.exports = DoseMath
@@ -1522,12 +1535,52 @@ function lastDoseInfo(excludeId) {
   return latest ? { units: latest.units, minutesAgo: (Date.now() - latest.t) / 60000 } : null
 }
 
-function calcDose(carbs, icr, isSplit, currentGlucose, excludeId) {
+function calcDose(food, icr, isSplit, currentGlucose, excludeId) {
   return DoseMath.calculate({
-    carbs, isSplit, glucose: currentGlucose,
+    carbs: food.carbs, fat: food.fat, protein: food.protein, isSplit, glucose: currentGlucose,
     settings: { ...state.settings, icr },
     lastDose: lastDoseInfo(excludeId || null)
   })
+}
+
+// Set when a saved meal's second dose is due, after its dose was recalculated.
+// A time the person picked wins over the suggested one. If the new time has
+// already gone by, the old one stays, so nothing jumps into the past.
+function setSplitDue(meal) {
+  const d = meal.dose
+  if (!d.split) { meal.splitDueAt = null; return }
+  if (meal.splitDelayPicked) d.delay = meal.splitDelayPicked
+  const start = new Date(meal.timestamp).getTime(), due = start + d.delay * 60000
+  if (due <= Date.now() && meal.splitDueAt) {
+    d.delay = Math.round((new Date(meal.splitDueAt).getTime() - start) / 60000)
+    return
+  }
+  meal.splitDueAt = new Date(due).toISOString()
+  meal.splitNotified = false
+}
+function pickSplitDelay(min) {
+  const meal = state.meals.find(m => m.id === state.log.currentMealId)
+  if (!meal || !meal.dose.split || !DoseMath.SPLIT_DELAYS.includes(min)) return
+  if (new Date(meal.timestamp).getTime() + min * 60000 <= Date.now()) { notify('That time has already passed.', 'err'); return }
+  meal.splitDelayPicked = min
+  setSplitDue(meal)
+  state.log.dose = meal.dose
+  save(); render()
+}
+function fmtDelay(min) {
+  const h = Math.floor(min / 60), half = min % 60 === 30
+  return min % 30 ? min + ' min' : (h || '') + (half ? '½' : '') + ' h'
+}
+function splitTimeHTML(meal, n) {
+  if (!meal || meal.splitTaken || !meal.splitDueAt || new Date(meal.splitDueAt).getTime() <= Date.now()) return ''
+  const start = new Date(meal.timestamp).getTime(), tip = DoseMath.splitDelay(n.fat, n.protein), on = meal.dose.delay
+  return `<div class="split-when">
+        <div class="lbl" id="splitWhenLbl">Second dose after</div>
+        <div class="seg seg5" role="group" aria-labelledby="splitWhenLbl">
+          ${DoseMath.SPLIT_DELAYS.map(m => `<button class="${m === on ? 'on' : ''}" aria-pressed="${m === on}" ${start + m * 60000 <= Date.now() ? 'disabled' : ''} onclick="pickSplitDelay(${m})">${fmtDelay(m)}</button>`).join('')}
+        </div>
+        <p>Suggested: ${fmtDelay(tip)}, for ${n.fat ?? '?'} g fat and ${n.protein ?? '?'} g protein. This is an estimate. Your own readings 3 to 5 hours after eating are the better guide.</p>
+      </div>`
 }
 
 // ── CLIENT-SIDE IMAGE COMPRESSION ────────────────────────────────────────────
@@ -1688,7 +1741,7 @@ async function analyzeText(description, icr, extraContext, currentGlucose, exclu
   const p = sanitizeNutrition(parseModelJSON(txt))
   return {
     nutrition: { ...p, isSplit: p.splitDose, splitReason: p.splitReason },
-    dose: calcDose(p.carbs, icr, p.splitDose, currentGlucose, excludeId)
+    dose: calcDose(p, icr, p.splitDose, currentGlucose, excludeId)
   }
 }
 
@@ -1729,7 +1782,7 @@ SPLIT DOSE: Set splitDose:true for any meal that is fatty, slow-cooked, creamy, 
   const p = sanitizeNutrition(raw)
   return {
     nutrition: { ...p, isSplit: p.splitDose, splitReason: p.splitReason },
-    dose: calcDose(p.carbs, icr, p.splitDose, currentGlucose, excludeId)
+    dose: calcDose(p, icr, p.splitDose, currentGlucose, excludeId)
   }
 }
 
@@ -1757,7 +1810,7 @@ async function doRefineAnalysis(extraContext) {
       meal.dose = result.dose
       L.dose = result.dose
       // Split timer follows the new recommendation
-      meal.splitDueAt = result.dose.split ? (meal.splitDueAt || new Date(new Date(meal.timestamp).getTime() + result.dose.delay * 60000).toISOString()) : null
+      setSplitDue(meal)
       save()
     }
   } catch(e) {
@@ -2204,6 +2257,7 @@ function renderResult() {
         <div><div class="n">${d.now}<small>u</small></div><div class="t">Now<span>with the meal</span></div></div>
         <div><div class="n">${d.later}<small>u</small></div><div class="t">Later<span>${escapeHTML(dueAt)}</span></div></div>
       </div>
+      ${splitTimeHTML(meal, n)}
       ${meal && window.phoneReminderHTML ? phoneReminderHTML(meal) : ''}` : `
       <div class="big"><span class="n">${d.total}<small>u</small></span><span class="w">Take now<span>${d.increment === 0.5 ? 'half-unit pen' : 'whole units'}</span></span></div>`}
       <div class="rule-m"></div>
@@ -2274,16 +2328,25 @@ function profileRefs() {
   const weightTdd = p.weight ? 0.55 * p.weight : null
   return { p, days, bolusPerDay, tdd, weightTdd }
 }
+// Estimated glucose disposal rate, BMI version (mg/kg/min). Higher means more
+// sensitive to insulin. Validated for risk studies in type 1, not for dosing.
+function eGDR(bmi, hba1c, highBP) {
+  return 19.02 - 0.22 * bmi - (highBP ? 3.26 : 0) - 0.61 * hba1c
+}
 function profileHTML() {
   const { p, days, bolusPerDay, tdd, weightTdd } = profileRefs()
   const r1 = x => Math.round(x * 10) / 10
   const bmi = p.weight && p.height ? r1(p.weight / ((p.height / 100) ** 2)) : null
+  const canEgdr = bmi && p.hba1c
+  const egdr = !canEgdr ? '' : p.highBP == null
+    ? `${r1(eGDR(bmi, p.hba1c, false))} or ${r1(eGDR(bmi, p.hba1c, true))}` : r1(eGDR(bmi, p.hba1c, p.highBP))
   const refs = [
     bmi ? ['BMI', bmi, ''] : null,
     bolusPerDay != null ? [`Meal insulin a day <small>last ${days} days</small>`, r1(bolusPerDay) + ' u', ''] : null,
     tdd ? ['Total daily dose', r1(tdd) + ' u', ''] : null,
     tdd ? ['Carb ratio, 500 rule', '1 : ' + r1(500 / tdd), 'you use 1 : ' + state.settings.icr] : null,
     tdd ? ['Correction, 1800 rule', Math.round(1800 / tdd), 'you use ' + state.settings.isf] : null,
+    egdr ? ['Insulin sensitivity, eGDR', egdr, p.highBP == null ? 'second figure is with high blood pressure' : 'higher means more sensitive'] : null,
     weightTdd ? ['Daily dose by weight <small>0.55 u/kg</small>', r1(weightTdd) + ' u', ''] : null,
   ].filter(Boolean)
   return `
@@ -2293,16 +2356,22 @@ function profileHTML() {
         <label class="grow"><span><b>Weight</b></span><span class="gin"><input id="pfWeight" type="number" inputmode="decimal" min="20" max="300" value="${p.weight || ''}" placeholder="—"><em>kg</em></span></label>
         <label class="grow"><span><b>Height</b></span><span class="gin"><input id="pfHeight" type="number" inputmode="numeric" min="100" max="230" value="${p.height || ''}" placeholder="—"><em>cm</em></span></label>
         <label class="grow"><span><b>Long-acting insulin</b><small>Units a day</small></span><span class="gin"><input id="pfBasal" type="number" inputmode="decimal" min="0" max="200" value="${p.basal || ''}" placeholder="—"><em>u</em></span></label>
+        <label class="grow"><span><b>HbA1c</b><small>Latest result</small></span><span class="gin"><input id="pfA1c" type="number" inputmode="decimal" min="4" max="18" step="0.1" value="${p.hba1c || ''}" placeholder="—"><em>%</em></span></label>
+        <div class="grow"><span id="pfBPLbl"><b>High blood pressure</b><small>140/90 or more, or on tablets for it</small></span><div class="seg seg2" id="pfBP" style="min-width:128px" role="group" aria-labelledby="pfBPLbl">
+          ${[[false, 'No'], [true, 'Yes']].map(([v, t]) => `<button class="${p.highBP === v ? 'on' : ''}" aria-pressed="${p.highBP === v}" data-v="${v}" onclick="for(const b of this.parentNode.children){const on=b===this;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}">${t}</button>`).join('')}
+        </div></div>
       </div>
       <button class="btn-sec" onclick="saveProfile()">Save</button>
       ${refs.length ? `<div class="group">${refs.map(([k, v, n]) => `<div class="grow ref-row"><span><b>${k}</b>${n ? `<small>${n}</small>` : ''}</span><span class="v">${v}</span></div>`).join('')}</div>`
       : `<p class="set-note">Add your weight and long-acting dose to see the textbook starting ratios next to yours.</p>`}
+      ${egdr ? '<p class="set-note">eGDR estimates how well your body responds to insulin. Studies use cut-offs of 8, 6 and 4: the lower the score, the more insulin resistance.</p>' : ''}
       <p class="set-note">For reference only. These never change a dose. The ratio your own meals suggest, on Insights, is the better guide.</p>
     </div>`
 }
 function saveProfile() {
   const num = (id, lo, hi) => { const v = parseFloat(document.getElementById(id)?.value); return isFinite(v) && v >= lo && v <= hi ? v : null }
-  state.settings.profile = { weight: num('pfWeight', 20, 300), height: num('pfHeight', 100, 230), basal: num('pfBasal', 0, 200), updatedAt: new Date().toISOString() }
+  state.settings.profile = { weight: num('pfWeight', 20, 300), height: num('pfHeight', 100, 230), basal: num('pfBasal', 0, 200), hba1c: num('pfA1c', 4, 18),
+    highBP: ({ true: true, false: false })[document.querySelector('#pfBP .on')?.dataset.v] ?? null, updatedAt: new Date().toISOString() }
   const hist = state.settings.weightLog || []
   if (state.settings.profile.weight && (!hist.length || hist[hist.length - 1].kg !== state.settings.profile.weight)) {
     hist.push({ kg: state.settings.profile.weight, at: new Date().toISOString() })
@@ -3145,7 +3214,7 @@ function useFavourite(favId) {
   if (!fav) return
   state.log.description = fav.description
   state.log.nutrition = { ...fav.nutrition }
-  state.log.dose = calcDose(fav.nutrition.carbs, state.settings.icr, fav.nutrition.isSplit, state.log.currentGlucose)
+  state.log.dose = calcDose(fav.nutrition, state.settings.icr, fav.nutrition.isSplit, state.log.currentGlucose)
   const mealId = crypto.randomUUID()
   state.log.currentMealId = mealId
   const meal = {
@@ -3752,7 +3821,7 @@ function scalePortion(factor) {
   const s = k => o[k] != null ? Math.round(o[k] * factor) : o[k]
   L.nutrition = { ...o, carbs: s('carbs'), calories: s('calories'), protein: s('protein'), fat: s('fat'), fiber: s('fiber'), sugar: s('sugar') }
   // Recalculate the dose from scaled carbs — reapplies caps, warnings, split logic
-  L.dose = calcDose(L.nutrition.carbs, state.settings.icr, L.nutrition.isSplit, L.currentGlucose, L.currentMealId)
+  L.dose = calcDose(L.nutrition, state.settings.icr, L.nutrition.isSplit, L.currentGlucose, L.currentMealId)
   // Update the already-saved meal record
   const meal = state.meals.find(m => m.id === L.currentMealId)
   if (meal) {
@@ -3760,7 +3829,7 @@ function scalePortion(factor) {
     meal.dose = { ...L.dose, ...(typeof meal.dose?.taken === 'number' ? { taken: meal.dose.taken } : {}) }
     L.dose = meal.dose
     meal.portionScale = factor
-    meal.splitDueAt = L.dose.split ? (meal.splitDueAt || new Date(Date.now() + L.dose.delay * 60000).toISOString()) : null
+    setSplitDue(meal)
     save()
   }
   render()
@@ -3810,10 +3879,10 @@ function deleteMeal(id) {
 
 // ── REMINDERS: SPLIT-DOSE TIMER + POST-MEAL NUDGE ────────────
 function activeSplit() {
-  // Most recent split meal whose second dose is not yet taken, within 4h.
+  // Most recent split meal whose second dose is not yet taken, until 2.5h after it was due.
   // Logging 0 units taken means the dose was skipped, so nothing is due later.
-  const cutoff = Date.now() - 4 * 60 * 60 * 1000
-  return state.meals.find(m => m.splitDueAt && !m.splitTaken && m.dose?.taken !== 0 && new Date(m.timestamp).getTime() > cutoff) || null
+  const cutoff = Date.now() - 150 * 60 * 1000
+  return state.meals.find(m => m.splitDueAt && !m.splitTaken && m.dose?.taken !== 0 && new Date(m.splitDueAt).getTime() > cutoff) || null
 }
 
 function pendingNudges() {
