@@ -916,7 +916,7 @@ function sportInsightsHTML() {
   const done = sessions().filter(e => e.sports && endOf(e) < Date.now()).slice(0, 8)
   if (!done.length) return ''
   return `<div class="card"><div class="ins-row-h"><b>Sport</b><span class="lbl">last ${done.length}</span></div>
-      ${done.map(e => { const r = sessionOutcome(e); return `<details class="notes"><summary>${escapeHTML(evName(e))}, ${new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${r ? `: ${r.start} to ${r.end}` : ''}</summary><div style="display:grid;gap:10px;padding:10px 0">${sessionResultHTML(e)}${shotButton(e)}</div></details>` }).join('')}</div>`
+      ${done.map(e => { const r = sessionOutcome(e); return `<details class="notes"><summary>${escapeHTML(evName(e))}, ${new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${r ? `: ${r.start} to ${r.end}` : ''}</summary><div style="display:grid;gap:10px;padding:10px 0">${sportPicker(e)}${sessionResultHTML(e)}${shotButton(e)}</div></details>` }).join('')}</div>`
 }
 
 // ── A meal close to sport ──
@@ -960,6 +960,21 @@ async function whoopFetch() {
 }
 window.whoopRefresh = whoopFetch
 const whoopStatus = () => !Whoop.feed ? 'Not connected. Setup steps are in libre/README.md. Until then you can add screenshots to a session.' : Whoop.feed.problem || `Connected. ${Whoop.feed.workouts.length} workouts in the last 30 days.`
+// WHOOP's own name for a sport can be wrong or vague, so the person can say what it is.
+// The answer is kept in the settings and used for every workout with that name.
+const whoopSport = name => { const own = (state.settings.whoopSports || {})[String(name).toLowerCase()]; return SportLab.SPORTS[own] ? own : SportLab.sportOf(name) }
+const whoopName = e => { const w = (e.whoop || [])[0]; return String(e.id).startsWith('whoop-') && w ? w.sport : '' }
+const sportPicker = e => whoopName(e) ? `<label class="io-time"><span>Sport${e.sports[0].id === 'other' || SportLab.sportOf(whoopName(e)) !== e.sports[0].id ? `<small class="sp-src" style="display:block;font-weight:400">WHOOP says ${escapeHTML(whoopName(e).replace(/-/g, ' '))}</small>` : ''}</span>${sportSelect(e.sports[0].id, `setWhoopSport('${escapeHTML(e.id)}',this.value)`)}</label>` : ''
+window.setWhoopSport = function (id, sport) {
+  const e = Ev.list.find(x => x.id === id), name = e && whoopName(e).toLowerCase()
+  if (!name || !SportLab.SPORTS[sport]) return
+  state.settings.whoopSports = { ...state.settings.whoopSports, [name]: sport }
+  save()
+  const same = sessions().filter(x => whoopName(x).toLowerCase() === name && x.sports[0].id !== sport)
+  Promise.all(same.map(x => putEvent({ ...x, sports: [{ ...x.sports[0], id: sport }] }))).then(() => { queueDrive('snapshot'); notify(`${same.length} ${same.length === 1 ? 'workout' : 'workouts'} updated`, 'ok') },
+    err => { console.error('sport change failed', err); notify('Not everything was saved. Try again.', 'err') })
+  render()
+}
 // Add each workout to the session it belongs to, or keep it as a session of its own.
 function whoopApply() {
   if (!Whoop.feed || !Ev.ready || !Cloud.ready) return
@@ -982,8 +997,16 @@ function whoopApply() {
       const covers = whoop.length >= (s.sports || []).length
       put({ ...s, whoop, ...(covers ? { at, amount: Math.round((end - at) / 60000), active: Math.round(sportActive(at) * 10) / 10 } : {}) })
     } else {
-      const id = SportLab.sportOf(w.sport), minutes = Math.round((w.end - w.start) / 60000)
-      put({ id: own, kind: 'exercise', at: w.start, amount: minutes, sports: [{ id, minutes }], level: SportLab.EFFORTS[SportLab.effortOf(w, (Whoop.feed.body || {}).maxHr, id)], ...(id === 'other' ? { note: w.sport } : {}), active: Math.round(sportActive(w.start) * 10) / 10, whoop: [w], loggedAt: new Date().toISOString() })
+      const id = whoopSport(w.sport), minutes = Math.round((w.end - w.start) / 60000)
+      put({ id: own, kind: 'exercise', at: w.start, amount: minutes, sports: [{ id, minutes }], level: SportLab.EFFORTS[SportLab.effortOf(w, (Whoop.feed.body || {}).maxHr, id)], note: w.sport, active: Math.round(sportActive(w.start) * 10) / 10, whoop: [w], loggedAt: new Date().toISOString() })
+    }
+  }
+  // The first script named a day after its sleep. The newer one uses WHOOP's day, so drop the old copies.
+  const isOld = id => /^whoop-day-.*-/.test(id)
+  if (Whoop.feed.days.some(d => !isOld('whoop-day-' + d.id))) {
+    for (const e of Ev.list.filter(e => e.kind === 'body' && isOld(e.id))) {
+      Cloud.db.doc('events/' + e.id).delete().catch(err => console.error('old WHOOP day not removed', err))
+      Ev.list = Ev.list.filter(x => x.id !== e.id); Ev.rev++
     }
   }
   for (const d of Whoop.feed.days) {
@@ -1357,7 +1380,7 @@ function stampContext() {
   }
 }
 
-const evName = e => e.kind === 'exercise' && e.sports ? e.sports.map(s => (SportLab.SPORTS[s.id] || {}).name || 'Sport').join(' + ') : EVENT_KINDS[e.kind].name
+const evName = e => e.kind === 'exercise' && e.sports ? e.sports.map(s => s.id === 'other' && e.note && e.whoop ? e.note[0].toUpperCase() + e.note.slice(1).replace(/-/g, ' ') : (SportLab.SPORTS[s.id] || {}).name || 'Sport').join(' + ') : EVENT_KINDS[e.kind].name
 const evAmount = e => [e.amount != null ? `${e.amount}${EVENT_KINDS[e.kind].unit ? ' ' + EVENT_KINDS[e.kind].unit : ''}` : '', e.level || '', e.note || ''].filter(Boolean).join(', ')
 const evRow = e => `<div class="ev-row"><span><b>${escapeHTML(evName(e))}</b><small>${localStamp(new Date(e.at).toISOString()).slice(0, 10) === today() ? '' : new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', '}${hhmm(e.at)}${evAmount(e) ? ' · ' + escapeHTML(evAmount(e)) : ''}</small></span><button class="btn-link" onclick="removeEvent('${escapeHTML(e.id)}')" aria-label="Remove ${EVENT_KINDS[e.kind].name}">Remove</button></div>`
 window.eventsHTML = function () {
