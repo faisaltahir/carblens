@@ -65,6 +65,7 @@ test('WHOOP data is read strictly and matched to the session', () => {
   assert.equal(S.match(w, [{ at: NOW - 600 * M, amount: 60 }, near]), near)
   assert.equal(S.match(w, [{ at: NOW - 600 * M, amount: 60 }]), null)
   assert.equal(S.sportOf('Cricket'), 'cricket')
+  assert.equal(S.sportOf('ultimate'), 'cricket')
   assert.equal(S.sportOf('table-tennis'), 'other')
 })
 test('a screenshot reading keeps only believable numbers', () => {

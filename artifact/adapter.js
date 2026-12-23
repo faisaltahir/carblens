@@ -986,7 +986,8 @@ function whoopApply() {
     const had = sessions().find(e => (e.whoop || []).some(x => x.id === w.id))
     if (had) {
       const was = had.whoop.find(x => x.id === w.id)
-      if (JSON.stringify(was) !== JSON.stringify(w)) { put({ ...had, whoop: had.whoop.map(x => x.id === w.id ? w : x) }); changed = true }
+      const id = whoopSport(w.sport), named = had.id === own && had.sports[0].id === 'other' && id !== 'other'
+      if (named || JSON.stringify(was) !== JSON.stringify(w)) { put({ ...had, ...(named ? { sports: [{ ...had.sports[0], id }] } : {}), whoop: had.whoop.map(x => x.id === w.id ? w : x) }); changed = true }
       continue
     }
     const s = SportLab.match(w, sessions().filter(e => !String(e.id).startsWith('whoop-')))

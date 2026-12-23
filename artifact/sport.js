@@ -124,9 +124,10 @@ const SportLab = (() => {
       problem: raw.problem && raw.problem.message ? String(raw.problem.message).slice(0, 200) : ''
     }
   }
+  // Faisal's WHOOP records his cricket as ultimate frisbee.
   function sportOf(name) {
     const n = String(name || '').toLowerCase()
-    for (const [k, re] of [['golf', /golf/], ['cricket', /cricket/], ['walk', /walk|hik/], ['run', /run|jog/], ['cycle', /cycl|bik|spin/], ['swim', /swim/], ['football', /soccer|football/], ['tennis', /^tennis/], ['padel', /padel|paddle|pickle/], ['badminton', /badminton/], ['gym', /weight|strength|gym|functional|power/]]) if (re.test(n)) return k
+    for (const [k, re] of [['golf', /golf/], ['cricket', /cricket|^ultimate/], ['walk', /walk|hik/], ['run', /run|jog/], ['cycle', /cycl|bik|spin/], ['swim', /swim/], ['football', /soccer|football/], ['tennis', /^tennis/], ['padel', /padel|paddle|pickle/], ['badminton', /badminton/], ['gym', /weight|strength|gym|functional|power/]]) if (re.test(n)) return k
     return 'other'
   }
   // Effort from the average heart rate as a share of the maximum (ACSM: moderate from 64%,
