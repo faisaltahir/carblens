@@ -30,6 +30,9 @@
 - **Sport**: `sport.js` (`SportLab`) holds the advice rules with their sources. A session is an `exercise` event. The advice never logs
   anything or changes a dose, and insulin is only mentioned above 270 before sport, at half a correction after active insulin.
   WHOOP workouts come from `CarbLens WHOOP feed.json` in Drive (written by `libre/Code.gs`) or from a screenshot read by Claude.
+- **Settings**: the list and its pages live in `../index.html` (`SET_PAGES`, `SET_ROWS`); `adapter.js` swaps in the pages for Libre, WHOOP,
+  Drive, reminders and sport names. Dose numbers are typed into a draft and only `saveDose` writes them, after the check page. A jump of more
+  than 20% (or 20 mg/dL of target) needs an extra tick. Past changes come from the settings events.
 - Downloads, confirm dialogs and dictation go through artifact capabilities, since the frame blocks
   the browser versions. There is no service worker.
 

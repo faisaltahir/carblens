@@ -123,11 +123,12 @@ function setStatus(txt, kind) {
   if (btn) btn.className = 'sync-btn ' + (kind || '')
   const s = document.getElementById('cloudStatus')
   if (s) s.textContent = statusLine()
+  settingsPaint()
 }
 function statusLine() {
   const n = Cloud.drive.pending.length
   const last = Cloud.drive.lastOk ? new Date(Cloud.drive.lastOk).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never'
-  return `Last saved to Drive: ${last}${n ? ` · ${n} change${n > 1 ? 's' : ''} waiting` : ''}`
+  return `Last saved to Drive: ${last}${n ? ` · ${n} change${n > 1 ? 's' : ''} waiting` : ''}${Cloud.statusKind === 'err' ? `. Not saving right now: ${Cloud.status === 'Drive ✕' ? Cloud.why : 'CarbLens could not reach its storage. Reopen it to try again.'}` : ''}`
 }
 function saveDriveState() {
   try { localStorage.setItem(LS_DRIVE, JSON.stringify(Cloud.drive)) } catch (e) {}
@@ -237,7 +238,7 @@ window._saveNow = function () {
   const cfg = JSON.stringify({ settings: state.settings, favourites: state.favourites, narrative: state.narrative })
   if (cfg !== Cloud.configJSON) {
     Cloud.configJSON = cfg
-    Cloud.db.doc('config/main').set({ json: cfg }).catch(e => console.error('config write failed', e))
+    Cloud.db.doc('config/main').set({ json: cfg }).catch(e => { if (Cloud.configJSON === cfg) Cloud.configJSON = ''; console.error('config write failed', e); setStatus('Not saved', 'err'); notify('Your settings were not saved to CarbLens storage. Check your connection, then change something or reopen CarbLens to try again.', 'err') })
     queueDrive('snapshot')
   }
   calSync()
@@ -342,6 +343,7 @@ async function pumpDrive() {
   } catch (e) {
     console.error('CarbLens: Drive save failed', e)
     const why = e.code === 'no_mcp' ? 'Connect Google Drive in Claude settings to back up.' : (e.message || String(e))
+    Cloud.why = why
     setStatus('Drive ✕', 'err')
     notify('Not yet saved to Google Drive: ' + why + ' It will retry automatically.', 'err')
     clearTimeout(Cloud._retryT)
@@ -558,7 +560,7 @@ async function libreFetch() {
   } finally {
     Libre.busy = false
     libreApply()
-    if (state.page === 'settings') { const el = document.getElementById('libreSet'); if (el) el.innerHTML = libreSetBody() }
+    settingsPaint()
   }
 }
 const libreOn = window.libreOn = () => !!Libre.fileId
@@ -672,9 +674,8 @@ function libreSetBody() {
   const l = Libre.feed && Libre.feed.latest
   const txt = !libreOn() ? 'Not connected yet. CarbLens looks for the Libre file in your Google Drive.'
     : (Libre.feed && Libre.feed.problem) || Libre.error || (l ? `Connected. Last reading ${l.value} mg/dL, ${libreFresh() ? libreAge(l.at) : 'at ' + localStamp(new Date(l.at).toISOString()).replace(/(\d\d)(\d\d)$/, '$1:$2')}.` : 'Connected, waiting for a first reading.')
-  return `<p class="set-note" style="margin:0"><b>FreeStyle Libre.</b> ${escapeHTML(txt)}</p><button class="btn-sec" onclick="this.disabled=true;libreRefresh()">Check for a reading</button>`
+  return `<p class="set-note" style="margin:0">${escapeHTML(txt)}</p><button class="btn-sec" onclick="this.disabled=true;libreRefresh()">Check for a reading</button>`
 }
-window.libreSettingsHTML = () => `<div id="libreSet" style="display:grid;gap:10px">${libreSetBody()}</div><p class="set-note" style="margin:0"><b>WHOOP.</b> ${escapeHTML(whoopStatus())}</p>`
 
 function libreTick(back) {
   if (document.hidden) return
@@ -1004,17 +1005,20 @@ async function whoopFetch() {
     }
     Whoop.feed = SportLab.parseWhoop(JSON.parse(toolFileText(await mcp.callTool(DRIVE, 'download_file_content', { fileId: Whoop.fileId }, { cache: false }))), Date.now())
     whoopApply()
-  } catch (e) { console.error('CarbLens: WHOOP file failed', e); if (e && e.code === 'tool_error') Whoop.fileId = '' } finally { Whoop.busy = false }
+  } catch (e) { console.error('CarbLens: WHOOP file failed', e); if (e && e.code === 'tool_error') Whoop.fileId = '' } finally { Whoop.busy = false; Whoop.looked = true; settingsPaint() }
 }
 window.whoopRefresh = whoopFetch
-const whoopStatus = () => !Whoop.feed ? 'Not connected. Setup steps are in libre/README.md.' : Whoop.feed.problem || `Connected. ${Whoop.feed.workouts.length} workouts in the last 30 days.`
+const whoopStatus = () => Whoop.feed ? Whoop.feed.problem || `Connected. ${Whoop.feed.workouts.length} workouts in the last 30 days.` : Whoop.looked ? 'Not connected.' : 'Looking for your WHOOP file…'
 // WHOOP's own name for a sport can be wrong or vague, so the person can say what it is.
 // The answer is kept in the settings and used for every workout with that name.
 const whoopSport = name => { const own = (state.settings.whoopSports || {})[String(name).toLowerCase()]; return SportLab.SPORTS[own] ? own : SportLab.sportOf(name) }
 const whoopName = e => { const w = (e.whoop || [])[0]; return String(e.id).startsWith('whoop-') && w ? w.sport : '' }
 const sportPicker = e => whoopName(e) ? `<label class="io-time"><span>Sport${e.sports[0].id === 'other' || SportLab.sportOf(whoopName(e)) !== e.sports[0].id ? `<small class="sp-src" style="display:block;font-weight:400">WHOOP says ${escapeHTML(whoopName(e).replace(/-/g, ' '))}</small>` : ''}</span>${sportSelect(e.sports[0].id, `setWhoopSport('${escapeHTML(e.id)}',this.value)`)}</label>` : ''
 window.setWhoopSport = function (id, sport) {
-  const e = Ev.list.find(x => x.id === id), name = e && whoopName(e).toLowerCase()
+  const e = Ev.list.find(x => x.id === id)
+  if (e) setWhoopName(whoopName(e).toLowerCase(), sport)
+}
+window.setWhoopName = function (name, sport) {
   if (!name || !SportLab.SPORTS[sport]) return
   state.settings.whoopSports = { ...state.settings.whoopSports, [name]: sport }
   save()
@@ -1754,33 +1758,91 @@ window.toggleSpeech = function () {
   _dict.start().catch(e => { if (e && e.code === 'not_granted') notify('Microphone permission was declined.', 'err') })
 }
 
-// ── Settings panel for AI + backup ───────────────────────────
-window.cloudSettingsHTML = function () {
-  return `
-    <div class="set-sec">
-      <div class="set-ttl">Google Drive backup</div>
-      <div class="group pad">
-        <p class="set-note" style="margin:0">Every meal saves itself to <b>CarbLens › CarbLens Live</b> in your Drive, with its photo, a daily snapshot and a meal log sheet. A copy also stays in your CarbLens storage in Claude.</p>
-        <p class="set-note" style="margin:0" id="cloudStatus">${escapeHTML(statusLine())}</p>
-        <button class="btn-sec" onclick="syncToDrive()">Save to Drive now</button>
-        <button class="btn-sec" id="importDriveBtn" onclick="importFromDrive()">Import history from Drive</button>
-        <div class="photo-btn-wrap btn-sec" style="display:flex;align-items:center;justify-content:center">Import from a backup file<input type="file" accept=".json,application/json" onchange="restoreBackup(this)" class="ph-file-inp"></div>
-        <div class="row2"><button class="btn-sec" onclick="exportCSV()">CSV</button><button class="btn-sec" onclick="exportPDF()">Report</button></div>
-      </div>
+// ── Settings: the pages and rows that depend on Claude's connectors ──
+delete SET_PAGES.ai
+delete SET_PAGES.readings
+const setupLink = '<a class="lnk" href="https://github.com/faisaltahir/carblens/blob/main/libre/README.md" target="_blank" rel="noopener">Setup steps</a>'
+Object.assign(SET_PAGES, {
+  libre: { title: 'FreeStyle Libre', html: () => `<div class="group pad" id="libreSet">${libreSetBody()}</div>
+    <p class="set-note">${libreOn() ? 'Current readings fill in when you log a meal. You can always type over them.' : `Type your reading from your sensor app when you log a meal. ${setupLink}`} Add the 2-hour reading when CarbLens reminds you, or from the meal in History.</p>` },
+  whoop: { title: 'WHOOP', html: () => `<div class="group pad" id="whoopSet">${whoopSetBody()}</div>
+    <p class="set-note">Workouts, sleep, recovery and strain come in through your Google Drive. They never change a dose. ${Whoop.feed ? '' : setupLink}</p>` },
+  drive: { title: 'Google Drive backup', html: () => `<div class="group pad">
+      <p class="set-note" style="margin:0" id="cloudStatus" role="status">${escapeHTML(statusLine())}</p>
+      <button class="btn-sec" onclick="syncToDrive()">Save to Drive now</button>
     </div>
-    <div class="set-sec">
-      <div class="set-ttl">Second dose reminder</div>
-      <div class="group pad">
-        <p class="set-note" style="margin:0">When a dose is split, CarbLens adds a glucose check to your Google Calendar and your phone alerts you when it is due, even with CarbLens closed. Logging or skipping the second dose removes it.</p>
-        <button class="btn-sec" id="calTestBtn" onclick="testPhoneReminder()">Send a test reminder</button>
-        <p class="set-note" style="margin:0" id="calTestOut" role="status"></p>
-      </div>
-    </div>
-    <div class="set-sec">
-      <div class="set-ttl">Meal analysis</div>
-      <div class="group pad"><p class="set-note" style="margin:0">Claude Sonnet reads your photos and descriptions using your Claude plan. No API key needed.</p></div>
-    </div>`
+    <p class="set-note">Every meal saves itself to <b>CarbLens › CarbLens Live</b> in your Drive, with its photo, a daily snapshot and a meal log sheet. A copy also stays in your CarbLens storage in Claude.</p>` },
+  reminder: { title: 'Second dose reminder', html: () => `<div class="group pad">
+      <p class="set-note" style="margin:0">When a dose is split, CarbLens adds a glucose check to your Google Calendar and your phone alerts you when it is due, even with CarbLens closed. Logging or skipping the second dose removes it.</p>
+      <button class="btn-sec" id="calTestBtn" onclick="testPhoneReminder()">Send a test reminder</button>
+      <p class="set-note" style="margin:0" id="calTestOut" role="status"></p>
+    </div>` },
+  sports: { title: 'Sport names', html: () => {
+    const names = whoopNames()
+    return `<p class="set-note">WHOOP's name for a sport can be wrong. Pick what it really is, and every workout with that name follows, old and new.</p>
+      ${names.length ? `<div class="group">${names.map(n => `<div class="grow"><span><b>${escapeHTML(n.replace(/-/g, ' '))}</b><small>WHOOP's name</small></span>${sportSelect(whoopSport(n), `setWhoopName('${escapeHTML(n)}',this.value)`).replace('<select', '<select class="set-pick"')}</div>`).join('')}</div>` : '<p class="set-note">No WHOOP workouts yet.</p>'}`
+  } },
+  data: { title: 'Export and import', html: () => `<h2 class="set-h">Export</h2><div class="row2"><button class="btn-sec" onclick="exportPDF()">Report</button><button class="btn-sec" onclick="exportCSV()">CSV</button></div>
+    <h2 class="set-h">Import</h2><div class="group pad">
+      <button class="btn-sec" id="importDriveBtn" onclick="importFromDrive()">Import history from Drive</button>
+      <div class="photo-btn-wrap btn-sec" style="display:flex;align-items:center;justify-content:center">Import from a backup file<input type="file" accept=".json,application/json" onchange="restoreBackup(this)" class="ph-file-inp"></div>
+      <p class="set-note" style="margin:0">Meals already here are kept.</p>
+    </div>` }
+})
+window.analysisNote = 'Claude Sonnet reads your photos and descriptions using your Claude plan. No API key needed.'
+function whoopSetBody() {
+  return `<p class="set-note" style="margin:0" role="status">${escapeHTML(whoopStatus())}</p><button class="btn-sec" onclick="this.disabled=true;whoopRefresh()">Check for new workouts</button>`
 }
+// Names made only of letters, digits, spaces and a few signs, so they are safe inside a handler.
+const whoopNames = () => [...new Set(sessions().map(e => whoopName(e).toLowerCase()).filter(n => /^[\w \-\/&().]+$/.test(n)))].sort()
+
+function libreRow() {
+  const l = Libre.feed && Libre.feed.latest
+  if (!libreOn()) return ['Not connected', 'off']
+  const bad = (Libre.feed && Libre.feed.problem) || Libre.error
+  if (bad) return [escapeHTML(bad), 'bad']
+  if (!Libre.feed) return ['Getting your reading…', 'off']
+  if (!l) return ['Waiting for a first reading', 'off']
+  if (libreFresh()) return [`Last reading ${libreAge(l.at)}`, 'ok']
+  const t = new Date(l.at)
+  return [`No reading since ${localStamp(t.toISOString()).slice(0, 10) === today() ? '' : t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', '}${fmtTime(t.toISOString())}`, 'bad']
+}
+function driveRow() {
+  const n = Cloud.drive.pending.length
+  if (Cloud.statusKind === 'err') return ['Not saving right now. Tap to see why', 'bad']
+  if (!Cloud.ready) return ['Connecting…', 'off']
+  return n ? [`${n} change${n > 1 ? 's' : ''} waiting to save`, 'off'] : Cloud.drive.lastOk ? ['Everything saved', 'ok'] : ['Nothing saved yet', 'off']
+}
+function reminderRow() {
+  const err = Object.values(Cal.errors)[0]
+  return err ? [escapeHTML(calWhy(err)), 'bad'] : Object.keys(Cal.done).length ? ['On, through Google Calendar', 'ok'] : ['Through Google Calendar', 'off']
+}
+SET_ROWS.connections = () => [
+  ['libre', 'FreeStyle Libre', libreRow()],
+  ['whoop', 'WHOOP', Whoop.feed ? Whoop.feed.problem ? [escapeHTML(Whoop.feed.problem), 'bad'] : ['Connected', 'ok'] : [Whoop.looked ? 'Not connected' : 'Looking for your WHOOP file…', 'off']],
+  ['drive', 'Google Drive backup', driveRow()],
+  ['reminder', 'Second dose reminder', reminderRow()]
+].map(([page, title, [text, kind]]) => setRow(page, title, text, kind)).join('')
+SET_ROWS.extra = () => {
+  const names = whoopNames(), changed = names.filter(n => (state.settings.whoopSports || {})[n])
+  return names.length ? setRow('sports', 'Sport names', changed.length === 1 ? `WHOOP “${escapeHTML(changed[0].replace(/-/g, ' '))}” counts as ${SportLab.SPORTS[whoopSport(changed[0])].name.toLowerCase()}` : changed.length ? `${changed.length} WHOOP names changed` : 'What WHOOP calls your sports') : ''
+}
+// Only the parts that report status, so nothing being typed is touched.
+function settingsPaint() {
+  if (state.page !== 'settings') return
+  for (const [id, html] of [['setConn', SET_ROWS.connections], ['libreSet', libreSetBody], ['whoopSet', whoopSetBody]]) {
+    const el = document.getElementById(id)
+    if (!el) continue
+    const f = el.contains(document.activeElement) ? [...el.querySelectorAll('button')].indexOf(document.activeElement) : -1
+    el.innerHTML = html()
+    if (f >= 0) el.querySelectorAll('button')[f]?.focus({ preventScroll: true })
+  }
+}
+// The saved copy is loaded over this one when the app opens, so a dose number saved before
+// that would quietly go back to the old value.
+window.doseSaveBlocked = () => Cloud.ready ? '' : 'CarbLens is not connected to its storage yet, so this is not saved. Try again in a moment.'
+// null while the events are still loading.
+window.settingsLog = () => !Ev.ready ? null : Ev.list.filter(e => e.kind === 'settings').map(e => { try { return { at: e.at, settings: JSON.parse(e.settings) } } catch (err) { return null } }).filter(Boolean)
 
 // ── Styles for the additions ─────────────────────────────────
 // ── Deeper analysis: InsightLab asked about this person's data ──

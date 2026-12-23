@@ -282,3 +282,23 @@ test('injections are read from new, old and unconfirmed meals', () => {
   assert.equal(a.at, at); assert.equal(b.at, at + 7200e3)
   assert.equal(D.dosesOf(null).length, 0)
 })
+
+const now = { icr: 7.5, isf: 43, targetGlucose: 120, maxBolus: 18, doseIncrement: 1 }
+test('setting changes: only touched values, with direction', () => {
+  assert.equal(D.settingChanges(now, {}).changes.length, 0)
+  assert.equal(D.settingChanges(now, { icr: '7.50', isf: 43, doseIncrement: 1 }).changes.length, 0)
+  const { changes, errors } = D.settingChanges(now, { icr: '7', isf: '45', targetGlucose: '110', maxBolus: '20', doseIncrement: 0.5 })
+  assert.equal(errors.length, 0)
+  assert.equal(changes.map(c => `${c.key} ${c.from}>${c.to} ${c.more} ${c.big}`).join('|'),
+    'icr 7.5>7 true false|isf 43>45 false false|targetGlucose 120>110 true false|maxBolus 18>20 true false|doseIncrement 1>0.5 null false')
+})
+
+test('setting changes: a slip is flagged as big, bad input is an error', () => {
+  const one = d => D.settingChanges(now, d)
+  for (const d of [{ icr: '1.5' }, { icr: '10' }, { isf: '4.3e1'.replace('4.3', '8') }, { targetGlucose: '141' }, { maxBolus: '38' }]) assert.equal(one(d).changes[0].big, true, JSON.stringify(d))
+  for (const d of [{ icr: '6.5' }, { icr: '9' }, { targetGlucose: '140' }]) assert.equal(one(d).changes[0].big, false, JSON.stringify(d))
+  for (const d of [{ icr: '' }, { icr: '75' }, { icr: '7abc' }, { isf: '4' }, { targetGlucose: 'x' }, { maxBolus: '0' }, { doseIncrement: 2 }]) {
+    assert.equal(one(d).errors.length, 1, JSON.stringify(d)); assert.equal(one(d).changes.length, 0)
+  }
+  assert.equal(D.settingChanges({ icr: undefined }, { icr: '7' }).changes[0].big, true)
+})

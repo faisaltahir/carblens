@@ -953,6 +953,25 @@ details.notes ul{margin:0 0 14px 18px;font-size:14px;color:var(--muted)}details.
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .enter{animation:enter .32s var(--ease) both}
 /* settings + insights (v3) */
+.set .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.set-h{font-size:15px;font-weight:700;margin:0 0 8px}
+.dn{display:grid;grid-template-columns:1fr 1fr}
+.dn>div{padding:9px 0 8px;min-width:0}.dn>div:nth-child(even){border-left:1px solid var(--border-b);padding-left:14px}.dn>div:nth-child(n+3){border-top:1px solid var(--border-b)}
+.dn span{display:block;font-size:14px;font-weight:600}
+.dn b{display:block;font:900 34px/1.1 var(--sans);font-stretch:118%;letter-spacing:-.02em;color:var(--split);white-space:nowrap}
+.dn b small{font-size:15px;font-weight:700;letter-spacing:0;color:var(--muted);margin-left:3px}
+.dn-acts{display:flex;justify-content:space-between;border-top:1px solid var(--border-b);padding-top:4px}.dn-acts .btn-link{min-width:64px;text-align:left}.dn-acts .btn-link+.btn-link{text-align:right}
+.set-row{width:100%;line-height:1.4;background:none;border-width:1px 0 0;border-style:solid;border-color:var(--line);color:var(--text);font-family:var(--sans);text-align:left}
+.set-row:active{background:var(--surface2)}
+.set-row small.st{display:flex;align-items:baseline;gap:7px}.set-row small.st i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.set-row small.ok i{background:var(--accent)}.set-row small.bad i{background:var(--danger)}.set-row small.bad{color:var(--danger)}
+.chev{flex:none;width:9px;height:9px;margin-right:4px;border-right:2px solid var(--dim);border-top:2px solid var(--dim);transform:rotate(45deg)}
+.set-back{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:-8px 0 -12px;padding:0 12px 0 2px;justify-self:start;align-self:flex-start;background:none;border:0;font:600 15px var(--sans);color:var(--split)}
+.set-back .chev{transform:rotate(-135deg);border-color:var(--split);margin:0}
+.dn-chg{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 16px;padding:12px 0 8px}
+.dn-chg b{font:900 42px/1 var(--sans);font-stretch:118%;letter-spacing:-.02em;color:var(--dim)}.dn-chg b:last-child{color:var(--split)}.dn-chg svg{width:26px;height:26px;color:var(--muted)}
+.dn-sure{display:flex;align-items:center;gap:12px;min-height:48px;margin-top:6px;font-size:15px;font-weight:600;color:var(--text)}.dn-sure input{width:24px;height:24px;flex:none;accent-color:var(--split)}
+.set-pick{max-width:50%;min-height:44px;padding:0 10px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text);font:600 16px var(--sans)}
 .set .set-sec{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;border:0;background:none}
 .set-note{font-size:14px;color:var(--muted);line-height:1.45}
 .group{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
@@ -1163,6 +1182,33 @@ const DoseMath = (() => {
       return { ok: false, value: null, error: `${lim.label} must be between ${lim.min} and ${lim.max}.` }
     }
     return { ok: true, value: n, error: null }
+  }
+
+  // What a set of typed values would change. Only keys present in `draft` are looked at.
+  //   { changes: [{ key, from, to, big, more }], errors: [{ key, min, max }] }
+  // big = far enough from the old value that it may be a typo. more = the change can only
+  // raise suggested doses (true), only lower them (false), or neither (null).
+  const SETTING_KEYS = ['icr', 'isf', 'targetGlucose', 'maxBolus', 'doseIncrement']
+  function settingChanges(current, draft) {
+    const changes = [], errors = []
+    for (const key of SETTING_KEYS) {
+      if (!(key in draft)) continue
+      const from = num(current[key])
+      if (key === 'doseIncrement') {
+        const to = num(draft[key])
+        if (!INCREMENTS.includes(to)) errors.push({ key })
+        else if (to !== from) changes.push({ key, from, to, big: false, more: null })
+        continue
+      }
+      // Number() and not parseFloat: "7abc" is a typo, not 7.
+      const raw = String(draft[key]).trim(), c = checkSetting(key, raw === '' ? NaN : Number(raw))
+      if (!c.ok) { errors.push({ key, min: LIMITS[key].min, max: LIMITS[key].max }); continue }
+      const to = c.value
+      if (to === from) continue
+      const big = !(from > 0) ? true : key === 'targetGlucose' ? Math.abs(to - from) > 20 : Math.max(to, from) / Math.min(to, from) > 1.2 + 1e-9
+      changes.push({ key, from, to, big, more: key === 'maxBolus' ? to > from : to < from })
+    }
+    return { changes, errors }
   }
 
   // Classify a typed glucose value. mg/dL only.
@@ -1408,7 +1454,7 @@ const DoseMath = (() => {
   return {
     HYPO_THRESHOLD, LOW_NORMAL, MAX_CARBS_PER_MEAL, SPLIT_DELAY_MIN, SPLIT_DELAYS, SPLIT_FAT_MIN, LIMITS, INCREMENTS,
     shouldSplit, activeFraction, activeInsulin, dosesOf, secondDose, netCorrection,
-    calculate, splitDelay, correctionUnits, readGlucose, checkSetting, roundToIncrement, insulinGiven, foodInsulin
+    calculate, splitDelay, correctionUnits, readGlucose, checkSetting, settingChanges, roundToIncrement, insulinGiven, foodInsulin
   }
 })()
 if (typeof module !== 'undefined') module.exports = DoseMath
@@ -1425,6 +1471,9 @@ let state = {
   meals: [],
   favourites: [], // saved meal templates
   settings: { icr: 5.5, isf: 40, targetGlucose: 100, maxBolus: 25, doseIncrement: 1 }, // ISF = mg/dL drop per 1u; maxBolus = safety cap (u); doseIncrement = pen step (1 or 0.5u)
+  setPage: null,  // the settings page that is open, or null for the list
+  doseDraft: {},  // dose numbers typed but not saved, as typed
+  youDraft: {},   // the same for About you
   _confirmClear: false,
   historyView: 'list', // 'list' | 'grid'
   narrative: { text: null, loading: false, generatedAt: null },
@@ -1612,6 +1661,7 @@ function nav(page) {
   if (state.page !== page) window.scrollTo(0, 0)
   if (state.page === 'log' && page !== 'log') finishLoggedMeal()
   state.page = page
+  state.setPage = null
   if (page === 'log') state.logTab = 'food'
   document.querySelectorAll('.ni').forEach(b => b.classList.remove('on'))
   const nb = document.getElementById('nav-' + page)
@@ -2181,7 +2231,12 @@ function render() {
   else if (state.page === 'log') m.innerHTML = renderLog()
   else if (state.page === 'history') m.innerHTML = renderHistory()
   else if (state.page === 'stats') m.innerHTML = renderStats()
-  else m.innerHTML = renderSettings()
+  else {
+    // Something finishing in the background can redraw this page mid-typing. Values come back from the drafts; put the cursor back too.
+    const f = document.activeElement, id = f && f.tagName === 'INPUT' && m.contains(f) ? f.id : ''
+    m.innerHTML = renderSettings()
+    if (id) document.getElementById(id)?.focus({ preventScroll: true })
+  }
   attachEvents()
 }
 
@@ -2561,29 +2616,36 @@ function profileHTML() {
     egdr ? ['Insulin sensitivity, eGDR', egdr, p.highBP == null ? 'second figure is with high blood pressure' : 'higher means more sensitive'] : null,
     weightTdd ? ['Daily dose by weight <small>0.55 u/kg</small>', r1(weightTdd) + ' u', ''] : null,
   ].filter(Boolean)
+  const d = { ...p, ...state.youDraft }
+  const row = (key, id, name, small, unit, attrs) => `<label class="grow"><span><b>${name}</b>${small ? `<small>${small}</small>` : ''}</span><span class="gin"><input id="${id}" type="number" ${attrs} value="${escapeHTML(d[key] ?? '')}" placeholder="—" oninput="youEdit('${key}',this.value)"><em>${unit}</em></span></label>`
   return `
-    <div class="set-sec">
-      <div class="set-ttl">You</div>
       <div class="group">
-        <label class="grow"><span><b>Weight</b></span><span class="gin"><input id="pfWeight" type="number" inputmode="decimal" min="20" max="300" value="${p.weight || ''}" placeholder="—"><em>kg</em></span></label>
-        <label class="grow"><span><b>Height</b></span><span class="gin"><input id="pfHeight" type="number" inputmode="numeric" min="100" max="230" value="${p.height || ''}" placeholder="—"><em>cm</em></span></label>
-        <label class="grow"><span><b>Long-acting insulin</b><small>Units a day</small></span><span class="gin"><input id="pfBasal" type="number" inputmode="decimal" min="0" max="200" value="${p.basal || ''}" placeholder="—"><em>u</em></span></label>
-        <label class="grow"><span><b>HbA1c</b><small>Latest result</small></span><span class="gin"><input id="pfA1c" type="number" inputmode="decimal" min="4" max="18" step="0.1" value="${p.hba1c || ''}" placeholder="—"><em>%</em></span></label>
-        <div class="grow"><span id="pfBPLbl"><b>High blood pressure</b><small>140/90 or more, or on tablets for it</small></span><div class="seg seg2" id="pfBP" style="min-width:128px" role="group" aria-labelledby="pfBPLbl">
-          ${[[false, 'No'], [true, 'Yes']].map(([v, t]) => `<button class="${p.highBP === v ? 'on' : ''}" aria-pressed="${p.highBP === v}" data-v="${v}" onclick="for(const b of this.parentNode.children){const on=b===this;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}">${t}</button>`).join('')}
+        ${row('weight', 'pfWeight', 'Weight', '', 'kg', 'inputmode="decimal" min="20" max="300"')}
+        ${row('height', 'pfHeight', 'Height', '', 'cm', 'inputmode="numeric" min="100" max="230"')}
+        ${row('basal', 'pfBasal', 'Long-acting insulin', 'Units a day', 'u', 'inputmode="decimal" min="0" max="200"')}
+        ${row('hba1c', 'pfA1c', 'HbA1c', 'Latest result', '%', 'inputmode="decimal" min="4" max="18" step="0.1"')}
+        <div class="grow"><span id="pfBPLbl"><b>High blood pressure</b><small>140/90 or more, or on tablets for it</small></span><div class="seg seg2" style="min-width:128px" role="group" aria-labelledby="pfBPLbl">
+          ${[[false, 'No'], [true, 'Yes']].map(([v, t]) => `<button class="${d.highBP === v ? 'on' : ''}" aria-pressed="${d.highBP === v}" onclick="youEdit('highBP',${v});render()">${t}</button>`).join('')}
         </div></div>
       </div>
-      <button class="btn-sec" onclick="saveProfile()">Save</button>
+      <button class="btn-main" onclick="saveProfile()">Save</button>
       ${refs.length ? `<div class="group">${refs.map(([k, v, n]) => `<div class="grow ref-row"><span><b>${k}</b>${n ? `<small>${n}</small>` : ''}</span><span class="v">${v}</span></div>`).join('')}</div>`
       : `<p class="set-note">Add your weight and long-acting dose to see the textbook starting ratios next to yours.</p>`}
       ${egdr ? '<p class="set-note">eGDR estimates how well your body responds to insulin. Studies use cut-offs of 8, 6 and 4: the lower the score, the more insulin resistance.</p>' : ''}
-      <p class="set-note">For reference only. These never change a dose. The ratio your own meals suggest, on Insights, is the better guide.</p>
-    </div>`
+      <p class="set-note">For reference only. These never change a dose. The ratio your own meals suggest, on Insights, is the better guide.</p>`
 }
+function youEdit(key, v) { state.youDraft[key] = v }
 function saveProfile() {
-  const num = (id, lo, hi) => { const v = parseFloat(document.getElementById(id)?.value); return isFinite(v) && v >= lo && v <= hi ? v : null }
-  state.settings.profile = { weight: num('pfWeight', 20, 300), height: num('pfHeight', 100, 230), basal: num('pfBasal', 0, 200), hba1c: num('pfA1c', 4, 18),
-    highBP: ({ true: true, false: false })[document.querySelector('#pfBP .on')?.dataset.v] ?? null, updatedAt: new Date().toISOString() }
+  const p = { ...(state.settings.profile || {}) }, d = state.youDraft
+  for (const [key, name, lo, hi] of [['weight', 'Weight', 20, 300], ['height', 'Height', 100, 230], ['basal', 'Long-acting insulin', 0, 200], ['hba1c', 'HbA1c', 4, 18]]) {
+    if (!(key in d)) continue
+    const raw = String(d[key]).trim(), v = Number(raw)
+    if (raw !== '' && !(v >= lo && v <= hi)) { notify(`${name} must be between ${lo} and ${hi}.`, 'err'); return }
+    p[key] = raw === '' ? null : v
+  }
+  if ('highBP' in d) p.highBP = d.highBP
+  state.settings.profile = { ...p, updatedAt: new Date().toISOString() }
+  state.youDraft = {}
   const hist = state.settings.weightLog || []
   if (state.settings.profile.weight && (!hist.length || hist[hist.length - 1].kg !== state.settings.profile.weight)) {
     hist.push({ kg: state.settings.profile.weight, at: new Date().toISOString() })
@@ -3092,98 +3154,206 @@ function renderStats() {
 }
 
 // ── SETTINGS ──────────────────────────────────────────────────
-function renderSettings() {
+// The list, and one short page behind each row. SET_PAGES[key] = { title, html }.
+// The artifact build replaces some of these pages (adapter.js).
+const SET_NAMES = { icr: 'Carb ratio', isf: 'Correction factor', targetGlucose: 'Target glucose', maxBolus: 'Largest single dose', doseIncrement: 'Pen steps' }
+const showSetting = (key, v) => key === 'icr' ? '1:' + v : key === 'doseIncrement' ? (v === 0.5 ? 'Half' : 'Whole') : key === 'maxBolus' ? v + ' u' : String(v)
+// The dose numbers in use, with the same fallbacks the maths has.
+function doseNumbers() {
   const s = state.settings
-  const theme = localStorage.getItem('cl_theme') || 'auto'
+  return { icr: s.icr, isf: s.isf || 40, targetGlucose: s.targetGlucose || 100, maxBolus: s.maxBolus || 25, doseIncrement: s.doseIncrement || 1 }
+}
+const doseDraftState = () => DoseMath.settingChanges(doseNumbers(), state.doseDraft)
+const doseDirty = () => { const d = doseDraftState(); return d.changes.length + d.errors.length }
+
+function openSet(page) {
+  state.setPage = page
+  if (page !== 'review') state.doseSure = false
+  window.scrollTo(0, 0)
+  render()
+}
+const setRow = (page, title, text, kind) => `<button class="grow set-row" onclick="openSet('${page}')"><span><b>${title}</b>${text ? `<small class="${kind ? 'st ' + kind : ''}">${kind ? '<i></i>' : ''}<span>${text}</span></small>` : ''}</span><span class="chev" aria-hidden="true"></span></button>`
+
+const SET_PAGES = {
+  dose: { title: 'Change dose numbers', html: doseEditHTML },
+  review: { title: 'Check this change', back: ['dose', 'Change dose numbers'], html: doseReviewHTML },
+  changes: { title: 'Past changes', html: doseHistoryHTML },
+  you: { title: 'About you', html: profileHTML },
+  favs: { title: 'Favourite meals', html: () => state.favourites.length ? `<div class="group">
+      ${state.favourites.map(f => `<div class="grow"><span><b class="ell">${escapeHTML(f.name)}</b><small><span class="carb">${f.nutrition.carbs} g</span> · ${f.nutrition.calories} kcal</small></span><button class="btn-link danger-t" onclick="deleteFavourite('${f.id}')">Remove</button></div>`).join('')}
+    </div>` : '<p class="set-note">None yet. Save a meal as a favourite from its dose screen to log it again in one tap.</p>' },
+  readings: { title: 'Glucose readings', html: () => '<p class="set-note">Type your reading from your sensor app when you log a meal. Add the 2-hour reading when CarbLens reminds you, or from the meal in History.</p>' },
+  ai: { title: 'Meal analysis', html: () => `<div class="group pad">
+      <p class="set-note">Free Gemini key from <a class="lnk" href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>. Needed for meal analysis.</p>
+      <input class="field" id="geminiKeyInput" type="password" placeholder="AIza..." value="${escapeHTML(localStorage.getItem('cl_gemini_key') || '')}">
+      <button class="btn-sm" id="saveGeminiBtn" onclick="saveGeminiKey()">Save key</button>
+      <input class="field" id="geminiModelInput" placeholder="${DEFAULT_GEMINI_MODEL}" value="${escapeHTML(localStorage.getItem('cl_gemini_model') || '')}">
+      <button class="btn-sm" id="saveModelBtn" onclick="saveGeminiModel()">Save model</button>
+    </div>` },
+  data: { title: 'Backup and export', html: () => `<div class="group pad">
+      <p class="set-note">The backup file includes your keys, so keep it private.</p>
+      <div class="row2"><button class="btn-sec" onclick="syncToDrive()">Backup file</button><button class="btn-sec" onclick="downloadFullBackup()">With photos</button></div>
+      <div class="row2"><button class="btn-sec" onclick="exportPDF()">Report</button><button class="btn-sec" onclick="exportCSV()">CSV</button></div>
+      <button class="btn-sec" id="driveBtn" onclick="uploadToDrive()">Upload backup to Google Drive</button>
+      <input class="field" id="googleClientIdInput" placeholder="Google OAuth client ID" value="${escapeHTML(localStorage.getItem('cl_google_client_id') || '')}">
+      <button class="btn-sm" id="saveGoogleIdBtn" onclick="saveGoogleClientId()">Save client ID</button>
+      <div class="photo-btn-wrap btn-sec" style="display:flex;align-items:center;justify-content:center">Restore from a backup file<input type="file" accept=".json,application/json" onchange="restoreBackup(this)" class="ph-file-inp"></div>
+    </div>
+    <div class="group pad">
+      ${state._confirmClear ? `
+      <p class="set-note" style="margin:0;color:var(--danger)">This deletes all ${state.meals.length} meals on this device and can't be undone.</p>
+      <div class="row2"><button class="btn-sec" onclick="cancelClear()">Cancel</button><button class="btn-main danger-b" onclick="confirmClear()">Delete all</button></div>`
+      : `<button class="btn-sec danger-t" onclick="promptClear()" ${state.meals.length ? '' : 'disabled'}>Delete all ${state.meals.length} meals</button>`}
+    </div>` },
+  about: { title: 'About CarbLens', html: () => `<div class="set-about"><b>CarbLens</b> · version 3, December 2026<br>Made by Faisal with Claude. ${window.analysisNote || ''}</div>
+    <p class="set-note">CarbLens suggests doses from your own settings. Always check a dose before you take it.</p>` }
+}
+// Rows whose text can change while the page is open.
+const SET_ROWS = {
+  connections: () => setRow('readings', 'Glucose readings', 'Typed in by you') + setRow('ai', 'Meal analysis', localStorage.getItem('cl_gemini_key') ? 'Gemini key saved' : 'Needs a Gemini key', localStorage.getItem('cl_gemini_key') ? 'ok' : 'bad'),
+  extra: () => ''
+}
+
+function renderSettings() {
+  const page = SET_PAGES[state.setPage]
+  if (page) {
+    const [to, label] = page.back || [null, 'Settings']
+    return `<div class="pg set">
+      <button class="set-back" onclick="openSet(${to ? `'${to}'` : 'null'})"><span class="chev" aria-hidden="true"></span>${label}</button>
+      <h1 class="pg-title">${page.title}</h1>
+      ${page.html()}
+    </div>`
+  }
+  const n = doseNumbers(), theme = localStorage.getItem('cl_theme') || 'auto'
   return `<div class="pg set">
-    <div class="pg-title">Settings</div>
-
-    <div class="set-sec">
-      <div class="set-ttl">Dose settings</div>
-      <div class="group">
-        <label class="grow"><span><b>Carb ratio</b><small>Grams covered by 1 unit</small></span><span class="gin"><em>1 :</em><input id="icrInput" type="number" inputmode="decimal" min="1" max="50" step="0.5" value="${s.icr}"><em>g</em></span></label>
-        <label class="grow"><span><b>Correction factor</b><small>mg/dL that 1 unit lowers you</small></span><span class="gin"><input id="isfInput" type="number" inputmode="decimal" min="5" max="300" step="5" value="${s.isf || 40}"><em></em></span></label>
-        <label class="grow"><span><b>Target glucose</b><small>mg/dL before meals</small></span><span class="gin"><input id="targetGluInput" type="number" inputmode="decimal" min="70" max="180" step="5" value="${s.targetGlucose || 100}"><em></em></span></label>
-        <label class="grow"><span><b>Largest single dose</b><small>Anything above is capped and flagged</small></span><span class="gin"><input id="maxBolusInput" type="number" inputmode="decimal" min="1" max="100" step="1" value="${s.maxBolus || 25}"><em>u</em></span></label>
-        <div class="grow"><span><b>Pen steps</b></span>
-          <div class="seg seg2">${DoseMath.INCREMENTS.map(inc => `<button class="${(s.doseIncrement || 1) === inc ? 'on' : ''}" onclick="setDoseIncrement(${inc})">${inc === 1 ? 'Whole' : 'Half'}</button>`).join('')}</div>
-        </div>
+    <h1 class="pg-title">Settings</h1>
+    <section class="label" aria-label="Dose numbers">
+      <h3>Dose numbers</h3><div class="sub">Every suggested dose comes from these</div><div class="rule-x"></div>
+      <div class="dn">
+        <div><span>Carb ratio</span><b>1:${n.icr}<small>g</small></b></div><div><span>Correction</span><b>${n.isf}<small>mg/dL</small></b></div>
+        <div><span>Target</span><b>${n.targetGlucose}<small>mg/dL</small></b></div><div><span>Largest dose</span><b>${n.maxBolus}<small>u</small></b></div>
       </div>
-      <button class="btn-main" id="saveDoseBtn" onclick="saveDoseSettings()">Save dose settings</button>
-      <p class="set-note">Change these only with your diabetes team. Every dose CarbLens suggests comes from these numbers.</p>
-    </div>
-
-    ${profileHTML()}
-
-    <div class="set-sec">
-      <div class="set-ttl">Gemini API Key</div>
-      <div class="group pad">
-        <p class="set-note">Free key from <a class="lnk" href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>. Needed for meal analysis.</p>
-        <input class="field" id="geminiKeyInput" type="password" placeholder="AIza..." value="${escapeHTML(localStorage.getItem('cl_gemini_key') || '')}">
-        <button class="btn-sm" id="saveGeminiBtn" onclick="saveGeminiKey()">Save key</button>
-        <input class="field" id="geminiModelInput" placeholder="${DEFAULT_GEMINI_MODEL}" value="${escapeHTML(localStorage.getItem('cl_gemini_model') || '')}">
-        <button class="btn-sm" id="saveModelBtn" onclick="saveGeminiModel()">Save model</button>
-      </div>
-    </div>
-
-    <div class="set-sec">
-      <div class="set-ttl">Backup &amp; Export</div>
-      <div class="group pad">
-        <p class="set-note">The backup file includes your keys, so keep it private.</p>
-        <div class="row2"><button class="btn-sec" onclick="syncToDrive()">Backup file</button><button class="btn-sec" onclick="downloadFullBackup()">With photos</button></div>
-        <div class="row2"><button class="btn-sec" onclick="exportPDF()">Report</button><button class="btn-sec" onclick="exportCSV()">CSV</button></div>
-        <button class="btn-sec" id="driveBtn" onclick="uploadToDrive()">Upload backup to Google Drive</button>
-        <input class="field" id="googleClientIdInput" placeholder="Google OAuth client ID" value="${escapeHTML(localStorage.getItem('cl_google_client_id') || '')}">
-        <button class="btn-sm" id="saveGoogleIdBtn" onclick="saveGoogleClientId()">Save client ID</button>
-        <div class="photo-btn-wrap btn-sec" style="display:flex;align-items:center;justify-content:center">Restore from a backup file<input type="file" accept=".json,application/json" onchange="restoreBackup(this)" class="ph-file-inp"></div>
-      </div>
-    </div>
-
-    ${state.favourites.length ? `
-    <div class="set-sec">
-      <div class="set-ttl">Favourites</div>
-      <div class="group">
-        ${state.favourites.map(f => `<div class="grow"><span><b class="ell">${escapeHTML(f.name)}</b><small><span class="carb">${f.nutrition.carbs} g</span> · ${f.nutrition.calories} kcal</small></span><button class="btn-link danger-t" onclick="deleteFavourite('${f.id}')">Remove</button></div>`).join('')}
-      </div>
-    </div>` : ''}
-
-    <div class="set-sec">
-      <div class="set-ttl">Glucose readings</div>
-      <div class="group pad">${window.libreSettingsHTML ? libreSettingsHTML() : ''}<p class="set-note" style="margin:0">${window.libreOn && libreOn() ? 'Current readings fill in when you log a meal. You can always type over them.' : 'Type your reading from your sensor app when you log a meal.'} Add the 2-hour reading when CarbLens reminds you, or from the meal in History.</p></div>
-    </div>
-
-    <div class="set-sec">
-      <div class="set-ttl">Appearance</div>
-      <div class="seg">${['auto', 'light', 'dark'].map(t => `<button class="${theme === t ? 'on' : ''}" onclick="setTheme('${t}')">${t === 'auto' ? 'Match phone' : t === 'light' ? 'Light' : 'Dark'}</button>`).join('')}</div>
-    </div>
-
-    <div class="set-sec">
-      <div class="set-ttl">Data</div>
-      <div class="group pad">
-        ${state._confirmClear ? `
-        <p class="set-note" style="margin:0;color:var(--danger)">This deletes all ${state.meals.length} meals on this device and can't be undone.</p>
-        <div class="row2"><button class="btn-sec" onclick="cancelClear()">Cancel</button><button class="btn-main danger-b" onclick="confirmClear()">Delete all</button></div>`
-        : `<button class="btn-sec danger-t" onclick="promptClear()" ${state.meals.length ? '' : 'disabled'}>Delete all ${state.meals.length} meals</button>`}
-      </div>
-    </div>
-
-    <div class="set-about">
-      <b>CarbLens</b> · version 3, December 2026<br>
-      Made by Faisal with Claude. CarbLens suggests doses from your own settings. Always check a dose before you take it.
-    </div>
+      <div class="row"><span class="k">Pen steps</span><span class="v">${n.doseIncrement === 0.5 ? 'Half units' : 'Whole units'}</span></div>
+      <div class="dn-acts"><button class="btn-link" onclick="openSet('dose')">Change</button>${window.settingsLog ? `<button class="btn-link" onclick="openSet('changes')">Past changes</button>` : ''}</div>
+    </section>
+    ${doseDirty() ? `<div class="warn" role="status"><b>You typed a change and didn't save it.</b> Doses still use the numbers above.<div class="row2" style="margin-top:10px"><button class="btn-sec" onclick="discardDose()">Discard it</button><button class="btn-sec" onclick="openSet('dose')">Continue</button></div></div>` : ''}
+    <section><h2 class="set-h">Connections</h2><div class="group" id="setConn">${SET_ROWS.connections()}</div></section>
+    <section><h2 class="set-h">You and your meals</h2><div class="group">
+      ${setRow('you', 'About you', Object.keys(state.youDraft).length ? 'You have changes that are not saved' : 'Weight, height, long-acting insulin, HbA1c')}
+      ${setRow('favs', 'Favourite meals', state.favourites.length ? state.favourites.length + ' saved' : 'None yet')}
+      ${SET_ROWS.extra()}
+    </div></section>
+    <section><h2 class="set-h">App</h2><div class="group">
+      <div class="grow"><span><b>Appearance</b></span><div class="seg" style="min-width:196px" role="group" aria-label="Appearance">${['auto', 'light', 'dark'].map(t => `<button class="${theme === t ? 'on' : ''}" aria-pressed="${theme === t}" onclick="setTheme('${t}')">${t === 'auto' ? 'Auto' : t === 'light' ? 'Light' : 'Dark'}</button>`).join('')}</div></div>
+      ${setRow('data', SET_PAGES.data.title, 'Report, CSV, backup file')}
+      ${setRow('about', 'About CarbLens', 'Version and safety note')}
+    </div></section>
   </div>`
 }
 
-function saveDoseSettings() {
-  const read = id => document.getElementById(id)?.value
-  const checks = [['icr', 'icrInput'], ['isf', 'isfInput'], ['targetGlucose', 'targetGluInput'], ['maxBolus', 'maxBolusInput']]
-    .map(([k, id]) => [k, DoseMath.checkSetting(k, read(id))])
-  const bad = checks.find(([, c]) => !c.ok)
-  if (bad) { notify(bad[1].error, 'err'); return }
-  checks.forEach(([k, c]) => { state.settings[k] = c.value })
+// ── Dose numbers: type, check, then save ──
+// Nothing typed here reaches state.settings until saveDose runs from the check page.
+function doseEditHTML() {
+  const n = doseNumbers(), d = state.doseDraft
+  const row = (key, id, small, pre, unit, attrs) => `<label class="grow"><span><b>${SET_NAMES[key]}</b><small id="${id}Now">${key in d ? 'Now ' + showSetting(key, n[key]) : small}</small></span><span class="gin">${pre ? `<em>${pre}</em>` : ''}<input id="${id}" type="number" inputmode="decimal" ${attrs} value="${escapeHTML(d[key] ?? n[key])}" data-small="${small}" oninput="doseEdit('${key}',this)"><em>${unit}</em></span></label>`
+  const inc = d.doseIncrement ?? n.doseIncrement
+  return `<div class="group">
+      ${row('icr', 'icrInput', 'Grams covered by 1 unit', '1 :', 'g', 'min="1" max="50" step="0.5"')}
+      ${row('isf', 'isfInput', 'mg/dL that 1 unit lowers you', '', '', 'min="5" max="300" step="1"')}
+      ${row('targetGlucose', 'targetGluInput', 'mg/dL before meals', '', '', 'min="70" max="180" step="5"')}
+      ${row('maxBolus', 'maxBolusInput', 'Anything above is capped and flagged', '', 'u', 'min="1" max="100" step="1"')}
+      <div class="grow"><span><b>Pen steps</b></span><div class="seg seg2" role="group" aria-label="Pen steps">${DoseMath.INCREMENTS.map(i => `<button class="${inc === i ? 'on' : ''}" aria-pressed="${inc === i}" onclick="doseStep(${i})">${i === 1 ? 'Whole' : 'Half'}</button>`).join('')}</div></div>
+    </div>
+    <button class="btn-main" id="doseReviewBtn" onclick="reviewDose()" ${doseDirty() ? '' : 'disabled'}>${doseBtnText()}</button>
+    <button class="btn-sec" onclick="discardDose()">Cancel, keep my numbers</button>
+    <p class="set-note">Change these only with your diabetes team. Nothing is saved until you confirm on the next screen.</p>`
+}
+const doseBtnText = () => { const n = doseDirty(); return n ? `Review ${n} change${n > 1 ? 's' : ''}` : 'No changes yet' }
+function doseEdit(key, el) {
+  const was = doseNumbers()[key]
+  if (el.value !== '' && Number(el.value) === was) delete state.doseDraft[key]
+  else state.doseDraft[key] = el.value
+  // In place, so the keyboard stays open.
+  document.getElementById(el.id + 'Now').textContent = key in state.doseDraft ? 'Now ' + showSetting(key, was) : el.dataset.small
+  const btn = document.getElementById('doseReviewBtn')
+  btn.disabled = !doseDirty(); btn.textContent = doseBtnText()
+}
+function doseStep(inc) {
+  if (inc === doseNumbers().doseIncrement) delete state.doseDraft.doseIncrement
+  else state.doseDraft.doseIncrement = inc
+  render()
+}
+function discardDose() { state.doseDraft = {}; openSet(null) }
+function reviewDose() {
+  const { changes, errors } = doseDraftState()
+  if (errors.length) { const e = errors[0]; notify(`${SET_NAMES[e.key]} must be a number between ${e.min} and ${e.max}.`, 'err'); return }
+  if (changes.length) openSet('review')
+}
+
+function doseMeaning(c) {
+  if (c.key === 'icr') return c.more ? 'More insulin for food' : 'Less insulin for food'
+  if (c.key === 'isf') return c.more ? 'Bigger corrections' : 'Smaller corrections'
+  if (c.key === 'targetGlucose') return c.more ? 'Aims lower, so more insulin' : 'Aims higher, so less insulin'
+  if (c.key === 'maxBolus') return c.more ? 'Larger doses are allowed' : 'Doses are capped sooner'
+  return c.to === 0.5 ? 'Doses round to half units' : 'Doses round to whole units'
+}
+function doseReviewHTML() {
+  const { changes, errors } = doseDraftState()
+  if (!changes.length || errors.length) return `<p class="set-note">There is nothing to save.</p><button class="btn-sec" onclick="openSet('dose')">Go back</button>`
+  const was = doseNumbers(), now = { ...was }
+  changes.forEach(c => { now[c.key] = c.to })
+  // The same calculation a real meal gets, with the old numbers and the new ones.
+  const dose = (carbs, glucose, settings) => { const d = DoseMath.calculate({ carbs, glucose, settings }); return d.blocked ? 'none' : `${d.total} u${d.capped ? ', capped' : ''}` }
+  const effect = (carbs, glucose) => { const a = dose(carbs, glucose, was), b = dose(carbs, glucose, now); return `<div class="row"><span class="k">${carbs} g meal at ${glucose}</span><span class="v">${a === b ? a + ', no change' : `${a} → ${b}`}</span></div>` }
+  const big = changes.filter(c => c.big)
+  return `${changes.map(c => `<section class="label"><h3>${SET_NAMES[c.key]}</h3><div class="rule-x"></div>
+      <div class="dn-chg"><b><span class="sr">From </span>${showSetting(c.key, c.from)}</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg><b><span class="sr">to </span>${showSetting(c.key, c.to)}</b></div>
+      <div class="row"><span class="k">This means</span><span class="v" style="white-space:normal;text-align:right">${doseMeaning(c)}</span></div></section>`).join('')}
+    <section class="label" aria-label="Example doses"><div class="sub" style="margin:0 0 4px">Example doses, old and new</div>${effect(60, was.targetGlucose)}${effect(60, was.targetGlucose + 100)}</section>
+    ${big.length ? `<div class="warn"><b>That is a big jump.</b> ${big.map(c => `${SET_NAMES[c.key]} goes from ${showSetting(c.key, c.from)} to ${showSetting(c.key, c.to)}.`).join(' ')} Check it isn't a typing slip.
+      <label class="dn-sure"><input type="checkbox" id="doseSure" ${state.doseSure ? 'checked' : ''} onchange="state.doseSure=this.checked;document.getElementById('doseSaveBtn').disabled=!this.checked">Yes, I meant ${big.map(c => showSetting(c.key, c.to)).join(' and ')}</label></div>` : ''}
+    <button class="btn-main" id="doseSaveBtn" onclick="saveDose()" ${big.length && !state.doseSure ? 'disabled' : ''}>Save ${changes.length === 1 ? `${SET_NAMES[changes[0].key].toLowerCase()} ${showSetting(changes[0].key, changes[0].to).toLowerCase()}` : changes.length + ' changes'}</button>
+    <button class="btn-sec" onclick="openSet('dose')">Go back</button>
+    <p class="set-note">Your other numbers stay as they are.${window.settingsLog ? ' The change goes into Past changes, where you can put the old value back.' : ''}</p>`
+}
+function saveDose() {
+  const { changes, errors } = doseDraftState()
+  if (!changes.length || errors.length || (changes.some(c => c.big) && !state.doseSure)) { render(); return }
+  const blocked = window.doseSaveBlocked && doseSaveBlocked()
+  if (blocked) { notify(blocked, 'err'); return }
+  changes.forEach(c => { state.settings[c.key] = c.to })
+  state.doseDraft = {}
   save()
-  const pill = document.getElementById('icrDisplay'); if (pill) pill.textContent = state.settings.icr
-  notify('Dose settings saved', 'ok')
+  document.getElementById('icrDisplay').textContent = state.settings.icr
+  openSet(null)
+  notify(changes.length === 1 ? `${SET_NAMES[changes[0].key]} is now ${showSetting(changes[0].key, changes[0].to).toLowerCase()}` : `${changes.length} dose numbers changed`, 'ok')
+}
+
+// settingsLog() gives saved settings, newest first: [{ at, settings }]. Only the artifact keeps them.
+function doseHistory(log) {
+  const keys = Object.keys(SET_NAMES), out = []
+  for (let i = 0; i < log.length - 1; i++) {
+    const a = log[i + 1].settings, b = log[i].settings
+    const diff = keys.filter(k => a[k] != null && b[k] != null && a[k] !== b[k]).map(k => ({ key: k, from: a[k], to: b[k] }))
+    if (diff.length) out.push({ at: log[i].at, diff })
+  }
+  return out
+}
+function doseHistoryHTML() {
+  const log = window.settingsLog ? settingsLog() : []
+  if (!log) return '<p class="set-note">Loading your past changes…</p>'
+  const n = doseNumbers(), list = doseHistory(log)
+  const day = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return `${list.length ? `<div class="group">${list.map(h => `<div class="grow"><span>${h.diff.map(d => `<b>${SET_NAMES[d.key]} ${showSetting(d.key, d.from)} → ${showSetting(d.key, d.to)}</b>`).join('')}<small>${day(h.at)}</small></span>${h.diff.some(d => d.from !== n[d.key]) ? `<button class="btn-link" style="flex:none" onclick="restoreDose(${h.at})">Put back</button>` : ''}</div>`).join('')}</div>` : '<p class="set-note">No changes yet.</p>'}
+    ${log.length ? `<p class="set-note">CarbLens has kept a record since ${day(log[log.length - 1].at)}. Putting an old value back goes through the same check before it saves.</p>` : ''}`
+}
+function restoreDose(at) {
+  const h = doseHistory(settingsLog() || []).find(x => x.at === at)
+  if (!h) return
+  state.doseDraft = {}
+  h.diff.forEach(d => { state.doseDraft[d.key] = d.from })
+  state.doseSure = false
+  openSet('review')
 }
 
 // ── EVENTS ────────────────────────────────────────────────────
@@ -3390,17 +3560,6 @@ function clearHistoryGluco(id, type) {
   render()
 }
 
-function saveICR() {
-  const chk = DoseMath.checkSetting('icr', document.getElementById('icrInput')?.value)
-  if (!chk.ok) { notify(chk.error, 'err'); return }
-  const val = chk.value
-  state.settings.icr = val
-  save()
-  document.getElementById('icrDisplay').textContent = val
-  const btn = document.getElementById('saveIcrBtn')
-  if (btn) { btn.textContent = '✓ Saved'; setTimeout(() => { btn.textContent = 'Save ICR' }, 2000) }
-}
-
 function saveGeminiKey() {
   const inp = document.getElementById('geminiKeyInput')
   if (!inp) return
@@ -3421,16 +3580,6 @@ function saveGeminiModel() {
   const btn = document.getElementById('saveModelBtn')
   if (btn) { btn.textContent = '✓ Saved'; setTimeout(() => { btn.textContent = 'Save Model' }, 1500) }
 }
-
-function saveMaxBolus() {
-  const chk = DoseMath.checkSetting('maxBolus', document.getElementById('maxBolusInput')?.value)
-  if (!chk.ok) { notify(chk.error, 'err'); return }
-  state.settings.maxBolus = chk.value
-  save()
-  const btn = document.getElementById('saveMaxBolusBtn')
-  if (btn) { btn.textContent = '✓ Saved'; setTimeout(() => { btn.textContent = 'Save' }, 2000) }
-}
-
 
 // ── GLUCOSE INPUT ────────────────────────────────────────────
 function setCurrentGlucose(val) {
@@ -3669,28 +3818,6 @@ function restoreBackup(input) {
     }
   }
   reader.readAsText(file)
-}
-
-// ── CORRECTION SETTINGS ───────────────────────────────────────
-function saveCorrectionSettings() {
-  const isf = DoseMath.checkSetting('isf', document.getElementById('isfInput')?.value)
-  const target = DoseMath.checkSetting('targetGlucose', document.getElementById('targetGluInput')?.value)
-  if (!isf.ok) { notify(isf.error, 'err'); return }
-  if (!target.ok) { notify(target.error, 'err'); return }
-  state.settings.isf = isf.value
-  state.settings.targetGlucose = target.value
-  save()
-  const btn = document.getElementById('saveCorrBtn')
-  if (btn) { btn.textContent = '✓ Saved'; setTimeout(() => { btn.textContent = 'Save' }, 2000) }
-}
-
-
-function setDoseIncrement(inc) {
-  if (!DoseMath.INCREMENTS.includes(inc)) return
-  state.settings.doseIncrement = inc
-  save()
-  if (state.page === 'settings') document.querySelectorAll('.seg2 button').forEach((b, i) => b.classList.toggle('on', DoseMath.INCREMENTS[i] === inc))
-  else render()
 }
 
 // ── SPEECH TO TEXT ───────────────────────────────────────────
