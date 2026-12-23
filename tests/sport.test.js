@@ -72,3 +72,15 @@ test('a screenshot reading keeps only believable numbers', () => {
   assert.deepEqual([s.start, s.end, s.strain, s.avg, s.hr.length], ['09:05', null, null, 104, 4])
   assert.equal(S.parseShot({ sport: 'Golf' }), null)
 })
+
+test('effort follows heart rate, then strain, then the sport', () => {
+  assert.deepEqual([110, 130, 150].map(avg => S.effortOf({ avg, strain: 1 }, 190, 'golf')), [0, 1, 2])
+  assert.equal(S.effortOf({ avg: 150, strain: 9 }, null, 'golf'), 1)
+  assert.equal(S.effortOf({ strain: null }, 190, 'football'), 2)
+})
+test('compares days only with enough on each side', () => {
+  const d = Array.from({ length: 10 }, (_, i) => ({ x: i, y: i < 5 ? 150 : 130 }))
+  assert.deepEqual(S.compare(d), { mid: 5, more: 130, less: 150, n: 10 })
+  assert.equal(S.compare(d.slice(1)), null)
+  assert.equal(S.compare(d.map(o => ({ ...o, x: 3 }))), null)
+})

@@ -129,6 +129,24 @@ const SportLab = (() => {
     for (const [k, re] of [['golf', /golf/], ['cricket', /cricket/], ['walk', /walk|hik/], ['run', /run|jog/], ['cycle', /cycl|bik|spin/], ['swim', /swim/], ['football', /soccer|football/], ['tennis', /^tennis/], ['padel', /padel|paddle|pickle/], ['badminton', /badminton/], ['gym', /weight|strength|gym|functional|power/]]) if (re.test(n)) return k
     return 'other'
   }
+  // Effort from the average heart rate as a share of the maximum (ACSM: moderate from 64%,
+  // vigorous from 77%). Without it, from WHOOP strain, then from the sport.
+  function effortOf(w, maxHr, sport) {
+    if (w.avg && maxHr) { const p = w.avg / maxHr; return p < 0.64 ? 0 : p < 0.77 ? 1 : 2 }
+    if (w.strain != null) return w.strain < 8 ? 0 : w.strain < 14 ? 1 : 2
+    return SPORTS[sport].effort
+  }
+  // Average glucose on days with more and less of something (sleep, recovery, strain).
+  //   days = [{ x, y }]   null until there are 5 days on each side of the middle
+  const SIDE = 5
+  function compare(days) {
+    const d = days.filter(o => num(o.x) && num(o.y)), s = d.map(o => o.x).sort((a, b) => a - b)
+    if (d.length < SIDE * 2) return null
+    const mid = s[Math.ceil(s.length / 2)], more = d.filter(o => o.x >= mid), less = d.filter(o => o.x < mid)
+    if (more.length < SIDE || less.length < SIDE) return null
+    const avg = a => Math.round(a.reduce((t, o) => t + o.y, 0) / a.length)
+    return { mid, more: avg(more), less: avg(less), n: d.length }
+  }
   // The session a workout belongs to: the one it overlaps most, give or take 45 minutes.
   function match(w, sessions) {
     let best = null, most = 0
@@ -149,6 +167,6 @@ const SportLab = (() => {
     return out.hr.length || out.strain || out.avg ? out : null
   }
 
-  return { SPORTS, EFFORTS, WORKING, NEAR_MIN, CUT_AFTER, check, carry, cutBefore, result, neededPerHour, parseWhoop, sportOf, match, parseShot }
+  return { SPORTS, EFFORTS, WORKING, NEAR_MIN, CUT_AFTER, check, carry, cutBefore, result, neededPerHour, parseWhoop, sportOf, effortOf, compare, SIDE, match, parseShot }
 })()
 if (typeof module !== 'undefined') module.exports = SportLab

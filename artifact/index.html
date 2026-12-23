@@ -4595,6 +4595,7 @@ const SportLab = (() => {
   }
 
   // ── WHOOP ──
+  const DAY = { strain: [0, 21], steps: [0, 200000], kj: [0, 100000], avgHr: [20, 230], recovery: [0, 100], hrv: [0, 400], rhr: [20, 200], spo2: [50, 100], skinTemp: [10, 45], sleepMin: [0, 1440], deepMin: [0, 1440], remMin: [0, 1440], sleepScore: [0, 100], breaths: [4, 40], debtMin: [0, 1440] }
   // Reads the file libre/Code.gs writes. Anything malformed is dropped.
   function parseWhoop(raw, now) {
     if (!raw || raw.v !== 1) return null
@@ -4607,9 +4608,12 @@ const SportLab = (() => {
         strain: opt(w.strain, 0, 21), avg: opt(w.avg, 30, 240), max: opt(w.max, 30, 250), kj: opt(w.kj, 0, 50000),
         zones: Array.isArray(w.zones) && w.zones.length === 6 && w.zones.every(z => num(z) && z >= 0) ? w.zones : null
       })),
-      days: (Array.isArray(raw.days) ? raw.days : []).filter(d => d && id(d.id) && time(d.at)).map(d => ({
-        id: d.id, at: d.at, recovery: opt(d.recovery, 0, 100), hrv: opt(d.hrv, 0, 400), rhr: opt(d.rhr, 20, 200), sleepMin: opt(d.sleepMin, 0, 1440)
-      })),
+      days: (Array.isArray(raw.days) ? raw.days : []).filter(d => d && id(d.id) && time(d.at)).map(d => {
+        const o = { id: d.id, at: d.at, end: time(d.end) ? d.end : null }
+        for (const k in DAY) o[k] = opt(d[k], ...DAY[k])
+        return o
+      }),
+      body: raw.body ? { heightCm: opt(raw.body.heightCm, 100, 230), weightKg: opt(raw.body.weightKg, 20, 300), maxHr: opt(raw.body.maxHr, 100, 230) } : null,
       problem: raw.problem && raw.problem.message ? String(raw.problem.message).slice(0, 200) : ''
     }
   }
@@ -4617,6 +4621,24 @@ const SportLab = (() => {
     const n = String(name || '').toLowerCase()
     for (const [k, re] of [['golf', /golf/], ['cricket', /cricket/], ['walk', /walk|hik/], ['run', /run|jog/], ['cycle', /cycl|bik|spin/], ['swim', /swim/], ['football', /soccer|football/], ['tennis', /^tennis/], ['padel', /padel|paddle|pickle/], ['badminton', /badminton/], ['gym', /weight|strength|gym|functional|power/]]) if (re.test(n)) return k
     return 'other'
+  }
+  // Effort from the average heart rate as a share of the maximum (ACSM: moderate from 64%,
+  // vigorous from 77%). Without it, from WHOOP strain, then from the sport.
+  function effortOf(w, maxHr, sport) {
+    if (w.avg && maxHr) { const p = w.avg / maxHr; return p < 0.64 ? 0 : p < 0.77 ? 1 : 2 }
+    if (w.strain != null) return w.strain < 8 ? 0 : w.strain < 14 ? 1 : 2
+    return SPORTS[sport].effort
+  }
+  // Average glucose on days with more and less of something (sleep, recovery, strain).
+  //   days = [{ x, y }]   null until there are 5 days on each side of the middle
+  const SIDE = 5
+  function compare(days) {
+    const d = days.filter(o => num(o.x) && num(o.y)), s = d.map(o => o.x).sort((a, b) => a - b)
+    if (d.length < SIDE * 2) return null
+    const mid = s[Math.ceil(s.length / 2)], more = d.filter(o => o.x >= mid), less = d.filter(o => o.x < mid)
+    if (more.length < SIDE || less.length < SIDE) return null
+    const avg = a => Math.round(a.reduce((t, o) => t + o.y, 0) / a.length)
+    return { mid, more: avg(more), less: avg(less), n: d.length }
   }
   // The session a workout belongs to: the one it overlaps most, give or take 45 minutes.
   function match(w, sessions) {
@@ -4638,7 +4660,7 @@ const SportLab = (() => {
     return out.hr.length || out.strain || out.avg ? out : null
   }
 
-  return { SPORTS, EFFORTS, WORKING, NEAR_MIN, CUT_AFTER, check, carry, cutBefore, result, neededPerHour, parseWhoop, sportOf, match, parseShot }
+  return { SPORTS, EFFORTS, WORKING, NEAR_MIN, CUT_AFTER, check, carry, cutBefore, result, neededPerHour, parseWhoop, sportOf, effortOf, compare, SIDE, match, parseShot }
 })()
 if (typeof module !== 'undefined') module.exports = SportLab
 // ═══════════════════════════════════════════════════════════════════════════
@@ -5539,6 +5561,22 @@ function hrChart(e, from, to, play) {
   return `<div class="hr-c"><div class="lbl" style="margin-bottom:6px">Heart rate, read from your screenshot</div>
     <div class="hr-p" role="img" aria-label="Heart rate from ${Math.min(...vs)} to ${Math.max(...vs)} beats a minute"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><rect x="${x(play[0]).toFixed(1)}" width="${(x(play[1]) - x(play[0])).toFixed(1)}" y="0" height="${H}"/><path d="${pts.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('')}"/></svg><i style="top:0">${hi}</i><i style="top:100%">${lo}</i></div></div>`
 }
+// Insights: the latest WHOOP day, and what glucose does on days with more or less sleep,
+// recovery and strain.
+function whoopInsightsHTML() {
+  const days = Ev.list.filter(e => e.kind === 'body')
+  if (!days.length) return ''
+  const now = days[0], rested = days.find(d => d.recovery != null || d.sleepMin != null) || {}
+  const cell = (k, v, sub) => `<div><span>${k}</span><b>${v}</b><small>${sub}</small></div>`
+  const full = days.filter(d => d.end && d.end - d.at > 12 * 3600000).map(d => ({ d, g: GlucoseLab.summary(Glu.log, d.at, d.end) })).filter(o => o.g && o.g.hours > (o.d.end - o.d.at) / 3600000 * .7)
+  const rows = [['sleepMin', 'Sleep', span], ['recovery', 'Recovery', v => v + '%'], ['strain', 'Strain', v => v]].map(([k, name, f]) => {
+    const c = SportLab.compare(full.map(o => ({ x: o.d[k], y: o.g.avg })))
+    return c ? `<li><b>${name}:</b> average glucose ${c.more} on days with ${f(c.mid)} or more, ${c.less} on days with less.</li>` : ''
+  }).join('')
+  return `<div class="card"><div class="ins-row-h"><b>WHOOP</b><span class="lbl">${new Date(rested.at || now.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span></div>
+      <div class="imp-n">${cell('Recovery', rested.recovery == null ? '–' : rested.recovery + '%', rested.hrv ? 'HRV ' + rested.hrv : '')}${cell('Sleep', rested.sleepMin == null ? '–' : (rested.sleepMin / 60).toFixed(1), 'hours')}${cell('Strain', now.strain == null ? '–' : now.strain, now.end ? 'last day' : 'so far')}${cell('Steps', now.steps == null ? '–' : now.steps >= 1000 ? (now.steps / 1000).toFixed(1) + 'k' : now.steps, now.end ? 'last day' : 'so far')}</div>
+      <div class="sp-adv" style="margin-top:12px">${rows ? `<ul>${rows}</ul><span class="sp-src">From ${full.length} full days. A pattern, not proof of a cause.</span>` : `<p class="set-note" style="margin:0">${full.length} of ${SportLab.SIDE * 2} full days needed to compare your glucose with sleep, recovery and strain.</p>`}</div></div>`
+}
 function sportInsightsHTML() {
   const done = sessions().filter(e => e.sports && endOf(e) < Date.now()).slice(0, 8)
   if (!done.length) return ''
@@ -5610,14 +5648,22 @@ function whoopApply() {
       put({ ...s, whoop, ...(covers ? { at, amount: Math.round((end - at) / 60000), active: Math.round(sportActive(at) * 10) / 10 } : {}) })
     } else {
       const id = SportLab.sportOf(w.sport), minutes = Math.round((w.end - w.start) / 60000)
-      put({ id: own, kind: 'exercise', at: w.start, amount: minutes, sports: [{ id, minutes }], level: SportLab.EFFORTS[w.strain == null ? SportLab.SPORTS[id].effort : w.strain < 8 ? 0 : w.strain < 14 ? 1 : 2], ...(id === 'other' ? { note: w.sport } : {}), active: Math.round(sportActive(w.start) * 10) / 10, whoop: [w], loggedAt: new Date().toISOString() })
+      put({ id: own, kind: 'exercise', at: w.start, amount: minutes, sports: [{ id, minutes }], level: SportLab.EFFORTS[SportLab.effortOf(w, (Whoop.feed.body || {}).maxHr, id)], ...(id === 'other' ? { note: w.sport } : {}), active: Math.round(sportActive(w.start) * 10) / 10, whoop: [w], loggedAt: new Date().toISOString() })
     }
   }
   for (const d of Whoop.feed.days) {
-    const id = 'whoop-day-' + d.id, x = { recovery: d.recovery, hrv: d.hrv, rhr: d.rhr, sleepMin: d.sleepMin }
+    const id = 'whoop-day-' + d.id, x = {}
+    for (const k in d) if (k !== 'id' && d[k] != null) x[k] = d[k]      // a part WHOOP left out this time keeps its old value
     const was = Ev.list.find(e => e.id === id)
     if (was && Object.keys(x).every(k => was[k] === x[k])) continue
-    put({ id, kind: 'body', at: d.at, ...x })
+    put({ ...was, id, kind: 'body', ...x })
+    if (d.end) changed = true
+  }
+  // Fill weight and height only where the profile is empty. They feed reference numbers, never a dose.
+  const b = Whoop.feed.body, p = state.settings.profile || {}
+  if (b && ((b.weightKg && !p.weight) || (b.heightCm && !p.height))) {
+    state.settings.profile = { ...p, weight: p.weight || b.weightKg, height: p.height || b.heightCm }
+    save()
   }
   if (changed) { queueDrive('snapshot'); glucoseRepaint(); sportPaint() }
 }
@@ -6084,6 +6130,7 @@ window.glucoseInsightsHTML = function () {
       ${gluChart(now - 86400000, now, 'Glucose over the last 24 hours')}
     </div>
     ${sportInsightsHTML()}
+    ${whoopInsightsHTML()}
     ${dataHTML(s)}
     ${only.length ? `<div class="card"><div class="ins-row-h"><b>What one unit does</b><span class="lbl">insulin without food</span></div>
       <p class="pg-sub">${drops.length >= 3 ? `One unit lowered you by about <b>${Math.round(GlucoseLab.median(drops))} mg/dL</b> across ${drops.length} doses. Your correction factor is set to ${isfNow()}. Talk through any difference with your diabetes team before changing it.` : `${drops.length} of the 3 clean doses needed. A clean one has no food in the 4 hours before or after, no earlier insulin still working and no low.`}</p></div>` : ''}`

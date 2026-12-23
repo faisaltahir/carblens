@@ -896,6 +896,22 @@ function hrChart(e, from, to, play) {
   return `<div class="hr-c"><div class="lbl" style="margin-bottom:6px">Heart rate, read from your screenshot</div>
     <div class="hr-p" role="img" aria-label="Heart rate from ${Math.min(...vs)} to ${Math.max(...vs)} beats a minute"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><rect x="${x(play[0]).toFixed(1)}" width="${(x(play[1]) - x(play[0])).toFixed(1)}" y="0" height="${H}"/><path d="${pts.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('')}"/></svg><i style="top:0">${hi}</i><i style="top:100%">${lo}</i></div></div>`
 }
+// Insights: the latest WHOOP day, and what glucose does on days with more or less sleep,
+// recovery and strain.
+function whoopInsightsHTML() {
+  const days = Ev.list.filter(e => e.kind === 'body')
+  if (!days.length) return ''
+  const now = days[0], rested = days.find(d => d.recovery != null || d.sleepMin != null) || {}
+  const cell = (k, v, sub) => `<div><span>${k}</span><b>${v}</b><small>${sub}</small></div>`
+  const full = days.filter(d => d.end && d.end - d.at > 12 * 3600000).map(d => ({ d, g: GlucoseLab.summary(Glu.log, d.at, d.end) })).filter(o => o.g && o.g.hours > (o.d.end - o.d.at) / 3600000 * .7)
+  const rows = [['sleepMin', 'Sleep', span], ['recovery', 'Recovery', v => v + '%'], ['strain', 'Strain', v => v]].map(([k, name, f]) => {
+    const c = SportLab.compare(full.map(o => ({ x: o.d[k], y: o.g.avg })))
+    return c ? `<li><b>${name}:</b> average glucose ${c.more} on days with ${f(c.mid)} or more, ${c.less} on days with less.</li>` : ''
+  }).join('')
+  return `<div class="card"><div class="ins-row-h"><b>WHOOP</b><span class="lbl">${new Date(rested.at || now.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span></div>
+      <div class="imp-n">${cell('Recovery', rested.recovery == null ? '–' : rested.recovery + '%', rested.hrv ? 'HRV ' + rested.hrv : '')}${cell('Sleep', rested.sleepMin == null ? '–' : (rested.sleepMin / 60).toFixed(1), 'hours')}${cell('Strain', now.strain == null ? '–' : now.strain, now.end ? 'last day' : 'so far')}${cell('Steps', now.steps == null ? '–' : now.steps >= 1000 ? (now.steps / 1000).toFixed(1) + 'k' : now.steps, now.end ? 'last day' : 'so far')}</div>
+      <div class="sp-adv" style="margin-top:12px">${rows ? `<ul>${rows}</ul><span class="sp-src">From ${full.length} full days. A pattern, not proof of a cause.</span>` : `<p class="set-note" style="margin:0">${full.length} of ${SportLab.SIDE * 2} full days needed to compare your glucose with sleep, recovery and strain.</p>`}</div></div>`
+}
 function sportInsightsHTML() {
   const done = sessions().filter(e => e.sports && endOf(e) < Date.now()).slice(0, 8)
   if (!done.length) return ''
@@ -967,14 +983,22 @@ function whoopApply() {
       put({ ...s, whoop, ...(covers ? { at, amount: Math.round((end - at) / 60000), active: Math.round(sportActive(at) * 10) / 10 } : {}) })
     } else {
       const id = SportLab.sportOf(w.sport), minutes = Math.round((w.end - w.start) / 60000)
-      put({ id: own, kind: 'exercise', at: w.start, amount: minutes, sports: [{ id, minutes }], level: SportLab.EFFORTS[w.strain == null ? SportLab.SPORTS[id].effort : w.strain < 8 ? 0 : w.strain < 14 ? 1 : 2], ...(id === 'other' ? { note: w.sport } : {}), active: Math.round(sportActive(w.start) * 10) / 10, whoop: [w], loggedAt: new Date().toISOString() })
+      put({ id: own, kind: 'exercise', at: w.start, amount: minutes, sports: [{ id, minutes }], level: SportLab.EFFORTS[SportLab.effortOf(w, (Whoop.feed.body || {}).maxHr, id)], ...(id === 'other' ? { note: w.sport } : {}), active: Math.round(sportActive(w.start) * 10) / 10, whoop: [w], loggedAt: new Date().toISOString() })
     }
   }
   for (const d of Whoop.feed.days) {
-    const id = 'whoop-day-' + d.id, x = { recovery: d.recovery, hrv: d.hrv, rhr: d.rhr, sleepMin: d.sleepMin }
+    const id = 'whoop-day-' + d.id, x = {}
+    for (const k in d) if (k !== 'id' && d[k] != null) x[k] = d[k]      // a part WHOOP left out this time keeps its old value
     const was = Ev.list.find(e => e.id === id)
     if (was && Object.keys(x).every(k => was[k] === x[k])) continue
-    put({ id, kind: 'body', at: d.at, ...x })
+    put({ ...was, id, kind: 'body', ...x })
+    if (d.end) changed = true
+  }
+  // Fill weight and height only where the profile is empty. They feed reference numbers, never a dose.
+  const b = Whoop.feed.body, p = state.settings.profile || {}
+  if (b && ((b.weightKg && !p.weight) || (b.heightCm && !p.height))) {
+    state.settings.profile = { ...p, weight: p.weight || b.weightKg, height: p.height || b.heightCm }
+    save()
   }
   if (changed) { queueDrive('snapshot'); glucoseRepaint(); sportPaint() }
 }
@@ -1441,6 +1465,7 @@ window.glucoseInsightsHTML = function () {
       ${gluChart(now - 86400000, now, 'Glucose over the last 24 hours')}
     </div>
     ${sportInsightsHTML()}
+    ${whoopInsightsHTML()}
     ${dataHTML(s)}
     ${only.length ? `<div class="card"><div class="ins-row-h"><b>What one unit does</b><span class="lbl">insulin without food</span></div>
       <p class="pg-sub">${drops.length >= 3 ? `One unit lowered you by about <b>${Math.round(GlucoseLab.median(drops))} mg/dL</b> across ${drops.length} doses. Your correction factor is set to ${isfNow()}. Talk through any difference with your diabetes team before changing it.` : `${drops.length} of the 3 clean doses needed. A clean one has no food in the 4 hours before or after, no earlier insulin still working and no low.`}</p></div>` : ''}`
