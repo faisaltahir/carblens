@@ -5107,6 +5107,21 @@ const SportLab = (() => {
     const avg = a => Math.round(a.reduce((t, o) => t + o.y, 0) / a.length)
     return { mid, more: avg(more), less: avg(less), n: d.length }
   }
+  // The last n calendar days, oldest first, each with the WHOOP day that belongs to it or null.
+  // A WHOOP day runs from falling asleep to falling asleep, often past midnight, so it is
+  // named after the date in its middle.
+  function bodyDays(list, now, n) {
+    const mid = d => d.end ? (d.at + d.end) / 2 : Math.max(d.at, Math.min(now, d.at + 8 * 3600000)), long = d => (d.end || now) - d.at
+    const start = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() }
+    const by = new Map()
+    for (const d of list) { const k = start(mid(d)), had = by.get(k); if (!had || long(d) > long(had)) by.set(k, d) }
+    const today = new Date(start(now))
+    return Array.from({ length: n }, (_, i) => {
+      const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (n - 1 - i)).getTime(), d = by.get(day)
+      // Strain 0 with no steps means the band was off, not a day of rest.
+      return { day, d: d ? (d.end && !d.strain && d.steps == null ? { ...d, strain: null } : d) : null }
+    })
+  }
   // The session a workout belongs to: the one it overlaps most, give or take 45 minutes.
   function match(w, sessions) {
     let best = null, most = 0
@@ -5145,7 +5160,7 @@ const SportLab = (() => {
     return (fit.length ? fit : all.filter(x => x.ok).sort((a, b) => Math.abs(a.grams - grams) - Math.abs(b.grams - grams)).slice(0, 1)).slice(0, max)
   }
 
-  return { SPORTS, EFFORTS, WORKING, NEAR_MIN, CUT_AFTER, FUEL, FAST, portions, check, carry, cutBefore, result, neededPerHour, parseWhoop, sportOf, effortOf, compare, SIDE, match }
+  return { SPORTS, EFFORTS, WORKING, NEAR_MIN, CUT_AFTER, FUEL, FAST, portions, check, carry, cutBefore, result, neededPerHour, parseWhoop, sportOf, effortOf, compare, SIDE, bodyDays, match }
 })()
 if (typeof module !== 'undefined') module.exports = SportLab
 // Deeper questions asked of the same data: the standard clinic numbers, the pattern across
@@ -5157,7 +5172,7 @@ const InsightLab = (() => {
   const MIN = 60000, HOUR = 3600000
   const LOW = 70, VERY_LOW = 54, HIGH = 180, VERY_HIGH = 250
   const LEVEL = 30              // a night that ends within this of its start held level
-  const BAND = { 30: 25, 60: 40 }   // forecast error to assume until this person's own is known
+  const BAND = { 30: 25, 60: 40, 90: 50, 120: 60 }   // forecast error to assume until this person's own is known
   const SCORED_MIN = 30         // forecasts to score before their error replaces BAND
 
   const quant = (a, p) => { const i = (a.length - 1) * p, lo = Math.floor(i); return a[lo] + (a[Math.min(a.length - 1, lo + 1)] - a[lo]) * (i - lo) }
@@ -5248,40 +5263,51 @@ const InsightLab = (() => {
     }
     return null
   }
-  // Where glucose is likely to be in 30 and 60 minutes.
+  // Where glucose is likely to be at each of `mins` minutes from now.
   //   x = { value, slope: mg/dL a minute or null, active: m => units of rapid insulin working m minutes from now,
   //         carbs: [{ grams, agoMin, absorbMin }], isf, icr }
   // What the working insulin should still take off, plus what the carbs still being absorbed should
   // add (spread evenly over absorbMin). Whatever the current slope shows beyond that is carried
   // forward and fades with a 20-minute time constant, so the near end follows the sensor.
-  function forecast(x) {
+  function forecast(x, mins = [30, 60]) {
     const csf = x.isf / x.icr
     const absorbed = (c, m) => c.grams * Math.min(1, Math.max(0, (c.agoMin + m) / c.absorbMin))
     const model = m => -(x.active(0) - x.active(m)) * x.isf + x.carbs.reduce((t, c) => t + absorbed(c, m) - absorbed(c, 0), 0) * csf
     const extra = x.slope == null ? 0 : x.slope - model(5) / 5, TAU = 20
-    return [30, 60].map(m => ({ min: m, value: Math.round(Math.min(400, Math.max(40, x.value + model(m) + extra * TAU * (1 - Math.exp(-m / TAU))))) }))
+    return mins.map(m => ({ min: m, value: Math.round(Math.min(400, Math.max(40, x.value + model(m) + extra * TAU * (1 - Math.exp(-m / TAU))))) }))
   }
   // How good the forecast has been: made again at past readings 15 minutes apart, from what was
-  // known then, and compared with what the sensor showed 30 and 60 minutes later.
+  // known then, and compared with what the sensor showed later. `flat` is the middle error of simply
+  // saying glucose stays where it is, the least a forecast should beat.
   //   inputAt(t, value) gives the forecast inputs as they stood at t, or null to skip that reading.
-  function backtest(log, from, to, inputAt) {
-    const errs = { 30: [], 60: [] }
+  function backtest(log, from, to, inputAt, mins = [30, 60]) {
+    const errs = Object.fromEntries(mins.map(m => [m, []])), still = Object.fromEntries(mins.map(m => [m, []]))
     let lastAt = 0
     for (const [t, v] of slice(log, from, to)) {
       if (t - lastAt < 15 * MIN) continue
       const x = inputAt(t, v)
       if (!x) continue
       lastAt = t
-      for (const f of forecast(x)) {
+      for (const f of forecast(x, mins)) {
         const real = slice(log, t + (f.min - 8) * MIN, t + (f.min + 8) * MIN).reduce((b, r) => !b || Math.abs(r[0] - t - f.min * MIN) < Math.abs(b[0] - t - f.min * MIN) ? r : b, null)
-        if (real) errs[f.min].push(f.value - real[1])
+        if (real) { errs[f.min].push(f.value - real[1]); still[f.min].push(Math.abs(v - real[1])) }
       }
     }
-    const one = a => { const abs = a.map(Math.abs).sort((x, y) => x - y); return a.length ? { n: a.length, mid: quant(abs, .5), p80: quant(abs, .8), bias: stat(a).mid } : { n: 0 } }
-    return { 30: one(errs[30]), 60: one(errs[60]) }
+    const one = (a, b) => { const abs = a.map(Math.abs).sort((x, y) => x - y); return a.length ? { n: a.length, mid: quant(abs, .5), p80: quant(abs, .8), bias: stat(a).mid, flat: stat(b).mid } : { n: 0 } }
+    return Object.fromEntries(mins.map(m => [m, one(errs[m], still[m])]))
   }
   // Half-width of the likely range: this person's own 80% error once enough forecasts are scored.
   const band = (scores, min) => scores && scores[min] && scores[min].n >= SCORED_MIN ? Math.max(10, Math.round(scores[min].p80)) : BAND[min]
+  // The same for any minute up to 2 hours: straight between the scored times, and never narrowing further out.
+  function bandAt(scores, min) {
+    let at = 0, half = 0
+    for (const m of [30, 60, 90, 120]) {
+      const next = Math.max(half, band(scores, m))
+      if (min <= m) return half + (next - half) * (min - at) / (m - at)
+      at = m; half = next
+    }
+    return half
+  }
 
   // One clean stretch per night, the way a basal test is read: no carbs and no rapid insulin
   // from 4 hours before it starts until it ends, 3 hours or longer, between 22:00 and 10:00.
@@ -5333,7 +5359,7 @@ const InsightLab = (() => {
     return { n: all.n, foods: foods.sort((a, b) => Math.abs(b.rel - 1) - Math.abs(a.rel - 1)) }
   }
 
-  return { LOW, VERY_LOW, HIGH, VERY_HIGH, LEVEL, BAND, SCORED_MIN, stat, slots, metrics, profile, lows, lowCause, slopeAt, forecast, backtest, band, nights, shape, carbCheck }
+  return { LOW, VERY_LOW, HIGH, VERY_HIGH, LEVEL, BAND, SCORED_MIN, stat, slots, metrics, profile, lows, lowCause, slopeAt, forecast, backtest, band, bandAt, nights, shape, carbCheck }
 })()
 if (typeof module !== 'undefined') module.exports = InsightLab
 // ═══════════════════════════════════════════════════════════════════════════
@@ -6319,12 +6345,12 @@ function sessionResultHTML(e) {
   const from = e.at - 30 * 60000, to = Math.max(endOf(e) + 30 * 60000, Math.min(Date.now(), endOf(e) + 2 * 3600000)), play = [e.at, endOf(e)]
   const strain = w.length ? Math.max(...w.map(x => x.strain || 0)) : 0, avgs = w.filter(x => x.avg), hardest = Math.max(0, ...w.map(x => x.max || 0))
   const mins = avgs.reduce((t, x) => t + x.end - x.start, 0), avg = mins ? Math.round(avgs.reduce((t, x) => t + x.avg * (x.end - x.start), 0) / mins) : 0
-  const hard = w.reduce((t, x) => t + (x.zones ? x.zones[3] + x.zones[4] + x.zones[5] : 0), 0)
   return `<div class="imp">
       ${r ? `<div class="imp-n">${cell('Start', r.start, 'mg/dL', r.start < 70)}${cell('End', r.end, 'after ' + span(e.amount), r.end < 70)}${cell('Lowest', r.low, 'at ' + hhmm(r.lowAt), r.low < 70)}${cell('Since', r.after == null ? '–' : r.after, r.after == null ? 'no readings' : 'lowest', r.after != null && r.after < 70)}</div>` : '<p>No sensor readings for this one yet.</p>'}
       ${gluChart(from, to, 'Glucose around this session', play)}
       ${hrChart(e, from, to, play)}
-      ${w.length ? `<div class="wh">${strain ? `<span>Strain <b>${strain}</b></span>` : ''}${avg ? `<span>Average <b>${avg} bpm</b></span>` : ''}${hardest ? `<span>Highest <b>${hardest} bpm</b></span>` : ''}${w.some(x => x.zones) ? `<span>Zones 3 to 5 <b>${Math.round(hard)} min</b></span>` : ''}</div>` : ''}
+      ${w.length ? `<div class="wh">${strain ? `<span>Strain <b>${strain}</b></span>` : ''}${avg ? `<span>Average <b>${avg} bpm</b></span>` : ''}${hardest ? `<span>Highest <b>${hardest} bpm</b></span>` : ''}</div>` : ''}
+      ${zonesHTML(w)}
       ${r && r.done ? `<p>${sessionText(e, r)}</p>` : ''}
     </div>`
 }
@@ -6346,16 +6372,153 @@ function hrChart(e, from, to, play) {
 function whoopInsightsHTML() {
   const days = Ev.list.filter(e => e.kind === 'body')
   if (!days.length) return ''
-  const now = days[0], rested = days.find(d => d.recovery != null || d.sleepMin != null) || {}
-  const cell = (k, v, sub) => `<div><span>${k}</span><b>${v}</b><small>${sub}</small></div>`
   const full = days.filter(d => d.end && d.end - d.at > 12 * 3600000).map(d => ({ d, g: GlucoseLab.summary(Glu.log, d.at, d.end) })).filter(o => o.g && o.g.hours > (o.d.end - o.d.at) / 3600000 * .7)
   const rows = [['sleepMin', 'Sleep', span], ['recovery', 'Recovery', v => v + '%'], ['strain', 'Strain', v => v]].map(([k, name, f]) => {
     const c = SportLab.compare(full.map(o => ({ x: o.d[k], y: o.g.avg })))
     return c ? `<li><b>${name}:</b> average glucose ${c.more} on days with ${f(c.mid)} or more, ${c.less} on days with less.</li>` : ''
   }).join('')
-  return `<div class="card"><div class="ins-row-h"><b>WHOOP</b><span class="lbl">${new Date(rested.at || now.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span></div>
-      <div class="imp-n">${cell('Recovery', rested.recovery == null ? '–' : rested.recovery + '%', rested.hrv ? 'HRV ' + rested.hrv : '')}${cell('Sleep', rested.sleepMin == null ? '–' : (rested.sleepMin / 60).toFixed(1), 'hours')}${cell('Strain', now.strain == null ? '–' : now.strain, now.end ? 'last day' : 'so far')}${cell('Steps', now.steps == null ? '–' : now.steps >= 1000 ? (now.steps / 1000).toFixed(1) + 'k' : now.steps, now.end ? 'last day' : 'so far')}</div>
-      <div class="sp-adv" style="margin-top:12px">${rows ? `<ul>${rows}</ul><span class="sp-src">From ${full.length} full days. A pattern, not proof of a cause.</span>` : `<p class="set-note" style="margin:0">${full.length} of ${SportLab.SIDE * 2} full days needed to compare your glucose with sleep, recovery and strain.</p>`}</div></div>`
+  return bodyChartsHTML() + `<div class="card"><div class="ins-row-h"><b>WHOOP and your glucose</b><span class="lbl">${full.length} full days</span></div>
+      <div class="sp-adv">${rows ? `<ul>${rows}</ul><span class="sp-src">A pattern, not proof of a cause.</span>` : `<p class="set-note" style="margin:0">${full.length} of ${SportLab.SIDE * 2} full days needed to compare your glucose with sleep, recovery and strain.</p>`}</div></div>`
+}
+
+// ── WHOOP day by day: one small chart per measure, all on the same days ──
+// Every measure has its own scale, so they are stacked, never drawn over each other. Touching one
+// picks that day in all of them.
+const BODY_SPANS = [14, 30, 90]
+const bodyWhoop = () => Ev.list.filter(e => e.kind === 'body')
+const bodySpan = () => BODY_SPANS.includes(state.bodySpan) ? state.bodySpan : 30
+window.setBodySpan = n => { state.bodySpan = n; state.bodyDay = null; render() }
+const shortDay = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+const zoneOf = v => v >= 67 ? 'hi' : v >= 34 ? 'md' : 'lo'
+const thousands = v => Math.round(v).toLocaleString('en-GB')
+// Glucose over the same hours as the WHOOP day. Under 6 hours of readings says too little.
+function bodyGlucose(s) {
+  const to = s.d ? s.d.end || Date.now() : s.day + DAY_MS, from = s.d ? s.d.at : s.day
+  const g = GlucoseLab.summary(Glu.log, from, to)
+  if (!g || g.hours < 6) return null
+  const v = GlucoseLab.slice(Glu.log, from, to).map(p => p[1])
+  return { avg: Math.round(g.avg), lo: Math.min(...v), hi: Math.max(...v) }
+}
+const BODY_ROWS = [
+  { k: 'glucose', name: 'Glucose', kind: 'range', get: o => o.g && o.g.avg, say: v => `${v} mg/dL`, more: o => `${o.g.lo} to ${o.g.hi}` },
+  { k: 'recovery', name: 'Recovery', kind: 'bar', get: o => o.d && o.d.recovery, say: v => v + '%', max: () => 100, cls: o => zoneOf(o.d.recovery) },
+  { k: 'hrv', name: 'Heart rate variability', kind: 'line', get: o => o.d && o.d.hrv, say: v => v + ' ms' },
+  { k: 'rhr', name: 'Resting heart rate', kind: 'line', get: o => o.d && o.d.rhr, say: v => v + ' bpm' },
+  { k: 'sleep', name: 'Sleep', kind: 'bar', get: o => o.d && o.d.sleepMin, say: v => span(v), max: m => Math.ceil(m / 120) * 120, tick: v => v / 60 + ' h', parts: o => o.d.deepMin == null || o.d.remMin == null ? null : [['p1', o.d.sleepMin - o.d.deepMin - o.d.remMin], ['p2', o.d.remMin], ['p3', o.d.deepMin]] },
+  { k: 'strain', name: 'Strain', kind: 'bar', get: o => o.d && o.d.strain, say: v => String(v), max: () => 21, cls: o => o.sport ? 'sp' : '', more: o => o.sport },
+  { k: 'steps', name: 'Steps', kind: 'bar', get: o => o.d && o.d.steps, say: thousands, max: m => Math.ceil(m / 5000) * 5000, tick: v => v / 1000 + 'k' }
+]
+const BODY_KEYS = {
+  recovery: [['hi', '67% and up'], ['md', '34 to 66%'], ['lo', 'under 34%']],
+  sleep: [['p3', 'Deep'], ['p2', 'REM'], ['p1', 'Light']],
+  strain: [['sp', 'Day with sport'], ['', 'Other day']]
+}
+const has = v => typeof v === 'number' && isFinite(v)
+// What each chart says on its right: the picked day, or the latest day beside the usual one.
+function bodySay(row, slots, i) {
+  const one = o => { const v = row.get(o), m = row.more && row.more(o); return `<b>${row.say(v)}</b>${m ? `, ${escapeHTML(m)}` : ''}` }
+  if (i != null) return `${shortDay(slots[i].day)}: ${has(row.get(slots[i])) ? one(slots[i]) : 'nothing recorded'}`
+  const all = slots.filter(o => has(row.get(o))), last = all[all.length - 1]
+  // Today's strain and steps are still growing, so they stay out of the usual day.
+  const past = all.filter(o => !['strain', 'steps'].includes(row.k) || (o.d && o.d.end)), usual = past.length >= 5 ? GlucoseLab.median(past.map(row.get)) : null
+  const now = last.day === slots[slots.length - 1].day
+  return `${now ? 'Today' : shortDay(last.day)} <b>${row.say(row.get(last))}</b>${usual == null ? '' : `, usually ${row.say(row.k === 'strain' ? Math.round(usual * 10) / 10 : Math.round(usual))}`}`
+}
+function bodyRowHTML(row, slots) {
+  const vals = slots.map(row.get).filter(has)
+  if (!vals.length) return ''
+  const n = slots.length, at = i => (i + .5) / n * 100
+  let plot, ticks
+  if (row.kind === 'bar') {
+    const max = Math.max(1, row.max(Math.max(...vals))), h = v => (v / max * 100).toFixed(1)
+    plot = `<div class="bc-b">${slots.map(o => {
+      const v = row.get(o), parts = has(v) && row.parts && row.parts(o)
+      return `<span>${!has(v) ? '' : parts ? `<i class="st" style="height:${h(v)}%">${parts.filter(p => p[1] > 0).map(p => `<u class="${p[0]}" style="flex:${p[1]}"></u>`).join('')}</i>` : `<i class="${row.cls ? row.cls(o) : ''}" style="height:${h(v)}%"></i>`}</span>`
+    }).join('')}</div>`
+    ticks = [[0, (row.tick || String)(max)]]
+  } else {
+    const range = row.kind === 'range', all = range ? slots.filter(o => o.g).flatMap(o => [o.g.lo, o.g.hi]).concat(70, 180) : vals
+    const lo = Math.floor((Math.min(...all) - 2) / 10) * 10, hi = Math.ceil((Math.max(...all) + 2) / 10) * 10, y = v => 100 - (v - lo) / (hi - lo) * 100
+    if (range) {
+      plot = `<div class="bc-z" style="top:${y(180).toFixed(1)}%;height:${(y(70) - y(180)).toFixed(1)}%"></div>` + slots.map((o, i) => o.g ? `<i class="bc-r" style="left:${at(i).toFixed(2)}%;top:${y(o.g.hi).toFixed(1)}%;height:${(y(o.g.lo) - y(o.g.hi)).toFixed(1)}%"></i><i class="bc-d" style="left:${at(i).toFixed(2)}%;top:${y(o.g.avg).toFixed(1)}%"></i>` : '').join('')
+      ticks = [[y(180), 180], [y(70), 70]]
+    } else {
+      let d = '', pen = false
+      slots.forEach((o, i) => { const v = row.get(o); if (!has(v)) { pen = false; return } d += `${pen ? 'L' : 'M'}${at(i).toFixed(2)} ${y(v).toFixed(1)}`; pen = true })
+      const alone = slots.map((o, i) => has(row.get(o)) && !(i && has(row.get(slots[i - 1]))) && !(i < n - 1 && has(row.get(slots[i + 1]))) ? i : -1).filter(i => i >= 0)   // a day with gaps on both sides has no line
+      let end = n - 1; while (!has(row.get(slots[end]))) end--
+      plot = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>${[...new Set([...alone, end])].map(i => `<i class="bc-d" style="left:${at(i).toFixed(2)}%;top:${y(row.get(slots[i])).toFixed(1)}%"></i>`).join('')}`
+      ticks = [[0, hi], [100, lo]]
+    }
+  }
+  const key = BODY_KEYS[row.k], sel = slots.findIndex(o => o.day === state.bodyDay)
+  return `<div class="bc" data-k="${row.k}"><div class="bc-h"><span>${row.name}</span><small>${bodySay(row, slots, sel < 0 ? null : sel)}</small></div>
+      <div class="bc-p" role="img" aria-label="${row.name} over ${n} days, from ${escapeHTML(row.say(Math.min(...vals)))} to ${escapeHTML(row.say(Math.max(...vals)))}">${plot}<em class="bc-x" style="left:${at(Math.max(0, sel)).toFixed(2)}%"${sel < 0 ? ' hidden' : ''}></em>${ticks.map(t => `<i class="gc-y" style="top:${t[0].toFixed ? t[0].toFixed(1) : t[0]}%">${t[1]}</i>`).join('')}</div>
+      ${key ? `<div class="bc-k">${key.map(([c, t]) => `<span><i class="${c}"></i>${t}</span>`).join('')}</div>` : ''}</div>`
+}
+function bodySlots(n) {
+  const sport = new Map()
+  for (const e of sessions()) if (e.at < Date.now()) { const k = localMidnight(e.at); sport.set(k, [...(sport.get(k) || []), evName(e).split(',')[0]]) }
+  return SportLab.bodyDays(bodyWhoop(), Date.now(), n).map(s => {
+    // Late sport belongs to the WHOOP day it counted towards, not to the date after midnight.
+    const names = s.d ? sessions().filter(e => e.at < Date.now() && e.at >= s.d.at && e.at < (s.d.end || Infinity)).map(e => evName(e).split(',')[0]) : sport.get(s.day) || []
+    return { ...s, g: bodyGlucose(s), sport: [...new Set(names)].join(', ') }
+  })
+}
+function bodyChartsHTML() {
+  const days = bodyWhoop(), age = days.length ? (Date.now() - days[days.length - 1].at) / DAY_MS : 0
+  const n = bodySpan(), slots = bodySlots(n), rows = BODY_ROWS.map(r => bodyRowHTML(r, slots)).join('')
+  const first = slots.findIndex(o => o.g), spans = BODY_SPANS.filter(x => x < 90 || age > 35)
+  return `<div class="card bcs"><div class="day-h"><b>Day by day</b><div class="day-s" role="group" aria-label="Days shown">${spans.map(x => `<button class="${x === n ? 'on' : ''}" aria-pressed="${x === n}" onclick="setBodySpan(${x})">${x} days</button>`).join('')}</div></div>
+      ${rows ? `<p class="set-note" style="margin:0">Touch a day to read every chart for it.${first > n / 2 ? ` Your Libre readings start on ${shortDay(slots[first].day)}, so glucose fills in from there.` : ''}</p>
+      <div class="bc-all" tabindex="0" role="group" aria-label="Charts by day. Use the left and right arrow keys to pick a day." onpointerdown="bodyPoint(this,event)" onpointermove="bodyPoint(this,event)" onkeydown="bodyKey(event)">${rows}
+      <div class="gc-a"><span>${shortDay(slots[0].day)}</span><span>${shortDay(slots[Math.floor(n / 2)].day)}</span><span>Today</span></div></div>
+      ${bodyTableHTML(slots)}` : '<p class="set-note" style="margin:0">Nothing from WHOOP in these days.</p>'}</div>`
+}
+function bodyTableHTML(slots) {
+  const cell = (r, o) => has(r.get(o)) ? r.k === 'sleep' ? (r.get(o) / 60).toFixed(1) : r.k === 'steps' ? thousands(r.get(o)) : r.get(o) : '–'
+  return `<details class="notes" ontoggle="state.bodyTable=this.open"${state.bodyTable ? ' open' : ''}><summary>See the numbers</summary><div class="bc-t" tabindex="0" role="region" aria-label="WHOOP numbers by day"><table><thead><tr><th scope="col">Day</th>${['Glucose', 'Recovery %', 'HRV ms', 'Resting HR', 'Sleep h', 'Strain', 'Steps'].map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${slots.filter(o => o.d || o.g).reverse().map(o => `<tr><th scope="row">${shortDay(o.day)}</th>${BODY_ROWS.map(r => `<td>${cell(r, o)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`
+}
+function bodyPick(i) {
+  const slots = bodySlots(bodySpan()), all = document.querySelector('.bc-all')
+  if (!all || !slots[i] || state.bodyDay === slots[i].day) return
+  state.bodyDay = slots[i].day
+  for (const el of all.querySelectorAll('.bc')) {
+    const x = el.querySelector('.bc-x')
+    x.hidden = false; x.style.left = (i + .5) / slots.length * 100 + '%'
+    el.querySelector('.bc-h small').innerHTML = bodySay(BODY_ROWS.find(r => r.k === el.dataset.k), slots, i)
+  }
+}
+window.bodyPoint = function (el, e) {
+  if (e.type === 'pointermove' && e.pointerType === 'mouse' && !e.buttons && e.target.closest('.bc-p') == null) return
+  const b = el.querySelector('.bc-p').getBoundingClientRect(), n = bodySpan()
+  bodyPick(Math.min(n - 1, Math.max(0, Math.floor((e.clientX - b.left) / b.width * n))))
+}
+window.bodyKey = function (e) {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+  e.preventDefault()
+  const n = bodySpan(), i = SportLab.bodyDays(bodyWhoop(), Date.now(), n).findIndex(s => s.day === state.bodyDay)
+  bodyPick(i < 0 ? n - 1 : Math.min(n - 1, Math.max(0, i + (e.key === 'ArrowLeft' ? -1 : 1))))
+}
+window.openBody = () => { state.insTab = 'body'; state.bodyDay = null; nav('stats') }
+// Now: the last two weeks of recovery, sleep and strain in small. The day on show is the dark bar.
+function bodyMiniHTML(shown) {
+  const last = bodyWhoop()[0], slots = shown ? SportLab.bodyDays(bodyWhoop(), last.end || last.at + 8 * HOUR_MS, 14) : [], on = shown ? slots.findIndex(s => s.d && s.d.id === shown.id) : -1
+  if (!shown || slots.filter(s => s.d).length < 3) return ''
+  const one = (name, k, max, say) => {
+    const top = max || Math.max(1, ...slots.map(s => (s.d && s.d[k]) || 0))
+    return shown[k] == null ? '' : `<button onclick="openBody()" aria-label="${name} ${say(shown[k])}. See it day by day."><span>${name}</span><b>${say(shown[k])}</b><span class="bm-b" aria-hidden="true">${slots.map((s, i) => `<i class="${i === on ? 'on' : ''}" style="height:${s.d && s.d[k] != null ? Math.max(4, s.d[k] / top * 100).toFixed(0) : 0}%"></i>`).join('')}</span></button>`
+  }
+  const all = one('Recovery', 'recovery', 100, v => v + '%') + one('Slept', 'sleepMin', 0, span) + one('Strain', 'strain', 21, String)
+  return all && `<div class="bm">${all}</div>`
+}
+// Minutes in each heart rate zone. WHOOP gives the totals, not when they happened.
+function zonesHTML(w) {
+  const with_ = w.filter(x => x.zones)
+  if (!with_.length) return ''
+  const z = [0, 1, 2, 3, 4, 5].map(i => with_.reduce((t, x) => t + x.zones[i], 0)), top = Math.max(1, ...z)
+  if (!z.some(Boolean)) return ''
+  return `<div class="zn"><div class="lbl">Time in each heart rate zone</div>${[5, 4, 3, 2, 1, 0].map(i => `<div class="zn-r"><span>${i ? 'Zone ' + i : 'Below 1'}</span><span class="zn-b"><i style="width:${(z[i] / top * 100).toFixed(1)}%"></i></span><b>${Math.round(z[i])} min</b></div>`).join('')}</div>`
 }
 function sportInsightsHTML() {
   const done = sessions().filter(e => e.sports && endOf(e) < Date.now()).slice(0, 8)
@@ -6630,7 +6793,7 @@ window.impactHTML = function (m, short) {
 // Three lanes that share the time axis, because their units don't mix.
 const DAY_SPANS = [6, 12, 24]
 window.setDaySpan = h => { try { localStorage.setItem('cl_day_span', h) } catch (e) {} state.daySpan = h; dayPaint() }
-const daySpan = () => state.daySpan || (DAY_SPANS.includes(+localStorage.getItem('cl_day_span')) ? +localStorage.getItem('cl_day_span') : 24)
+const daySpan = () => state.daySpan || (DAY_SPANS.includes(+localStorage.getItem('cl_day_span')) ? +localStorage.getItem('cl_day_span') : 12)
 function dayPaint() {
   const el = document.getElementById('day'), f = document.activeElement
   if (!el || (f && f.tagName === 'INPUT' && el.contains(f))) return
@@ -6647,7 +6810,7 @@ function dayLanes(from, to) {
   const pc = t => Math.max(0, Math.min(100, (t - from) / (to - from) * 100))
   const doses = state.meals.flatMap(m => DoseMath.dosesOf(m)).filter(d => d.units > 0 && d.at <= to && d.at > from - 6 * 3600000)
   const at = t => DoseMath.activeInsulin(doses.filter(d => d.at <= t), t), N = 96, v = Array.from({ length: N + 1 }, (_, i) => at(from + (to - from) * i / N))
-  const top = Math.max(1, ...v), H = 32, now = Math.round(v[N] * 10) / 10
+  const top = Math.max(1, ...v), H = 32, now = Math.round(at(Math.min(to, Date.now())) * 10) / 10
   const insulin = Math.max(...v) >= 0.05 ? `<div class="day-l"><span class="day-k">Insulin still working</span>
       <div class="day-i" role="img" aria-label="Insulin still working, now ${now} units, highest ${Math.round(top * 10) / 10}"><svg viewBox="0 0 ${N} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="M0 ${H}${v.map((u, i) => `L${i} ${(H - u / top * (H - 2)).toFixed(1)}`).join('')}L${N} ${H}Z"/></svg><i style="top:4px">${Math.round(top * 10) / 10} u</i></div></div>` : '<div class="day-l" hidden></div>'
   const blocks = []
@@ -6680,13 +6843,15 @@ window.dayHTML = function () {
   // Today runs up to now. An earlier day is shown whole, midnight to midnight.
   const back = Math.min(state.dayBack || 0, Math.max(0, Math.ceil((localMidnight(now) - first) / DAY_MS)))
   const to = back ? localMidnight(now) - (back - 1) * DAY_MS : now, from = back ? to - DAY_MS : now - h * 3600000
-  const lanes = dayLanes(from, to), l = libreFresh(), note = dayOutlook(l), active = Math.round(sportActive(now) * 10) / 10
-  const chart = gluChart(from, to, back ? `Glucose on ${dayName(from)}` : `Glucose over the last ${h} hours`, null, lanes.html)
+  const l = libreFresh(), ahead = back ? null : forecastAt(FC_PATH), until = ahead ? ahead[ahead.length - 1].at : to
+  const lanes = dayLanes(from, until), note = dayOutlook(l), active = Math.round(sportActive(now) * 10) / 10
+  const chart = gluChart(from, until, back ? `Glucose on ${dayName(from)}` : `Glucose over the last ${h} hours`, null, lanes.html, ahead)
   const s = GlucoseLab.summary(Glu.log, from, to), w = Ev.list.find(e => e.kind === 'body' && (back ? e.at < to && e.at > from - 12 * HOUR_MS : e.at > now - 36 * HOUR_MS))
   // While the first Libre reading is on its way, hold its place instead of showing the box to type one.
   const waiting = !l && Libre.fileId && !Libre.feed && !Libre.error && (Libre.busy || !Libre.triedAt)
   const fact = (k, v) => `<span>${k} <b>${v}</b></span>`
-  const facts = [s && fact('In range', Math.round((1 - s.low - s.high) * 100) + '%'), w && w.recovery != null && fact('Recovery', w.recovery + '%'), w && w.sleepMin && fact('Slept', span(w.sleepMin)), w && w.strain != null && fact('Strain', w.strain)].filter(Boolean)
+  const mini = bodyMiniHTML(w)
+  const facts = [s && fact('In range', Math.round((1 - s.low - s.high) * 100) + '%'), !mini && w && w.recovery != null && fact('Recovery', w.recovery + '%'), !mini && w && w.sleepMin && fact('Slept', span(w.sleepMin)), !mini && w && w.strain != null && fact('Strain', w.strain)].filter(Boolean)
   const gs = l && gluState(l.value)
   // With no fresh reading the box to type one takes the place of the number.
   const head = l ? `<div class="now-h"><div><div class="now-v"><b>${l.value}</b><span>mg/dL</span></div><small>${l.trend ? `<span aria-hidden="true">${l.trend.arrow}</span> ${l.trend.text}, ` : ''}${libreAge(l.at)}</small></div>
@@ -6696,23 +6861,28 @@ window.dayHTML = function () {
       ${chart || '<p class="set-note" style="margin:0">No Libre readings in this time.</p>'}
       ${lanes.names.length ? `<p class="day-w">${escapeHTML(lanes.names.join('. '))}.</p>` : ''}`
   return `<div id="day" data-at="${l ? l.at : ''}">${l || waiting ? '' : glucoseCardHTML() + libreLineHTML()}
-    ${head || body || note || facts.length ? `<section class="card day" aria-label="Your day">
+    ${head || body || note || facts.length || mini ? `<section class="card day" aria-label="Your day">
       ${head}
       ${note ? `<p class="day-n${note[1] ? ' bad' : ''}">${escapeHTML(note[0])}</p>${note[2] ? '<button class="btn-sec" onclick="openEvent(\'low\')">Log what you take</button>' : ''}` : ''}
       ${l ? forecastHTML() : ''}
       ${body}
       ${facts.length ? `<div class="wh">${facts.join('')}</div>` : ''}
+      ${mini}
     </section>` : ''}</div>`
 }
 
 // ── Glucose chart: one line, the 70 to 180 band, and what was eaten or injected ──
-function gluChart(from, to, label, play, lanes = '') {
+function gluChart(from, to, label, play, lanes = '', ahead = null) {
   const pts = GlucoseLab.slice(Glu.log, from, to)
   if (pts.length < 2) return ''
-  const W = 320, H = 110, max = Math.max(220, ...pts.map(p => p[1] + 15)), min = Math.min(50, ...pts.map(p => p[1] - 10))
+  const W = 320, H = 110, fc = ahead ? ahead.map(p => ({ ...p, lo: Math.max(40, p.value - p.band), hi: Math.min(400, p.value + p.band) })) : []
+  const max = Math.max(220, ...pts.map(p => p[1] + 15), ...fc.map(p => p.hi + 5)), min = Math.min(50, ...pts.map(p => p[1] - 10), ...fc.map(p => p.lo - 5))
   const x = t => (t - from) / (to - from) * W, y = v => H - (v - min) / (max - min) * H
   // Break the line where readings are missing instead of drawing through the hole.
   const path = pts.map((p, i) => `${!i || p[0] - pts[i - 1][0] > 45 * 60000 ? 'M' : 'L'}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join('')
+  const end = pts[pts.length - 1], xy = (t, v) => `${x(t).toFixed(1)} ${y(v).toFixed(1)}`
+  const next = fc.length ? `<path class="fb" d="M${xy(...end)}${fc.map(p => 'L' + xy(p.at, p.hi)).join('')}${[...fc].reverse().map(p => 'L' + xy(p.at, p.lo)).join('')}Z"/><path class="fl" d="M${xy(...end)}${fc.map(p => 'L' + xy(p.at, p.value)).join('')}"/>` : ''
+  if (fc.length) Glu.ahead = fc
   const marks = []
   for (const o of state.meals) {
     if (!isInsulinOnly(o) && eventAt(o) >= from && eventAt(o) <= to) marks.push({ t: eventAt(o), carbs: Math.round(o.nutrition.carbs) })
@@ -6728,22 +6898,24 @@ function gluChart(from, to, label, play, lanes = '') {
   }
   // Labels in the right half end at their line, so they stay on the card.
   const mx = t => { const f = x(t) / W * 100; return f > 50 ? `right:${(100 - f).toFixed(1)}%` : `left:${f.toFixed(1)}%` }
-  return `<div class="gc" tabindex="0" role="img" aria-label="${escapeHTML(label)}: from ${pts[0][1]} to ${pts[pts.length - 1][1]} mg/dL, highest ${Math.max(...pts.map(p => p[1]))}, lowest ${Math.min(...pts.map(p => p[1]))}" data-from="${from}" data-to="${to}" data-min="${min}" data-max="${max}" onpointermove="gluPoint(this,event)" onpointerdown="gluPoint(this,event)" onpointerleave="gluPoint(this)" onblur="gluPoint(this)" onkeydown="gluKey(this,event)" onclick="event.stopPropagation()">
+  return `<div class="gc" tabindex="0" role="img" aria-label="${escapeHTML(label)}: from ${pts[0][1]} to ${pts[pts.length - 1][1]} mg/dL, highest ${Math.max(...pts.map(p => p[1]))}, lowest ${Math.min(...pts.map(p => p[1]))}${fc.length ? `. Forecast in 2 hours about ${fc[fc.length - 1].value}, likely ${fc[fc.length - 1].lo} to ${fc[fc.length - 1].hi}` : ''}"${fc.length ? ' data-ahead="1"' : ''} data-from="${from}" data-to="${to}" data-min="${min}" data-max="${max}" onpointermove="gluPoint(this,event)" onpointerdown="gluPoint(this,event)" onpointerleave="gluPoint(this)" onblur="gluPoint(this)" onkeydown="gluKey(this,event)" onclick="event.stopPropagation()">
     <div class="gc-m">${groups.map(g => `<span style="${mx(g.t)}">${[g.carbs ? g.carbs + ' g' : '', g.units ? Math.round(g.units * 10) / 10 + ' u' : ''].filter(Boolean).join(' · ')}</span>`).join('')}</div>
     <div class="gc-p"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
       <rect x="0" width="${W}" y="${y(180).toFixed(1)}" height="${(y(70) - y(180)).toFixed(1)}" class="band"/>
       ${play ? `<rect x="${x(play[0]).toFixed(1)}" width="${(x(play[1]) - x(play[0])).toFixed(1)}" y="0" height="${H}" class="play"/>` : ''}
       ${marks.map(k => `<line x1="${x(k.t).toFixed(1)}" x2="${x(k.t).toFixed(1)}" y1="0" y2="${H}" class="mk"/>`).join('')}
-      <path d="${path}" class="ln"/></svg>
+      ${next}<path d="${path}" class="ln"/></svg>
       <i class="gc-y" style="top:${(y(180) / H * 100).toFixed(1)}%">180</i><i class="gc-y" style="top:${(y(70) / H * 100).toFixed(1)}%">70</i>
       <i class="gc-x" hidden></i><i class="gc-d" hidden></i><span class="gc-t" hidden></span></div>
     ${lanes}
-    <div class="gc-a"><span>${hhmm(from)}</span><span>${hhmm(to)}</span></div>
+    <div class="gc-a"><span>${hhmm(from)}</span>${fc.length ? `<span class="gc-n" style="left:${(x(end[0]) / W * 100).toFixed(1)}%">Now</span>` : ''}${fc.length && x(end[0]) / W > .8 ? '' : `<span>${hhmm(to)}</span>`}</div>
   </div>`
 }
+// The readings on a chart, then its forecast points as [time, value, low, high].
+const gluPoints = el => [...GlucoseLab.slice(Glu.log, +el.dataset.from, +el.dataset.to), ...(el.dataset.ahead ? (Glu.ahead || []).map(p => [p.at, p.value, p.lo, p.hi]) : [])]
 function gluShow(el, t) {
   const [from, to, min, max] = ['from', 'to', 'min', 'max'].map(k => +el.dataset[k])
-  const p = t == null ? null : GlucoseLab.slice(Glu.log, from, to).reduce((b, r) => !b || Math.abs(r[0] - t) < Math.abs(b[0] - t) ? r : b, null)
+  const p = t == null ? null : gluPoints(el).reduce((b, r) => !b || Math.abs(r[0] - t) < Math.abs(b[0] - t) ? r : b, null)
   const [hair, dot, tip] = ['.gc-x', '.gc-d', '.gc-t'].map(q => el.querySelector(q))
   hair.hidden = dot.hidden = tip.hidden = !p
   el._t = p ? p[0] : null
@@ -6752,8 +6924,9 @@ function gluShow(el, t) {
   hair.style.left = dot.style.left = left + '%'
   dot.style.top = (max - p[1]) / (max - min) * 100 + '%'
   const units = el.querySelector('.day-l') ? Math.round(sportActive(p[0]) * 10) / 10 : 0
-  tip.textContent = `${p[1]} at ${hhmm(p[0])}${units ? `, ${units} u active` : ''}`
-  tip.style.left = Math.min(82, Math.max(18, left)) + '%'
+  tip.textContent = p.length > 2 ? `About ${p[1]} at ${hhmm(p[0])}, likely ${p[2]} to ${p[3]}` : `${p[1]} at ${hhmm(p[0])}${units ? `, ${units} u active` : ''}`
+  const side = p.length > 2 ? 34 : 18
+  tip.style.left = Math.min(100 - side, Math.max(side, left)) + '%'
 }
 window.gluPoint = function (el, e) {
   if (!e) { gluShow(el, null); return }
@@ -6763,7 +6936,7 @@ window.gluPoint = function (el, e) {
 window.gluKey = function (el, e) {
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
   e.preventDefault()
-  const pts = GlucoseLab.slice(Glu.log, +el.dataset.from, +el.dataset.to), i = pts.findIndex(p => p[0] === el._t)
+  const pts = gluPoints(el), i = pts.findIndex(p => p[0] === el._t)
   gluShow(el, pts[Math.min(pts.length - 1, Math.max(0, i < 0 ? pts.length - 1 : i + (e.key === 'ArrowLeft' ? -1 : 1)))][0])
 }
 
@@ -7306,20 +7479,23 @@ function deep() {
   Deep.key = key
   return Deep.v = {
     now, m: InsightLab.metrics(log, from, now), prof: InsightLab.profile(log, from, now, t => new Date(t).getHours()), lows, nights, rest, nightWay, nightStat: InsightLab.stat(rest.map(n => n.perHour)),
-    scores: InsightLab.backtest(log, from, now, (t, v) => fcInput(t, v, InsightLab.slopeAt(log, t), doses)),
+    scores: InsightLab.backtest(log, from, now, (t, v) => fcInput(t, v, InsightLab.slopeAt(log, t), doses), [30, 60, 90, 120]),
     rows, shaped, timing: InsightLab.shape(shaped, x => x.timing), fat: InsightLab.shape(shaped, x => x.fat), gi: InsightLab.shape(shaped, x => x.gi), carb, edits, groupOf
   }
 }
 
 // ── Now: where glucose is heading ──
-function nowForecast() {
+function forecastAt(mins) {
   const l = libreFresh()
   if (!l) return null
   let slope = InsightLab.slopeAt(Glu.log, l.at)
   if (slope == null && l.trend) slope = (l.trend.dir === 'steady' ? 0 : l.trend.dir === 'rising' ? 1 : -1) * (/fast/.test(l.trend.text) ? 2.5 : 1.5)
   const sc = deep().scores
-  return InsightLab.forecast(fcInput(l.at, l.value, slope)).map(p => ({ ...p, at: l.at + p.min * 60000, band: InsightLab.band(sc, p.min) }))
+  return InsightLab.forecast(fcInput(l.at, l.value, slope), mins).map(p => ({ ...p, at: l.at + p.min * 60000, band: Math.round(InsightLab.bandAt(sc, p.min)) }))
 }
+const nowForecast = () => forecastAt([30, 60])
+// The dotted line on the chart: every 5 minutes for 2 hours.
+const FC_PATH = Array.from({ length: 24 }, (_, i) => (i + 1) * 5)
 const fcRange = p => `${Math.max(40, p.value - p.band)} to ${p.value + p.band}`
 // 'low' when the estimate itself goes under 70. 'may' only when it is also heading down, or a wide range would warn all day.
 const fcRisk = (f, value) => f.find(p => p.value < 70) ? 'low' : f.find(p => p.value - p.band < 70 && p.value <= value - 10) ? 'may' : null
@@ -7329,7 +7505,7 @@ function forecastHTML() {
   const risk = fcRisk(f, libreFresh().value), low = risk === 'low' && f.find(p => p.value < 70), may = risk === 'may' && f.find(p => p.value - p.band < 70)
   return `<div class="fc">
       <div class="fc-n">${f.map(p => `<div><span>By ${hhmm(p.at)}</span><b${p.value < 70 ? ' class="lo"' : ''}>about ${p.value}</b><small>likely ${fcRange(p)}</small></div>`).join('')}</div>
-      <p${low ? ' class="bad"' : ''}>${low ? `Likely under 70 by about ${hhmm(low.at)}. Keep fast carbs close and look again in 15 minutes. ` : may ? `Could dip under 70 by ${hhmm(may.at)}. ` : ''}An estimate from your arrow, the insulin working and recent carbs.</p>
+      <p${low ? ' class="bad"' : ''}>${low ? `Likely under 70 by about ${hhmm(low.at)}. Keep fast carbs close and look again in 15 minutes. ` : may ? `Could dip under 70 by ${hhmm(may.at)}. ` : ''}An estimate from your arrow, the insulin working and recent carbs. The dotted line on the chart runs to 2 hours. Beyond 30 minutes, treat it as a rough guide.</p>
     </div>`
 }
 
@@ -7531,9 +7707,9 @@ function nightsHTML(d) {
 function scoreHTML(d) {
   const a = d.scores[30], b = d.scores[60]
   if (!a.n) return ''
-  const one = (s, name) => s.n ? `<div class="ins-li"><span>${name} ahead</span><b>within ${Math.round(s.mid)}</b><span class="lbl">half of ${s.n} forecasts; 4 in 5 within ${Math.round(s.p80)}${Math.abs(s.bias) >= 8 ? `; runs ${s.bias > 0 ? 'high' : 'low'} by about ${Math.abs(Math.round(s.bias))}` : ''}</span></div>` : ''
+  const one = (s, name) => s.n ? `<div class="ins-li"><span>${name} ahead</span><b>within ${Math.round(s.mid)}</b><span class="lbl">half of ${s.n} forecasts; 4 in 5 within ${Math.round(s.p80)}; saying “no change” gets within ${Math.round(s.flat)}${Math.abs(s.bias) >= 8 ? `; runs ${s.bias > 0 ? 'high' : 'low'} by about ${Math.abs(Math.round(s.bias))}` : ''}</span></div>` : ''
   return `<div class="card"><div class="ins-row-h"><b>How good the forecast is</b><span class="lbl">checked against your sensor</span></div>
-      ${one(a, '30 minutes')}${one(b, '1 hour')}
+      ${one(a, '30 minutes')}${one(b, '1 hour')}${one(d.scores[90], '1½ hours')}${one(d.scores[120], '2 hours')}
       <p class="set-note" style="margin:8px 0 0">The forecast on Now is made again for past readings, from what was logged then, and compared with what happened. ${b.n >= InsightLab.SCORED_MIN ? 'Its range on Now comes from these results.' : `Until ${InsightLab.SCORED_MIN} are checked, Now shows a wider standard range.`}</p></div>`
 }
 function shapeHTML(d) {
@@ -7674,6 +7850,9 @@ st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0
 .day-i{position:relative;height:32px;border-bottom:1px solid var(--line)}.day-i svg{display:block;width:100%;height:100%}.day-i path{fill:var(--split);opacity:.75}.day-i i{position:absolute;left:calc(100% + 6px);transform:translateY(-50%);font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}
 .day-b{position:relative;height:22px;margin:8px 28px 0 0}.day-b span{position:absolute;top:0;bottom:0;border-radius:6px;padding:0 6px;font-size:12px;line-height:22px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;box-sizing:border-box}
 .day-b span:empty{padding:0}.day-b .sl{background:var(--surface2);color:var(--text)}.day-b .sp{background:var(--text);color:var(--surface)}
+.gc .fb{fill:var(--text);opacity:.12}.gc .fl{fill:none;stroke:var(--text);stroke-width:3;stroke-linecap:round;stroke-dasharray:.1 5.5;vector-effect:non-scaling-stroke}
+.gc-a{position:relative}.gc-n{position:absolute;transform:translateX(-50%);font-weight:600;color:var(--text)}
+.bc-p>.gc-y{white-space:nowrap}
 .hr-c{margin-right:28px}.hr-p{position:relative;height:70px}.hr-p svg{display:block;width:100%;height:100%;overflow:visible}.hr-p path{fill:none;stroke:var(--text);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}.hr-p rect{fill:var(--muted);opacity:.14}.hr-p i{position:absolute;left:calc(100% + 6px);transform:translateY(-50%);font-style:normal;font-size:11px;color:var(--muted)}
 .fc{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}.fc p{margin:0;font-size:13px;line-height:1.45;color:var(--muted)}.fc p.bad{color:var(--danger);font-weight:600}
 .fc-n{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fc-n div{display:grid}.fc-n span,.fc-n small{font-size:12px;color:var(--muted)}.fc-n b{font-size:20px;font-weight:800;line-height:1.25;color:var(--text)}.fc-n b.lo{color:var(--danger)}
@@ -7692,6 +7871,26 @@ st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0
 .now-v.tick{animation:tick .28s var(--ease)}
 @media (prefers-reduced-motion:reduce){.now-v.tick,.now-v b.sk{animation:none}}
 .wh{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--muted)}.wh b{color:var(--text)}
+.bcs{display:grid;gap:12px}.bcs>*{min-width:0}.bc-all{display:grid;gap:18px;touch-action:pan-y;outline-offset:6px;-webkit-user-select:none;user-select:none}
+.bc-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 10px;margin-bottom:8px}.bc-h span{font-size:14px;font-weight:700}.bc-h small{font-size:13px;color:var(--muted)}.bc-h small b{color:var(--text)}
+.bc-p{position:relative;height:64px;margin-right:28px;border-bottom:1px solid var(--border-b)}.bc[data-k=glucose] .bc-p{height:88px}
+.bc-p svg{display:block;width:100%;height:100%;overflow:visible}.bc-p path{fill:none;stroke:var(--text);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.bc-p>i{position:absolute;font-style:normal}.bc-b{display:flex;height:100%}.bc-b span{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;padding:0 1px}
+.bc-b i{display:block;width:100%;max-width:20px;min-height:2px;border-radius:3px 3px 0 0;background:var(--dim);opacity:.55}
+.bc-b i.sp{background:var(--text);opacity:1}.bc-b i.hi,.bc-b i.md,.bc-b i.lo,.bc-b i.st{opacity:1}
+.bc .hi{background:var(--accent)}.bc .md{background:var(--warn)}.bc .lo{background:var(--danger)}
+.bc-b i.st{display:flex;flex-direction:column;gap:1px;background:none;overflow:hidden}.bc-b u{display:block;min-height:1px}
+.bc .p3{background:var(--text)}.bc .p2{background:color-mix(in srgb,var(--text) 52%,var(--surface))}.bc .p1{background:color-mix(in srgb,var(--text) 24%,var(--surface))}
+.bc-z{position:absolute;left:0;right:0;background:var(--accent-g)}
+.bc-p>.bc-r{width:4px;margin-left:-2px;border-radius:2px;background:color-mix(in srgb,var(--text) 35%,var(--surface))}
+.bc-p>.bc-d{width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--text);box-shadow:0 0 0 2px var(--surface)}
+.bc-x{position:absolute;top:-4px;bottom:0;width:1px;background:var(--text);pointer-events:none}.bc-x[hidden]{display:none}
+.bc-k{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:12px;color:var(--muted)}.bc-k span{display:flex;align-items:center;gap:5px}.bc-k i{width:9px;height:9px;border-radius:3px;background:color-mix(in srgb,var(--dim) 55%,var(--surface))}.bc-k i.sp{background:var(--text)}
+.bc-t{overflow-x:auto}.bc-t table{border-collapse:collapse;font-size:13px;white-space:nowrap}.bc-t th,.bc-t td{padding:7px 12px 7px 0;text-align:right;border-top:1px solid var(--line)}.bc-t th{font-weight:600;color:var(--muted)}.bc-t th:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}.bc-t thead th{border-top:0}
+.bcs details.notes{background:none;border:0;padding:0}.bcs details.notes summary{min-height:44px;font-size:14px}
+.bm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-top:10px;border-top:1px solid var(--line)}.bm button{display:grid;text-align:left;min-height:44px;font-size:13px;color:var(--muted);transition:opacity .16s var(--ease-out)}.bm button:active{opacity:.6}.bm b{font-size:18px;font-weight:800;color:var(--text);white-space:nowrap}
+.bm-b{display:flex;align-items:flex-end;gap:2px;height:28px;margin-top:4px}.bm-b i{flex:1;border-radius:1.5px 1.5px 0 0;background:var(--dim);opacity:.4}.bm-b i.on{background:var(--text);opacity:1}
+.zn{display:grid;gap:5px}.zn .lbl{margin-bottom:2px}.zn-r{display:grid;grid-template-columns:58px 1fr 52px;gap:8px;align-items:center;font-size:13px;color:var(--muted)}.zn-r b{color:var(--text);text-align:right}.zn-b i{display:block;height:10px;border-radius:0 3px 3px 0;background:var(--text)}
 .no-dictation #sttBtn{display:none}
 .hdr{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 .sync-btn{min-width:44px;min-height:44px}

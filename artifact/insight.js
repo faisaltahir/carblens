@@ -7,7 +7,7 @@ const InsightLab = (() => {
   const MIN = 60000, HOUR = 3600000
   const LOW = 70, VERY_LOW = 54, HIGH = 180, VERY_HIGH = 250
   const LEVEL = 30              // a night that ends within this of its start held level
-  const BAND = { 30: 25, 60: 40 }   // forecast error to assume until this person's own is known
+  const BAND = { 30: 25, 60: 40, 90: 50, 120: 60 }   // forecast error to assume until this person's own is known
   const SCORED_MIN = 30         // forecasts to score before their error replaces BAND
 
   const quant = (a, p) => { const i = (a.length - 1) * p, lo = Math.floor(i); return a[lo] + (a[Math.min(a.length - 1, lo + 1)] - a[lo]) * (i - lo) }
@@ -98,40 +98,51 @@ const InsightLab = (() => {
     }
     return null
   }
-  // Where glucose is likely to be in 30 and 60 minutes.
+  // Where glucose is likely to be at each of `mins` minutes from now.
   //   x = { value, slope: mg/dL a minute or null, active: m => units of rapid insulin working m minutes from now,
   //         carbs: [{ grams, agoMin, absorbMin }], isf, icr }
   // What the working insulin should still take off, plus what the carbs still being absorbed should
   // add (spread evenly over absorbMin). Whatever the current slope shows beyond that is carried
   // forward and fades with a 20-minute time constant, so the near end follows the sensor.
-  function forecast(x) {
+  function forecast(x, mins = [30, 60]) {
     const csf = x.isf / x.icr
     const absorbed = (c, m) => c.grams * Math.min(1, Math.max(0, (c.agoMin + m) / c.absorbMin))
     const model = m => -(x.active(0) - x.active(m)) * x.isf + x.carbs.reduce((t, c) => t + absorbed(c, m) - absorbed(c, 0), 0) * csf
     const extra = x.slope == null ? 0 : x.slope - model(5) / 5, TAU = 20
-    return [30, 60].map(m => ({ min: m, value: Math.round(Math.min(400, Math.max(40, x.value + model(m) + extra * TAU * (1 - Math.exp(-m / TAU))))) }))
+    return mins.map(m => ({ min: m, value: Math.round(Math.min(400, Math.max(40, x.value + model(m) + extra * TAU * (1 - Math.exp(-m / TAU))))) }))
   }
   // How good the forecast has been: made again at past readings 15 minutes apart, from what was
-  // known then, and compared with what the sensor showed 30 and 60 minutes later.
+  // known then, and compared with what the sensor showed later. `flat` is the middle error of simply
+  // saying glucose stays where it is, the least a forecast should beat.
   //   inputAt(t, value) gives the forecast inputs as they stood at t, or null to skip that reading.
-  function backtest(log, from, to, inputAt) {
-    const errs = { 30: [], 60: [] }
+  function backtest(log, from, to, inputAt, mins = [30, 60]) {
+    const errs = Object.fromEntries(mins.map(m => [m, []])), still = Object.fromEntries(mins.map(m => [m, []]))
     let lastAt = 0
     for (const [t, v] of slice(log, from, to)) {
       if (t - lastAt < 15 * MIN) continue
       const x = inputAt(t, v)
       if (!x) continue
       lastAt = t
-      for (const f of forecast(x)) {
+      for (const f of forecast(x, mins)) {
         const real = slice(log, t + (f.min - 8) * MIN, t + (f.min + 8) * MIN).reduce((b, r) => !b || Math.abs(r[0] - t - f.min * MIN) < Math.abs(b[0] - t - f.min * MIN) ? r : b, null)
-        if (real) errs[f.min].push(f.value - real[1])
+        if (real) { errs[f.min].push(f.value - real[1]); still[f.min].push(Math.abs(v - real[1])) }
       }
     }
-    const one = a => { const abs = a.map(Math.abs).sort((x, y) => x - y); return a.length ? { n: a.length, mid: quant(abs, .5), p80: quant(abs, .8), bias: stat(a).mid } : { n: 0 } }
-    return { 30: one(errs[30]), 60: one(errs[60]) }
+    const one = (a, b) => { const abs = a.map(Math.abs).sort((x, y) => x - y); return a.length ? { n: a.length, mid: quant(abs, .5), p80: quant(abs, .8), bias: stat(a).mid, flat: stat(b).mid } : { n: 0 } }
+    return Object.fromEntries(mins.map(m => [m, one(errs[m], still[m])]))
   }
   // Half-width of the likely range: this person's own 80% error once enough forecasts are scored.
   const band = (scores, min) => scores && scores[min] && scores[min].n >= SCORED_MIN ? Math.max(10, Math.round(scores[min].p80)) : BAND[min]
+  // The same for any minute up to 2 hours: straight between the scored times, and never narrowing further out.
+  function bandAt(scores, min) {
+    let at = 0, half = 0
+    for (const m of [30, 60, 90, 120]) {
+      const next = Math.max(half, band(scores, m))
+      if (min <= m) return half + (next - half) * (min - at) / (m - at)
+      at = m; half = next
+    }
+    return half
+  }
 
   // One clean stretch per night, the way a basal test is read: no carbs and no rapid insulin
   // from 4 hours before it starts until it ends, 3 hours or longer, between 22:00 and 10:00.
@@ -183,6 +194,6 @@ const InsightLab = (() => {
     return { n: all.n, foods: foods.sort((a, b) => Math.abs(b.rel - 1) - Math.abs(a.rel - 1)) }
   }
 
-  return { LOW, VERY_LOW, HIGH, VERY_HIGH, LEVEL, BAND, SCORED_MIN, stat, slots, metrics, profile, lows, lowCause, slopeAt, forecast, backtest, band, nights, shape, carbCheck }
+  return { LOW, VERY_LOW, HIGH, VERY_HIGH, LEVEL, BAND, SCORED_MIN, stat, slots, metrics, profile, lows, lowCause, slopeAt, forecast, backtest, band, bandAt, nights, shape, carbCheck }
 })()
 if (typeof module !== 'undefined') module.exports = InsightLab

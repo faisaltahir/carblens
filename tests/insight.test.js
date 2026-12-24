@@ -114,6 +114,7 @@ test('backtest scores forecasts against what the sensor showed later', () => {
   const blind = I.backtest(log, T, T + 4 * H, (t, v) => ({ value: v, slope: null, active: () => 0, carbs: [], isf: 40, icr: 8 }))
   assert.equal(blind[30].mid, 30); assert.equal(blind[60].mid, 60); assert.equal(blind[60].bias, 60)
   assert.equal(blind[60].n, 13)                              // nothing to compare with in the last hour
+  assert.equal(blind[60].flat, 60)                           // that forecast is exactly "no change"
   const skip = I.backtest(log, T, T + 4 * H, () => null)
   assert.deepEqual(skip, { 30: { n: 0 }, 60: { n: 0 } })
 })
@@ -123,6 +124,14 @@ test('band uses the default error until enough forecasts are scored', () => {
   assert.equal(I.band({ 60: { n: 5, p80: 12 } }, 60), 40)
   assert.equal(I.band({ 60: { n: 40, p80: 31.4 } }, 60), 31)
   assert.equal(I.band({ 30: { n: 40, p80: 3 } }, 30), 10)
+})
+
+test('the 2-hour range widens and never narrows', () => {
+  assert.deepEqual([0, 15, 30, 60, 90, 120].map(m => I.bandAt(null, m)), [0, 12.5, 25, 40, 50, 60])
+  const own = { 30: { n: 40, p80: 20 }, 60: { n: 40, p80: 44 }, 90: { n: 40, p80: 38 }, 120: { n: 40, p80: 65 } }
+  assert.deepEqual([60, 90, 120].map(m => I.bandAt(own, m)), [44, 44, 65])
+  const calm = { value: 120, slope: 0, active: () => 0, carbs: [], isf: 40, icr: 8 }
+  assert.deepEqual(I.forecast(calm, [90, 120]), [{ min: 90, value: 120 }, { min: 120, value: 120 }])
 })
 
 test('nights: the clean stretch starts 4 hours after the last food or insulin', () => {
