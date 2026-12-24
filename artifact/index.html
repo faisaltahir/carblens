@@ -926,6 +926,7 @@ body{overflow-x:clip!important}
 .label .parts .n{font:900 46px/1 var(--sans);font-stretch:120%;color:var(--split)}
 .label .parts .n small{font-size:20px}
 .label .parts .t{font-size:14px;font-weight:700}.label .parts .t span{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.label .split-gone{font-size:15px;font-weight:600;line-height:1.4;padding:4px 0 10px}
 .label .foot{font-size:13px;color:var(--muted);padding-top:6px;line-height:1.4}
 .label.held{border-style:dashed;opacity:.55}
 .hypo{border-radius:var(--r);background:var(--danger-solid);color:#fff;padding:16px}
@@ -1516,6 +1517,27 @@ const DoseMath = (() => {
     return base
   }
 
+  // The dose worked out again after units were already logged for the meal (the
+  // portion changed, or Claude counted it again). What was injected stays the
+  // first part, and what is left of the new total is the second part, whatever
+  // the fat is now: otherwise the rest of the insulin would silently disappear.
+  // `prev` is the meal's dose before the change, `done` = its second part is
+  // already settled. Returns the new dose with the logged units carried over.
+  function carryLogged(dose, prev, done, delay) {
+    const out = { ...dose }
+    for (const k of ['taken', 'takenLater', 'parts']) if (prev && prev[k] !== undefined) out[k] = prev[k]
+    const taken = prev ? num(prev.taken) : NaN
+    if (done || !(taken > 0)) return out
+    // One full dose logged stays one dose, unless the meal now needs a split.
+    if (!prev.parts && (prev.split || !dose.split)) return out
+    const left = Math.max(0, r1(dose.total - taken))
+    const later = dose.split ? Math.min(dose.later, left) : left
+    delete out.now; delete out.later; delete out.delay; delete out.splitNote
+    Object.assign(out, { parts: true, carried: true, split: later > 0 })
+    if (later > 0) Object.assign(out, { now: taken, later, delay: dose.delay || delay })
+    return out
+  }
+
   // Units actually injected for a saved meal: the confirmed amount when the
   // user logged one, otherwise the recommendation (older meals).
   function insulinGiven(dose) {
@@ -1534,7 +1556,7 @@ const DoseMath = (() => {
   return {
     HYPO_THRESHOLD, LOW_NORMAL, MAX_CARBS_PER_MEAL, SPLIT_DELAY_MIN, SPLIT_DELAYS, SPLIT_FAT_MIN, LIMITS, INCREMENTS,
     shouldSplit, activeFraction, activeInsulin, dosesOf, secondDose, netCorrection,
-    calculate, splitDelay, correctionUnits, readGlucose, checkSetting, settingChanges, roundToIncrement, insulinGiven, foodInsulin
+    calculate, carryLogged, splitDelay, correctionUnits, readGlucose, checkSetting, settingChanges, roundToIncrement, insulinGiven, foodInsulin
   }
 })()
 if (typeof module !== 'undefined') module.exports = DoseMath
@@ -1809,11 +1831,23 @@ function calcDose(food, icr, currentGlucose, excludeId) {
   return dose
 }
 
-// What the person already logged, to carry over when the suggestion is recalculated.
-function loggedParts(d) {
-  const out = {}
-  for (const k of ['taken', 'takenLater', 'parts']) if (d && d[k] !== undefined) out[k] = d[k]
-  return out
+// Put a recalculated dose on a saved meal: units already logged stay, and the second dose follows.
+function setMealDose(meal, dose) {
+  const prev = meal.dose, n = meal.nutrition, logged = typeof prev.taken === 'number'
+  meal.dose = DoseMath.carryLogged(dose, prev, meal.splitTaken, DoseMath.splitDelay(n.fat, n.protein))
+  // Say so when a second dose that was on screen is gone. See splitGoneText.
+  if (meal.dose.split) delete meal.splitGone
+  else if (prev.split && !meal.splitTaken && prev.taken !== 0) meal.splitGone = true
+  if (meal.ctx && !logged) Object.assign(meal.ctx, { suggested: dose.total, now: dose.now, later: dose.later, food: dose.foodDose, correction: dose.correctionDose })
+  setSplitDue(meal)
+  return meal.dose
+}
+function splitGoneText(meal) {
+  const d = meal && meal.dose
+  if (!d || !meal.splitGone || d.split) return ''
+  if (d.carried) return `No second dose now. The ${d.taken} u you took already covers this amount, so there is no reminder.`
+  const why = d.splitNote || `This amount has ${meal.nutrition.fat} g of fat, and CarbLens splits from ${DoseMath.SPLIT_FAT_MIN} g.`
+  return `This is one dose now, with no second dose and no reminder. ${why}`
 }
 
 // Set when a saved meal's second dose is due, after its dose was recalculated.
@@ -1821,8 +1855,9 @@ function loggedParts(d) {
 // already gone by, the old one stays, so nothing jumps into the past.
 function setSplitDue(meal) {
   const d = meal.dose
-  if (meal.splitTaken || meal.splitSnoozed) return
-  if (!d.split) { meal.splitDueAt = null; return }
+  if (meal.splitTaken) return
+  if (!d.split) { meal.splitDueAt = null; delete meal.splitSnoozed; return }
+  if (meal.splitSnoozed) return
   if (meal.splitDelayPicked) d.delay = meal.splitDelayPicked
   const start = new Date(meal.timestamp).getTime(), due = start + d.delay * 60000
   if (due <= Date.now() && meal.splitDueAt) {
@@ -2055,11 +2090,7 @@ async function doRefineAnalysis(extraContext) {
       meal.nutrition = result.nutrition
       if (window.answeredBy) meal.model = window.answeredBy
       // Keep a dose the user already logged as taken; update the recommendation.
-      Object.assign(result.dose, loggedParts(meal.dose))
-      meal.dose = result.dose
-      L.dose = result.dose
-      // Split timer follows the new recommendation
-      setSplitDue(meal)
+      L.dose = setMealDose(meal, result.dose)
       save()
     }
   } catch(e) {
@@ -2592,10 +2623,9 @@ function redoseForGlucose() {
   const L = state.log, meal = state.meals.find(m => m.id === L.currentMealId)
   L.editGlucose = false
   if (!meal || typeof meal.dose?.taken === 'number') { render(); return }
-  L.dose = meal.dose = calcDose(L.nutrition, state.settings.icr, L.currentGlucose, meal.id)
+  L.dose = setMealDose(meal, calcDose(L.nutrition, state.settings.icr, L.currentGlucose, meal.id))
   meal.preGlucose = { value: L.currentGlucose, ts: new Date().toISOString() }
   delete meal.ctx   // what was true when it was logged now includes the new reading
-  setSplitDue(meal)
   save(); render()
 }
 
@@ -2647,7 +2677,8 @@ function renderResult() {
       </div>
       ${splitTimeHTML(meal, n)}
       ${meal && window.phoneReminderHTML ? phoneReminderHTML(meal) : ''}` : `
-      <div class="big"><span class="n">${d.total}<small>u</small></span><span class="w">Take now<span>${d.increment === 0.5 ? 'half-unit pen' : 'whole units'}</span></span></div>`}
+      <div class="big"><span class="n">${d.total}<small>u</small></span><span class="w">Take now<span>${d.increment === 0.5 ? 'half-unit pen' : 'whole units'}</span></span></div>
+      ${splitGoneText(meal) ? `<div class="split-gone" role="status">${escapeHTML(splitGoneText(meal))}</div>` : ''}`}
       <div class="rule-m"></div>
       <div class="row"><span class="k">Carbs</span><span class="v carb">${n.carbs} g</span></div>
       <div class="row"><span class="k">Food<small>${n.carbs} g ÷ ${s.icr}</small></span><span class="v">${d.foodDose} u</span></div>
@@ -2659,8 +2690,8 @@ function renderResult() {
       })()}
       ${d.exactTotal != null && d.exactTotal !== d.total && !d.capped ? `<div class="row"><span class="k">Rounded<small>${d.exactTotal < 0 ? 'nothing to give' : 'to your pen'}</small></span><span class="v">${Math.max(0, d.exactTotal)} → ${d.uncappedTotal} u</span></div>` : ''}
       ${d.capped ? `<div class="row"><span class="k" style="color:var(--danger)">Capped<small>max ${s.maxBolus} u</small></span><span class="v" style="color:var(--danger)">−${Math.round((d.uncappedTotal - d.total) * 10) / 10} u</span></div>` : ''}
-      ${d.split ? `<div class="foot">Split because this meal has ${n.fat} g of fat. CarbLens splits from ${DoseMath.SPLIT_FAT_MIN} g, about the level most studies looked at.</div>` : ''}
-      ${d.splitNote ? `<div class="foot">${escapeHTML(d.splitNote)}</div>` : ''}
+      ${d.split && d.carried ? `<div class="foot">You had taken ${d.now} u when the dose was worked out again, so up to ${d.later} u is left for later.</div>` : d.split ? `<div class="foot">Split because this meal has ${n.fat} g of fat. CarbLens splits from ${DoseMath.SPLIT_FAT_MIN} g, about the level most studies looked at.</div>` : ''}
+      ${d.splitNote && !splitGoneText(meal) ? `<div class="foot">${escapeHTML(d.splitNote)}</div>` : ''}
     </section>
     ${L.imageB64 ? `<div class="res-photo"><img src="data:${L.imageMime};base64,${L.imageB64}" alt="Your meal"></div>` : ''}
 
@@ -4361,10 +4392,8 @@ function scalePortion(factor) {
   const meal = state.meals.find(m => m.id === L.currentMealId)
   if (meal) {
     meal.nutrition = { ...meal.nutrition, ...L.nutrition }
-    meal.dose = { ...L.dose, ...loggedParts(meal.dose) }
-    L.dose = meal.dose
+    L.dose = setMealDose(meal, L.dose)
     meal.portionScale = factor
-    setSplitDue(meal)
     save()
   }
   render()
@@ -4493,7 +4522,9 @@ function unconfirmDoseTaken() {
   const { taken, takenLater, parts, ...rest } = meal.dose
   meal.dose = rest
   if (rest.split && meal.splitTaken) { meal.splitTaken = false; delete meal.splitTakenAt }
-  state.log.dose = rest
+  // Built around the units just removed, so work it out again without them.
+  if (rest.carried) setMealDose(meal, calcDose(meal.nutrition, state.settings.icr, state.log.currentGlucose, meal.id))
+  state.log.dose = meal.dose
   save()
   render()
 }

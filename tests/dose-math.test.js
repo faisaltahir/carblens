@@ -302,3 +302,28 @@ test('setting changes: a slip is flagged as big, bad input is an error', () => {
   }
   assert.equal(D.settingChanges({ icr: undefined }, { icr: '7' }).changes[0].big, true)
 })
+
+test('a dose worked out again keeps what was injected and leaves only the rest', () => {
+  const settings = { icr: 7.5, isf: 45, targetGlucose: 120, maxBolus: 18, doseIncrement: 1 }
+  const dose = (carbs, fat) => D.calculate({ carbs, fat, protein: 20, glucose: 120, isSplit: D.shouldSplit({ carbs, fat }), settings })
+  const full = dose(60, 46), less = dose(45, 35), half = dose(30, 23)
+  assert.deepEqual([full.now, full.later, less.total, less.split, half.total], [5, 3, 6, false, 4])
+  const pick = d => [d.split, d.now, d.later, d.taken, d.parts, d.delay]
+  const first = { ...full, taken: 5, parts: true }
+  // First part logged, then less food with fat under the split limit: 1 u is still due
+  const kept = D.carryLogged(less, first, false, 120)
+  assert.deepEqual(pick(kept), [true, 5, 1, 5, true, 120])
+  // Nothing left, then back to the full plate
+  const none = D.carryLogged(half, kept, false, 120)
+  assert.deepEqual(pick(none), [false, undefined, undefined, 5, true, undefined])
+  assert.deepEqual(pick(D.carryLogged(full, none, false, 120)), [true, 5, 3, 5, true, 120])
+  assert.deepEqual([...D.dosesOf({ timestamp: '2026-12-24T09:28:29Z', dose: kept }).map(d => d.units)], [5])
+  // More food after one full dose: only the difference is due, and all 6 u count as active
+  const more = D.carryLogged(full, { ...less, taken: 6 }, false, 120)
+  assert.deepEqual(pick(more), [true, 6, 2, 6, true, 120])
+  assert.deepEqual([...D.dosesOf({ timestamp: '2026-12-24T09:28:29Z', dose: more }).map(d => d.units)], [6])
+  // Not logged, skipped, or already finished: the logged amounts are carried over as they are
+  assert.deepEqual(pick(D.carryLogged(less, full, false, 120)), [false, undefined, undefined, undefined, undefined, undefined])
+  assert.deepEqual(pick(D.carryLogged(less, { ...full, taken: 0, parts: true }, false, 120)), [false, undefined, undefined, 0, true, undefined])
+  assert.deepEqual(pick(D.carryLogged(less, { ...full, taken: 8, takenLater: 3, parts: true }, true, 120)), [false, undefined, undefined, 8, true, undefined])
+})
