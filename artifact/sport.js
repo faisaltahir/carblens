@@ -170,6 +170,21 @@ const SportLab = (() => {
     const avg = a => Math.round(a.reduce((t, o) => t + o.y, 0) / a.length)
     return { mid, more: avg(more), less: avg(less), n: d.length }
   }
+  // The last n calendar days, oldest first, each with the WHOOP day that belongs to it or null.
+  // A WHOOP day runs from falling asleep to falling asleep, often past midnight, so it is
+  // named after the date in its middle.
+  function bodyDays(list, now, n) {
+    const mid = d => d.end ? (d.at + d.end) / 2 : Math.max(d.at, Math.min(now, d.at + 8 * 3600000)), long = d => (d.end || now) - d.at
+    const start = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() }
+    const by = new Map()
+    for (const d of list) { const k = start(mid(d)), had = by.get(k); if (!had || long(d) > long(had)) by.set(k, d) }
+    const today = new Date(start(now))
+    return Array.from({ length: n }, (_, i) => {
+      const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (n - 1 - i)).getTime(), d = by.get(day)
+      // Strain 0 with no steps means the band was off, not a day of rest.
+      return { day, d: d ? (d.end && !d.strain && d.steps == null ? { ...d, strain: null } : d) : null }
+    })
+  }
   // The session a workout belongs to: the one it overlaps most, give or take 45 minutes.
   function match(w, sessions) {
     let best = null, most = 0
@@ -208,6 +223,6 @@ const SportLab = (() => {
     return (fit.length ? fit : all.filter(x => x.ok).sort((a, b) => Math.abs(a.grams - grams) - Math.abs(b.grams - grams)).slice(0, 1)).slice(0, max)
   }
 
-  return { SPORTS, EFFORTS, WORKING, NEAR_MIN, CUT_AFTER, FUEL, FAST, portions, check, carry, cutBefore, result, neededPerHour, parseWhoop, sportOf, effortOf, compare, SIDE, match }
+  return { SPORTS, EFFORTS, WORKING, NEAR_MIN, CUT_AFTER, FUEL, FAST, portions, check, carry, cutBefore, result, neededPerHour, parseWhoop, sportOf, effortOf, compare, SIDE, bodyDays, match }
 })()
 if (typeof module !== 'undefined') module.exports = SportLab

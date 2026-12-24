@@ -30,6 +30,11 @@
 - **Sport**: `sport.js` (`SportLab`) holds the advice rules with their sources. A session is an `exercise` event. The advice never logs
   anything or changes a dose, and insulin is only mentioned above 270 before sport, at half a correction after active insulin.
   WHOOP workouts come from `CarbLens WHOOP feed.json` in Drive (written by `libre/Code.gs`) or from a screenshot read by Claude.
+- **WHOOP charts**: Insights, Body stacks one small chart per measure (`BODY_ROWS`) on the same days, glucose first; touching a day reads
+  all of them. `SportLab.bodyDays` puts a WHOOP day, which runs from sleep to sleep, on its calendar day. Now shows two weeks in small.
+  Workouts show minutes per heart rate zone. WHOOP's API has no heart rate over time and no sleep stage timeline, only totals.
+- **Forecast**: `InsightLab.forecast` draws the dotted 2-hour line on Now. Its shaded range is the error that 4 in 5 past forecasts stayed within, from
+  `InsightLab.backtest`, which also scores "glucose stays where it is" for comparison. It never changes a dose.
 - **Settings**: the list and its pages live in `../index.html` (`SET_PAGES`, `SET_ROWS`); `adapter.js` swaps in the pages for Libre, WHOOP,
   Drive, reminders and sport names. Dose numbers are typed into a draft and only `saveDose` writes them, after the check page. A jump of more
   than 20% (or 20 mg/dL of target) needs an extra tick. Past changes come from the settings events.

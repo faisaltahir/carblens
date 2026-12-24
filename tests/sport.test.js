@@ -113,3 +113,18 @@ test('weights can start from 90 without carbs, unless something else says otherw
   assert.equal(c({ glucose: 95, weights: true, trend: 'falling' }).action, 'eat')
   assert.equal(c({ glucose: 85, weights: true }).action, 'wait')
 })
+
+test('WHOOP days land on the calendar day they were lived in', () => {
+  const at = (d, h, m = 0) => new Date(2026, 10, d, h, m).getTime(), now = at(30, 21)
+  const list = [
+    { id: 'open', at: at(30, 2), end: null, strain: 5 },
+    { id: 'late', at: at(28, 22, 16), end: at(30, 2), strain: 4.8, steps: 6000 },      // asleep before midnight: this is the 29th
+    { id: 'long', at: at(28, 4, 33), end: at(28, 22, 16), strain: 5.6, steps: 5000 },
+    { id: 'off', at: at(26, 1), end: at(27, 1), strain: 0, recovery: 14 }
+  ]
+  const s = S.bodyDays(list, now, 5)
+  assert.deepEqual(s.map(x => x.d && x.d.id), ['off', null, 'long', 'late', 'open'])
+  assert.equal(new Date(s[0].day).getDate(), 26)
+  assert.deepEqual([s[0].d.strain, s[0].d.recovery], [null, 14])      // the band was off, so no strain rather than 0
+  assert.equal(S.bodyDays([{ id: 'x', at: now - 3600000, end: null }], now, 1)[0].d.id, 'x')
+})
