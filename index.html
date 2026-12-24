@@ -1171,6 +1171,12 @@ button,summary,[role=button],.tile{-webkit-tap-highlight-color:transparent;touch
 .note-list details.notes summary{min-height:52px;padding-right:4px}
 .io-time input{min-height:48px}
 @media (prefers-reduced-motion:reduce){.stt-btn.listening{animation:none}}
+.logtabs{display:flex;flex-direction:column;gap:14px}.logtabs .pg-title{margin:6px 0 0}
+.glu-used{display:flex;flex-direction:column;gap:10px}
+.glu-l{display:flex;align-items:center;justify-content:space-between;gap:12px}.glu-l>span{min-width:0}.glu-l .btn-sec{flex:none;padding:0 16px}
+.glu-l b{display:block;font-size:17px;font-weight:800}.glu-l b i{font-style:normal;font-weight:400;font-size:14px;color:var(--muted)}
+.glu-l small{display:block;font-size:14px;line-height:1.4;color:var(--muted);margin-top:2px}
+.glu-used.none{border-color:var(--danger)}
 </style>
 </head>
 <body>
@@ -2327,7 +2333,9 @@ function render() {
 function renderLog() {
   const L = state.log, tab = state.logTab
   const tabs = [['food', 'Food', 1], ['insulin', 'Insulin', 1], ['sport', 'Sport', window.sportHTML], ['other', 'Other', window.eventsHTML]].filter(t => t[2])
-  const head = `<div class="pg logtabs"><div class="seg" style="grid-template-columns:repeat(${tabs.length},1fr)" role="group" aria-label="What to log">${tabs.map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" aria-pressed="${tab === k}" onclick="setLogTab('${k}')">${t}</button>`).join('')}</div></div>`
+  // A finished or half-asked meal has its own heading, so the question is only asked while nothing is entered yet.
+  const ask = { food: L.phase === 'input' && 'What are you eating?', insulin: 'What did you inject?', sport: 'What sport are you doing?', other: 'What happened?' }[tab]
+  const head = `<div class="pg logtabs">${ask ? `<h1 class="pg-title">${ask}</h1>` : ''}<div class="seg" style="grid-template-columns:repeat(${tabs.length},1fr)" role="group" aria-label="What to log">${tabs.map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" aria-pressed="${tab === k}" onclick="setLogTab('${k}')">${t}</button>`).join('')}</div></div>`
   const page = html => `${head}<div class="pg">${html}</div>`
   if (tab === 'insulin') return page(insulinOnlyHTML())
   if (tab === 'sport') return page(`${glucoseCardHTML(true)}${window.libreLineHTML ? libreLineHTML() : ''}${sportHTML()}`)
@@ -2447,10 +2455,7 @@ function renderInput() {
   return `
   <div class="pg">
     ${splitBannerHTML()}
-    ${glucoseCardHTML()}
-    ${window.libreLineHTML ? libreLineHTML() : ''}
-
-    <h1 class="pg-title" style="margin-top:6px">What are you eating?</h1>
+    ${window.foodGlucoseHTML ? foodGlucoseHTML() : glucoseCardHTML()}
 
     ${L.imageB64 ? `
     <div class="photo-prev enter"><img src="data:${L.imageMime};base64,${L.imageB64}" alt="Your meal"><button onclick="clearImage()">Remove</button></div>` : `
@@ -2553,6 +2558,46 @@ function stepTaken(delta) {
   if (b) b.textContent = `Log ${v} u taken`
 }
 
+// Which glucose this dose was worked out from. It can be changed until the dose is logged.
+function doseGlucoseHTML(meal) {
+  const L = state.log, open = typeof meal.dose?.taken !== 'number'
+  const read = DoseMath.readGlucose(L.currentGlucose), src = window.glucoseSource ? glucoseSource() : { text: 'The number you entered.' }
+  if (open && L.editGlucose) return `<div class="card glu-used" id="doseGlu">
+      <label class="lbl" for="doseGluInput">Glucose now</label>
+      <div class="glu-in"><input id="doseGluInput" type="number" inputmode="numeric" min="20" max="600" placeholder="—"><span class="glu-unit">mg/dL</span></div>
+      <div class="row2"><button class="btn-sec" onclick="editDoseGlucose(false)">Cancel</button><button class="btn-main" onclick="saveDoseGlucose()">Update dose</button></div>
+    </div>`
+  const btn = (fn, t) => open ? `<button class="btn-sec" onclick="${fn}">${t}</button>` : ''
+  if (read.value === null) return `<div class="card glu-used none" id="doseGlu"><div class="glu-l"><span><b>No glucose reading</b><small>This dose covers the food only. Nothing is added or taken off for your glucose.</small></span>${btn('editDoseGlucose(true)', 'Add')}</div></div>`
+  return `<div class="card glu-used ${src.old && open ? 'none' : ''}" id="doseGlu"><div class="glu-l"><span><b>Glucose ${read.value} <i>mg/dL</i></b><small>${src.text}${src.old && open ? ' Check again before you dose.' : ''}</small></span>${btn('editDoseGlucose(true)', 'Change')}</div>${src.newer && open ? `<button class="btn-sec" onclick="useNewerGlucose()">Use the new reading, ${src.newer}</button>` : ''}</div>`
+}
+function editDoseGlucose(on) {
+  state.log.editGlucose = on
+  render()
+  const inp = document.getElementById('doseGluInput')
+  if (inp) inp.focus()
+}
+function saveDoseGlucose() {
+  const read = DoseMath.readGlucose(document.getElementById('doseGluInput').value)
+  if (read.value === null) {
+    notify(read.problem === 'mmol' ? 'That looks like mmol/L. Enter mg/dL (multiply by 18).' : read.problem === 'range' ? 'That is above any meter\'s range.' : 'Enter your glucose.', 'err')
+    return
+  }
+  setCurrentGlucose(read.value)
+  redoseForGlucose()
+}
+// Work the dose out again from the glucose now in the log. Never touches a dose that was already logged.
+function redoseForGlucose() {
+  const L = state.log, meal = state.meals.find(m => m.id === L.currentMealId)
+  L.editGlucose = false
+  if (!meal || typeof meal.dose?.taken === 'number') { render(); return }
+  L.dose = meal.dose = calcDose(L.nutrition, state.settings.icr, L.currentGlucose, meal.id)
+  meal.preGlucose = { value: L.currentGlucose, ts: new Date().toISOString() }
+  delete meal.ctx   // what was true when it was logged now includes the new reading
+  setSplitDue(meal)
+  save(); render()
+}
+
 function renderResult() {
   const L = state.log
   const n = L.nutrition
@@ -2583,6 +2628,8 @@ function renderResult() {
         ${[[0.5, 'Half'], [0.75, 'Three quarters'], [1, 'All of it']].map(([f, t]) => `<button class="${(L.portionScale || 1) === f ? 'on' : ''}" aria-pressed="${(L.portionScale || 1) === f}" onclick="scalePortion(${f})">${t}</button>`).join('')}
       </div>
     </div>
+
+    ${meal ? doseGlucoseHTML(meal) : ''}
 
     ${(d.warnings && d.warnings.length) ? `<div class="warn"><b>Check before dosing</b><ul>${d.warnings.map(w => `<li>${escapeHTML(w)}</li>`).join('')}</ul></div>` : ''}
 

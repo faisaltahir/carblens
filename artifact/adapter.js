@@ -577,10 +577,17 @@ async function libreFetch() {
 }
 const libreOn = window.libreOn = () => !!Libre.fileId
 const libreFresh = () => { const l = Libre.feed && Libre.feed.latest; return l && LibreFeed.isFresh(l.at, Date.now()) ? l : null }
+const TYPED_FRESH_MS = LibreFeed.FRESH_MIN * 60000
+const typedOld = L => !!(L.currentGlucose && !L.libreAt && L.typedAt && Date.now() - L.typedAt > TYPED_FRESH_MS)
 const libreAge = at => { const m = Math.max(0, Math.round((Date.now() - at) / 60000)); return m < 1 ? 'just now' : `${m} min ago` }
 // Bring the open boxes in line with the feed. A number the person typed is never replaced.
 function libreApply() {
   const L = state.log, l = libreFresh()
+  // A number typed a while ago is not a reading for the next meal.
+  if (L.phase === 'input' && !L.loading && typedOld(L) && !/^(currentGluInput)$/.test(document.activeElement?.id || '')) {
+    const inp = document.getElementById('currentGluInput')
+    _setGlucose(null); if (inp) inp.value = ''
+  }
   if ((L.phase === 'input' || L.phase === 'clarifying') && !L.loading && (L.libreAt || !L.currentGlucose)) {
     const inp = document.getElementById('currentGluInput')
     const typing = inp && document.activeElement === inp
@@ -593,6 +600,8 @@ function libreApply() {
   }
   const line = document.getElementById('libreLine')
   if (line) line.innerHTML = libreLine()
+  foodGluPaint()
+  doseGluPaint()
   sportPaint()
   // A reading that arrives, or goes stale, changes what the top of Now shows.
   const day = document.getElementById('day')
@@ -649,8 +658,10 @@ for (const fn of ['doAnalyze', 'useFavourite']) {
   window[fn] = function (...a) {
     const L = state.log
     if (L.libreAt && !LibreFeed.isFresh(L.libreAt, Date.now())) {
+      const asked = L.phase === 'clarifying'
       libreApply(); libreFetch()
-      if (!L.libreAt) { notify('Your Libre reading is too old now. Check your glucose, then try again.', 'err'); return }
+      // The questions screen has no box to type in. The dose then says it has no reading, and takes one there.
+      if (!L.libreAt && !asked) { notify('Your Libre reading is too old now. Check your glucose, then try again.', 'err'); return }
     }
     return orig.apply(this, a)
   }
@@ -669,6 +680,41 @@ function libreLine() {
   return `Libre: <strong>${l.value}</strong>${libreTrend(l)}, ${libreAge(l.at)}. <button class="btn-link" onclick="libreUse()">Use it</button>`
 }
 window.libreLineHTML = () => `<div class="libre-line" id="libreLine" role="status">${libreLine()}</div>`
+// Food uses the sensor reading without showing it here: Now and the dose do. The box to
+// type one appears only when there is no fresh sensor reading, or a typed number is in use.
+const foodGluMode = () => {
+  const L = state.log
+  if (L.libreAt && LibreFeed.isFresh(L.libreAt, Date.now())) return 'sensor'
+  return !L.currentGlucose && libreOn() && !Libre.feed && !Libre.error ? 'waiting' : 'box'
+}
+const foodGluInner = m => m === 'sensor' ? '' : (m === 'box' ? glucoseCardHTML() : '') + libreLineHTML()
+window.foodGlucoseHTML = () => { const m = foodGluMode(); return `<div class="food-glu" id="foodGlu" data-mode="${m}">${foodGluInner(m)}</div>` }
+function foodGluPaint() {
+  const el = document.getElementById('foodGlu'), m = foodGluMode()
+  if (!el || el.dataset.mode === m || el.contains(document.activeElement)) return
+  el.dataset.mode = m; el.innerHTML = foodGluInner(m)
+}
+// Where the glucose behind the dose on screen came from, how old it is, and whether a newer one is in.
+window.glucoseSource = function () {
+  const L = state.log, at = L.libreAt || L.typedAt, l = libreFresh()
+  if (!at) return { text: 'The number you entered.' }
+  const old = Date.now() - at > TYPED_FRESH_MS, mins = Math.round((Date.now() - at) / 60000)
+  const age = mins < 60 ? libreAge(at) : `at ${fmtTime(new Date(at).toISOString())}`
+  return { text: `${L.libreAt ? 'From your Libre' : 'Entered by you'}, ${age}.`, old, newer: old && l && l.at > at ? l.value : null }
+}
+function doseGluPaint() {
+  const el = document.getElementById('doseGlu'), L = state.log
+  const meal = el && !L.editGlucose && state.meals.find(m => m.id === L.currentMealId)
+  if (!meal) return
+  const html = doseGlucoseHTML(meal)
+  if (el._html !== html) { el.outerHTML = html; document.getElementById('doseGlu')._html = html }
+}
+window.useNewerGlucose = function () {
+  const L = state.log, l = libreFresh()
+  if (!l) { render(); return }
+  _setGlucose(l.value); L.libreAt = l.at
+  redoseForGlucose()
+}
 window.libreSplitHTML = () => {
   const c = state.splitCheck, l = Libre.feed && Libre.feed.latest
   return c && c.sensorAt && l ? `<p class="set-note" id="libreSplit" style="margin:0">From your Libre, ${libreAge(c.sensorAt)}. Check it matches your Libre app.</p>` : ''
@@ -1519,8 +1565,7 @@ window.openEntry = id => { showAllHistory(); state.openEntry = id; nav('history'
 window.eventsHTML = function () {
   const c = state.ev
   if (!c) {
-    return `<h1 class="pg-title">What happened?</h1>
-      <div class="ev-grid">${Object.entries(EVENT_KINDS).filter(([, k]) => !k.auto).map(([id, k]) => `<button class="ev-chip" onclick="openEvent('${id}')">${k.name}</button>`).join('')}</div>`
+    return `<div class="ev-grid">${Object.entries(EVENT_KINDS).filter(([, k]) => !k.auto).map(([id, k]) => `<button class="ev-chip" onclick="openEvent('${id}')">${k.name}</button>`).join('')}</div>`
   }
   const k = EVENT_KINDS[c.kind]
   return `<section class="card sc enter" aria-label="${k.name}">
@@ -2254,7 +2299,7 @@ st.textContent = `.cl-modal{position:fixed;inset:0;z-index:500;background:rgba(0
 .cal-line{font-size:14px;line-height:1.45;color:var(--muted);margin-top:6px}
 .cal-line:empty{display:none}.cal-line b{color:var(--danger)}.cal-line .btn-link{display:block}
 .libre-line{font-size:14px;line-height:1.45;color:var(--muted);margin-top:-4px}
-.libre-line:empty{display:none}.libre-line strong{color:var(--text)}.libre-line b{color:var(--danger)}
+.libre-line:empty{display:none}.food-glu{display:flex;flex-direction:column;gap:14px}.food-glu:empty{display:none}.libre-line strong{color:var(--text)}.libre-line b{color:var(--danger)}
 .libre-line .btn-link{min-height:40px;padding:0 6px}
 .imp{display:grid;gap:10px}.imp p{margin:0;font-size:14px;line-height:1.45;color:var(--text)}
 .imp-w{margin:10px 0 0;font-size:14px;line-height:1.45;color:var(--danger);font-weight:600}
